@@ -1,0 +1,307 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { format } from 'date-fns';
+import { ArrowRight, BarChart3, Flame, Plus, Users, Video } from 'lucide-react';
+import { PageHeader } from '../components/layout/PageHeader';
+import { Tabs } from '../components/ui/Tabs';
+import { Button, buttonStyles } from '../components/ui/Button';
+import { Avatar } from '../components/ui/Avatar';
+import { EmptyState } from '../components/ui/EmptyState';
+import { PostCard } from '../components/social/PostCard';
+import { PostComposer } from '../components/social/PostComposer';
+import { FollowButton } from '../components/social/FollowButton';
+import { usePageTitle } from '../hooks/usePageTitle';
+import { useAppStore } from '../store/useAppStore';
+import { calculateFocusStats } from '../lib/stats';
+import { getSubjectMeta } from '../constants';
+import { cn, formatCompactDuration } from '../lib/utils';
+
+type FeedTab = 'for-you' | 'following';
+
+function greetingFor(date: Date): string {
+  const hour = date.getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+export function FeedPage() {
+  usePageTitle('Home');
+  const [tab, setTab] = useState<FeedTab>('for-you');
+  const [composerOpen, setComposerOpen] = useState(false);
+
+  const users = useAppStore((s) => s.users);
+  const currentUserId = useAppStore((s) => s.currentUserId);
+  const posts = useAppStore((s) => s.posts);
+  const follows = useAppStore((s) => s.follows);
+  const sessions = useAppStore((s) => s.sessions);
+
+  const currentUser = users.find((u) => u.id === currentUserId);
+  const now = useMemo(() => new Date(), []);
+
+  const sortedPosts = useMemo(
+    () => [...posts].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+    [posts],
+  );
+
+  const followingIds = useMemo(
+    () => new Set(follows.filter((f) => f.followerId === currentUserId).map((f) => f.followingId)),
+    [follows, currentUserId],
+  );
+
+  const followingPosts = useMemo(
+    () =>
+      sortedPosts.filter(
+        (p) => p.userId === currentUserId || followingIds.has(p.userId),
+      ),
+    [sortedPosts, followingIds, currentUserId],
+  );
+
+  const visiblePosts = tab === 'following' ? followingPosts : sortedPosts;
+
+  const stats = useMemo(
+    () => calculateFocusStats(sessions, currentUserId ?? ''),
+    [sessions, currentUserId],
+  );
+  const lastSevenDays = stats.daily.slice(-7);
+  const maxDaySec = Math.max(1, ...lastSevenDays.map((d) => d.seconds));
+
+  const suggestedStudents = useMemo(() => {
+    return users
+      .filter((u) => u.id !== currentUserId)
+      .map((u) => ({
+        user: u,
+        followers:
+          u.communityFollowers + follows.filter((f) => f.followingId === u.id).length,
+      }))
+      .sort((a, b) => {
+        const aFollowed = followingIds.has(a.user.id) ? 1 : 0;
+        const bFollowed = followingIds.has(b.user.id) ? 1 : 0;
+        if (aFollowed !== bFollowed) return aFollowed - bFollowed;
+        return b.followers - a.followers;
+      })
+      .slice(0, 3);
+  }, [users, currentUserId, follows, followingIds]);
+
+  const trendingSubjects = useMemo(() => {
+    const counts = new Map<string, number>();
+    posts.forEach((p) => counts.set(p.subject, (counts.get(p.subject) ?? 0) + 1));
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6);
+  }, [posts]);
+
+  if (!currentUser) return null;
+  const firstName = currentUser.displayName.split(/\s+/)[0] || currentUser.displayName;
+
+  return (
+    <>
+      <div className="xl:mx-auto xl:grid xl:max-w-[1080px] xl:grid-cols-[minmax(0,680px)_300px] xl:items-start xl:justify-center xl:gap-10">
+        <div className="mx-auto w-full max-w-[680px] xl:mx-0">
+          <PageHeader
+            eyebrow={`${format(now, 'EEEE d MMMM')} · Your feed`}
+            title={
+              <>
+                {greetingFor(now)}, <em>{firstName}.</em>
+              </>
+            }
+            description="The work is the content. See what your corner of campus is shipping, then press record on your own session."
+            actions={
+              <Button
+                variant="primary"
+                size="md"
+                icon={<Plus size={16} aria-hidden />}
+                onClick={() => setComposerOpen(true)}
+              >
+                Share a session
+              </Button>
+            }
+            className="mb-5"
+          />
+
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <Tabs<FeedTab>
+              ariaLabel="Feed filter"
+              items={[
+                { id: 'for-you', label: 'For you', count: sortedPosts.length },
+                { id: 'following', label: 'Following', count: followingPosts.length },
+              ]}
+              value={tab}
+              onChange={setTab}
+              className="flex-1"
+            />
+          </div>
+
+          {visiblePosts.length === 0 ? (
+            <EmptyState
+              icon={<Users size={20} />}
+              eyebrow="Your following feed"
+              title="It’s quiet on this side of campus"
+              description="Follow a few students from Explore and their timelapses will show up here."
+              action={
+                <>
+                  <Link to="/explore" className={buttonStyles({ variant: 'dark', size: 'md' })}>
+                    Find students
+                  </Link>
+                  <Link to="/studio" className={buttonStyles({ variant: 'secondary', size: 'md' })}>
+                    Record a session
+                  </Link>
+                </>
+              }
+            />
+          ) : (
+            <div className="space-y-5">
+              {visiblePosts.map((post, index) => (
+                <div
+                  key={post.id}
+                  className="animate-fade-up"
+                  style={{ animationDelay: `${Math.min(index, 4) * 55}ms` }}
+                >
+                  <PostCard post={post} />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {visiblePosts.length > 0 && (
+            <p className="mt-8 text-center font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted">
+              You’re all caught up · Time Larpers
+            </p>
+          )}
+        </div>
+
+        {/* Right rail — desktop wide only */}
+        <aside className="hidden xl:sticky xl:top-8 xl:flex xl:flex-col xl:gap-4">
+          <section className="card p-4">
+            <div className="flex items-center justify-between">
+              <p className="eyebrow text-clay">Today at your desk</p>
+              <BarChart3 size={14} className="text-muted" aria-hidden />
+            </div>
+            <div className="mt-3 flex items-end justify-between gap-3">
+              <div>
+                <p className="font-serif text-[34px] leading-none tracking-[-0.01em] text-ink">
+                  {formatCompactDuration(stats.todayFocusSec)}
+                </p>
+                <p className="mt-1.5 text-[11.5px] font-medium text-muted">
+                  {stats.todayFocusSec > 0 ? 'focused today' : 'nothing logged yet today'}
+                </p>
+              </div>
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 font-mono text-[9.5px] font-semibold uppercase leading-none tracking-[0.06em]',
+                  stats.currentStreak > 0 ? 'bg-clay-soft text-clay-dark' : 'bg-surface-2 text-muted',
+                )}
+              >
+                <Flame size={11} aria-hidden />
+                {stats.currentStreak} day{stats.currentStreak === 1 ? '' : 's'}
+              </span>
+            </div>
+
+            <div className="mt-5 flex h-[58px] items-end justify-between gap-1.5" aria-hidden>
+              {lastSevenDays.map((day, index) => {
+                const height = day.seconds > 0 ? Math.max(7, Math.round((day.seconds / maxDaySec) * 50)) : 3;
+                return (
+                  <div key={day.key} className="flex flex-1 flex-col items-center gap-1.5">
+                    <span
+                      className={cn(
+                        'w-full max-w-[22px] rounded-[4px] transition-all',
+                        day.isToday ? 'bg-clay' : day.seconds > 0 ? 'bg-moss/75' : 'bg-line',
+                      )}
+                      style={{ height }}
+                      title={`${day.fullLabel}: ${formatCompactDuration(day.seconds)}`}
+                    />
+                    <span
+                      className={cn(
+                        'font-mono text-[8.5px] font-medium uppercase',
+                        day.isToday ? 'text-ink' : 'text-muted',
+                        index === lastSevenDays.length - 1 && '',
+                      )}
+                    >
+                      {day.label.slice(0, 1)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <Link
+                to="/statistics"
+                className={buttonStyles({
+                  variant: 'secondary',
+                  size: 'sm',
+                  className: 'h-9 w-full',
+                })}
+              >
+                Stats <ArrowRight size={13} aria-hidden />
+              </Link>
+              <Link
+                to="/studio"
+                className={buttonStyles({ variant: 'dark', size: 'sm', className: 'h-9 w-full' })}
+              >
+                <Video size={13} aria-hidden /> Record
+              </Link>
+            </div>
+          </section>
+
+          <section className="card p-4">
+            <div className="mb-1 flex items-center justify-between">
+              <p className="eyebrow text-ink-soft">Students on a roll</p>
+              <Link to="/explore" className="text-[10.5px] font-semibold text-clay-dark hover:underline hover:underline-offset-2">
+                See all
+              </Link>
+            </div>
+            <ul className="mt-2 divide-y divide-line">
+              {suggestedStudents.map(({ user }) => (
+                <li key={user.id} className="flex items-center gap-2.5 py-2.5">
+                  <Link to={`/profile/${user.id}`} className="shrink-0">
+                    <Avatar src={user.avatar} name={user.displayName} size={34} />
+                  </Link>
+                  <Link to={`/profile/${user.id}`} className="min-w-0 flex-1">
+                    <span className="block truncate text-[12.5px] font-bold leading-tight text-ink hover:underline hover:underline-offset-2">
+                      {user.displayName}
+                    </span>
+                    <span className="mt-0.5 block truncate text-[10.5px] text-muted">
+                      {user.school.split(' · ')[0]}
+                    </span>
+                  </Link>
+                  <FollowButton userId={user.id} size="sm" className="h-7 px-2.5 text-[11px]" />
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="card p-4">
+            <p className="eyebrow text-ink-soft">Subjects people are locking into</p>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {trendingSubjects.map(([subject, count]) => {
+                const meta = getSubjectMeta(subject);
+                return (
+                  <Link
+                    key={subject}
+                    to={`/explore?subject=${encodeURIComponent(subject)}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1.5 text-[11px] font-semibold leading-none text-ink-soft transition-colors hover:border-ink hover:text-ink"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: meta.color }} aria-hidden />
+                    {subject}
+                    <span className="font-mono text-[9px] text-muted">{count}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+
+          <p className="px-2 font-mono text-[9px] uppercase leading-relaxed tracking-[0.12em] text-muted">
+            Local-first prototype · Your camera, sessions and exports stay in this browser.
+          </p>
+        </aside>
+      </div>
+
+      <PostComposer
+        open={composerOpen}
+        onClose={() => setComposerOpen(false)}
+        onPublished={() => setTab('for-you')}
+      />
+    </>
+  );
+}
