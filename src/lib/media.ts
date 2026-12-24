@@ -38,6 +38,19 @@ export function isSecureCameraContext(): boolean {
   return window.isSecureContext || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 }
 
+/** Actionable explanation when the page isn't a secure context (e.g. phone on a LAN IP over HTTP). */
+export function insecureCameraMessage(): string {
+  if (typeof window === 'undefined') {
+    return 'Camera capture needs a secure context. Open the app on localhost or over HTTPS.';
+  }
+  const { protocol, host } = window.location;
+  const bareHost = window.location.hostname;
+  if (protocol === 'http:' && !/^(localhost|127\.0\.0\.1)$/.test(bareHost)) {
+    return `Camera capture is blocked on http://${host} because phones only allow the camera on HTTPS or localhost. On your computer, run “npm run dev:https” and open the https://${host} address here (accept the certificate warning), or plug in USB and run “adb reverse tcp:5173 tcp:5173”, then open http://localhost:5173.`;
+  }
+  return 'Camera capture needs a modern browser running on localhost or HTTPS. You can still set up your overlays here.';
+}
+
 export function cameraErrorMessage(error: unknown): string {
   const name = typeof error === 'object' && error && 'name' in error ? String((error as { name: string }).name) : '';
   switch (name) {

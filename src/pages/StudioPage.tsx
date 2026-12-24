@@ -37,6 +37,7 @@ import {
 import {
   cameraErrorMessage,
   composeTimelapse,
+  insecureCameraMessage,
   enumerateCameras,
   isCameraSupported,
   isCanvasRecordingSupported,
@@ -363,7 +364,7 @@ export function StudioPage() {
         setCameraError(
           secureContext
             ? 'This browser doesn’t expose camera access. Try the latest Chrome, Edge, Firefox or Safari.'
-            : 'Camera access needs a secure context. Open the app on http://localhost:5173 or over HTTPS.',
+            : insecureCameraMessage(),
         );
         return;
       }
@@ -1089,7 +1090,7 @@ export function StudioPage() {
                         </p>
                         <p className="mt-1 max-w-[380px] text-pretty text-[9.5px] leading-snug text-surface/60 sm:mt-2 sm:text-[12px] sm:leading-relaxed">
                           {!cameraSupported || !secureContext
-                            ? 'Camera capture needs a modern browser running on localhost or HTTPS. You can still set up your overlays here.'
+                            ? insecureCameraMessage()
                             : 'Your camera stays on this device — frames are captured straight into your browser and never uploaded.'}
                         </p>
                         <div className="mt-2 sm:mt-3">
