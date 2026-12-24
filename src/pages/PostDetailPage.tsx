@@ -47,7 +47,7 @@ export function PostDetailPage() {
           icon={<SearchX size={21} />}
           eyebrow="404 · Post not found"
           title="That timelapse has left the building"
-          description="The link may be old, or the post lived in another browser. Everything on Time Larpers is stored locally, so posts don’t travel between devices."
+          description="The link may be old, or the post lived in another browser. Everything on TimeLarp is stored locally, so posts don’t travel between devices."
           action={
             <>
               <Link to="/" className={buttonStyles({ variant: 'dark', size: 'md' })}>
@@ -87,7 +87,7 @@ export function PostDetailPage() {
             <p className="eyebrow text-clay">About the student</p>
             <div className="mt-3.5 flex items-center gap-3">
               <Link to={`/profile/${author.id}`} className="shrink-0" aria-label={`${author.displayName}’s profile`}>
-                <Avatar src={author.avatar} name={author.displayName} size={52} />
+                <Avatar src={author.avatar} config={author.avatarConfig} name={author.displayName} size={52} />
               </Link>
               <div className="min-w-0">
                 <Link

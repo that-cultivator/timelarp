@@ -194,7 +194,7 @@ export function NotificationsPage() {
                         )}
                         <span className="relative mt-0.5 shrink-0">
                           {actor ? (
-                            <Avatar src={actor.avatar} name={actor.displayName} size={42} />
+                            <Avatar src={actor.avatar} config={actor.avatarConfig} name={actor.displayName} size={42} />
                           ) : (
                             <span
                               className={cn(

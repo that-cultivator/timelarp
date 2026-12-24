@@ -262,9 +262,9 @@ async function ensureFontsLoaded() {
   if (typeof document === 'undefined' || !('fonts' in document)) return;
   try {
     await Promise.all([
-      document.fonts.load('700 40px "Manrope Variable"'),
-      document.fonts.load('400 40px "Instrument Serif"'),
-      document.fonts.load('600 12px "JetBrains Mono Variable"'),
+      document.fonts.load('700 40px "Recursive Variable"'),
+      document.fonts.load('700 40px "Unbounded Variable"'),
+      document.fonts.load('600 12px "Spline Sans Mono"'),
       document.fonts.ready,
     ]);
   } catch {
@@ -273,7 +273,7 @@ async function ensureFontsLoaded() {
 }
 
 /**
- * Composites raw footage + live widgets + the Time Larpers watermark into a
+ * Composites raw footage + live widgets + the TimeLarp watermark into a
  * brand-new video file using canvas drawing and MediaRecorder.
  */
 export async function exportWatermarkedVideo(opts: ExportWatermarkedOptions): Promise<ComposedVideo> {
@@ -323,7 +323,7 @@ export async function exportWatermarkedVideo(opts: ExportWatermarkedOptions): Pr
       const ratio = Math.min(1, Math.max(0, timeSec / durationSec));
       ctx.save();
       ctx.globalAlpha = 1;
-      ctx.fillStyle = '#1B1A17';
+      ctx.fillStyle = '#181412';
       ctx.fillRect(0, 0, opts.width, opts.height);
       drawCover(ctx, video, video.videoWidth, video.videoHeight, opts.width, opts.height);
       ctx.restore();

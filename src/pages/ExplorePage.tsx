@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
 import { SubjectBadge } from '../components/ui/SubjectBadge';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Select } from '../components/ui/Select';
 import { FollowButton } from '../components/social/FollowButton';
 import { FeedVideo } from '../components/video/FeedVideo';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -164,14 +165,25 @@ export function ExplorePage() {
   const renderPostCard = (post: Post) => {
     const author = userById.get(post.userId);
     const metrics = metricsByPost.get(post.id);
+    const isOwn = post.userId === currentUserId;
     if (!author) return null;
     return (
       <article
         key={post.id}
-        className="card group flex flex-col overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lift"
+        data-own-post={isOwn ? 'true' : undefined}
+        className={cn(
+          'card group flex flex-col overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lift',
+          isOwn && 'border-clay/60 ring-2 ring-clay/30 shadow-lift hover:border-clay hover:ring-clay/50',
+        )}
       >
         <div className="relative">
           <FeedVideo recordingId={post.recordingId} alt={`${post.title} by ${author.displayName}`} />
+          {isOwn && (
+            <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-surface/20 bg-clay px-2.5 py-1.5 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.1em] text-surface shadow-vermilion">
+              <span className="h-1.5 w-1.5 rounded-full bg-surface" aria-hidden />
+              Your post
+            </span>
+          )}
           <span className="pointer-events-none absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-ink/75 px-2.5 py-1.5 font-mono text-[9.5px] font-semibold uppercase leading-none tracking-[0.07em] text-surface">
             <Timer size={11} aria-hidden />
             {formatCompactDuration(post.focusDurationSec)}
@@ -190,7 +202,7 @@ export function ExplorePage() {
           <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-ink-soft">{post.caption}</p>
           <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
             <Link to={`/profile/${author.id}`} className="flex min-w-0 items-center gap-2">
-              <Avatar src={author.avatar} name={author.displayName} size={26} />
+              <Avatar src={author.avatar} config={author.avatarConfig} name={author.displayName} size={26} />
               <span className="min-w-0">
                 <span className="block truncate text-[11.5px] font-bold leading-tight text-ink hover:underline hover:underline-offset-2">
                   {author.displayName}
@@ -250,26 +262,24 @@ export function ExplorePage() {
               </button>
             )}
           </div>
-          <div>
+          <div className="sm:w-[215px]">
             <label htmlFor="explore-subject" className="sr-only">
               Filter by subject
             </label>
-            <select
+            <Select
               id="explore-subject"
+              ariaLabel="Filter by subject"
               value={subject}
-              onChange={(event) => {
-                setSubject(event.target.value);
-                if (event.target.value !== 'All') setCategory('All');
+              size="md"
+              onChange={(next) => {
+                setSubject(next);
+                if (next !== 'All') setCategory('All');
               }}
-              className="field-select h-11 text-[13px] sm:w-[215px]"
-            >
-              <option value="All">All subjects</option>
-              {SUBJECT_NAMES.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'All', label: 'All subjects' },
+                ...SUBJECT_NAMES.map((name) => ({ value: name, label: name })),
+              ]}
+            />
           </div>
         </div>
 
@@ -340,7 +350,7 @@ export function ExplorePage() {
                 {students.slice(0, 3).map(({ user, followers, stats }) => (
                   <div key={user.id} className="card flex items-center gap-3 p-3.5">
                     <Link to={`/profile/${user.id}`} className="shrink-0">
-                      <Avatar src={user.avatar} name={user.displayName} size={44} />
+                      <Avatar src={user.avatar} config={user.avatarConfig} name={user.displayName} size={44} />
                     </Link>
                     <div className="min-w-0 flex-1">
                       <Link
@@ -364,7 +374,7 @@ export function ExplorePage() {
           )}
 
           {filteredPosts.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filteredPosts.map(renderPostCard)}
             </div>
           ) : (
@@ -405,11 +415,17 @@ export function ExplorePage() {
                   const metrics = metricsByPost.get(post.id);
                   if (!author) return null;
                   return (
-                    <article className="flex flex-col overflow-hidden rounded-card border border-ink/30 bg-ink text-surface shadow-card">
+                    <article
+                      data-own-post={post.userId === currentUserId ? 'true' : undefined}
+                      className={cn(
+                        'flex flex-col overflow-hidden rounded-card border border-ink/30 bg-ink text-surface shadow-card',
+                        post.userId === currentUserId && 'ring-2 ring-clay ring-offset-2 ring-offset-paper',
+                      )}
+                    >
                       <div className="relative">
                         <FeedVideo recordingId={post.recordingId} alt={`${post.title} by ${author.displayName}`} />
                         <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-clay px-2.5 py-1.5 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.1em] text-surface">
-                          #1 Trending
+                          {post.userId === currentUserId ? 'Your post · #1 Trending' : '#1 Trending'}
                         </span>
                       </div>
                       <div className="flex flex-1 flex-col p-5 sm:p-6">
@@ -427,7 +443,7 @@ export function ExplorePage() {
                         <p className="mt-2.5 line-clamp-2 text-[13px] leading-relaxed text-surface/65">{post.caption}</p>
                         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-surface/10 pt-4">
                           <Link to={`/profile/${author.id}`} className="flex min-w-0 items-center gap-2.5">
-                            <Avatar src={author.avatar} name={author.displayName} size={32} ring />
+                            <Avatar src={author.avatar} config={author.avatarConfig} name={author.displayName} size={32} ring />
                             <span className="min-w-0">
                               <span className="block truncate text-[12.5px] font-bold leading-tight text-surface">
                                 {author.displayName}
@@ -466,7 +482,11 @@ export function ExplorePage() {
                     return (
                       <article
                         key={post.id}
-                        className="card flex min-h-[178px] flex-1 overflow-hidden transition-all duration-200 hover:border-line-strong hover:shadow-lift"
+                        data-own-post={post.userId === currentUserId ? 'true' : undefined}
+                        className={cn(
+                          'card flex min-h-[178px] flex-1 overflow-hidden transition-all duration-200 hover:border-line-strong hover:shadow-lift',
+                          post.userId === currentUserId && 'border-clay/60 ring-2 ring-clay/30 shadow-lift',
+                        )}
                       >
                         <div className="w-[41%] shrink-0 self-stretch bg-ink sm:w-[44%]">
                           <FeedVideo
@@ -572,7 +592,7 @@ export function ExplorePage() {
                 <Clock3 size={12} aria-hidden /> Newest first
               </span>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{freshPosts.map(renderPostCard)}</div>
+            <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{freshPosts.map(renderPostCard)}</div>
           </section>
 
           {/* Long-haul club */}
@@ -591,7 +611,11 @@ export function ExplorePage() {
                   <Link
                     key={post.id}
                     to={`/post/${post.id}`}
-                    className="group flex items-center gap-4 rounded-card border border-line bg-surface p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-ink hover:shadow-lift"
+                    data-own-post={post.userId === currentUserId ? 'true' : undefined}
+                    className={cn(
+                      'group flex items-center gap-4 rounded-card border border-line bg-surface p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-ink hover:shadow-lift',
+                      post.userId === currentUserId && 'border-clay/60 ring-2 ring-clay/30 shadow-lift',
+                    )}
                   >
                     <span className="font-serif text-[44px] leading-none tracking-[-0.03em] text-clay">
                       {String(index + 1).padStart(2, '0')}
@@ -604,7 +628,7 @@ export function ExplorePage() {
                         {post.title}
                       </span>
                       <span className="mt-1 flex items-center gap-1.5 text-[10.5px] text-muted">
-                        <Avatar src={author.avatar} name={author.displayName} size={16} />
+                        <Avatar src={author.avatar} config={author.avatarConfig} name={author.displayName} size={16} />
                         {author.displayName} · {post.subject}
                       </span>
                     </span>
@@ -634,7 +658,7 @@ export function ExplorePage() {
                 <article key={user.id} className="card flex flex-col p-5">
                   <div className="flex items-start justify-between gap-3">
                     <Link to={`/profile/${user.id}`} className="shrink-0">
-                      <Avatar src={user.avatar} name={user.displayName} size={52} />
+                      <Avatar src={user.avatar} config={user.avatarConfig} name={user.displayName} size={52} />
                     </Link>
                     <FollowButton userId={user.id} size="sm" />
                   </div>

@@ -54,6 +54,34 @@ export interface UserPreferences {
 export type CaptureResolution = '720p' | '1080p';
 export type ExportQuality = '480p' | '720p' | '1080p';
 
+export type AvatarFace = 'round' | 'oval' | 'soft';
+export type AvatarHairStyle = 'short' | 'bob' | 'long' | 'curly' | 'bun' | 'puffs' | 'wavy' | 'buzz';
+export type AvatarOutfitStyle =
+  | 'hoodie'
+  | 'crewneck'
+  | 'shirt'
+  | 'turtleneck'
+  | 'jacket'
+  | 'overalls'
+  | 'blazer';
+export type AvatarHat = 'none' | 'beanie' | 'cap' | 'grad';
+export type AvatarGlasses = 'none' | 'round' | 'square' | 'shades';
+export type AvatarAccessory = 'none' | 'book' | 'laptop' | 'coffee' | 'pencil' | 'headphones';
+
+/** Composable avatar definition. Rendered as a deterministic layered SVG. */
+export interface AvatarConfig {
+  face: AvatarFace;
+  skinTone: string;
+  hairStyle: AvatarHairStyle;
+  hairColor: string;
+  outfitStyle: AvatarOutfitStyle;
+  outfitColor: string;
+  hat: AvatarHat;
+  glasses: AvatarGlasses;
+  accessory: AvatarAccessory;
+  background: string;
+}
+
 export interface User {
   id: string;
   username: string;
@@ -64,6 +92,8 @@ export interface User {
   bio: string;
   school: string;
   avatar: string;
+  /** When present, Avatar renders the customisable element-built character. */
+  avatarConfig?: AvatarConfig;
   interests: string[];
   createdAt: string;
   /** Non-local community followers shown as a baseline on mock profiles. */

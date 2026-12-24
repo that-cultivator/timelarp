@@ -152,9 +152,9 @@ export function AuthPage() {
               </div>
               <div className="absolute bottom-3.5 right-3.5 flex items-center gap-1.5 rounded-[6px] border border-surface/15 bg-ink/85 px-2.5 py-1.5">
                 <svg width="13" height="13" viewBox="0 0 18 18" fill="none" aria-hidden>
-                  <circle cx="9" cy="9" r="7" stroke="#FFFDF8" strokeWidth="1.8" />
-                  <path d="M9 5v4.2l2.9 1.8" stroke="#FFFDF8" strokeWidth="1.8" strokeLinecap="round" />
-                  <circle cx="9" cy="9" r="1.6" fill="#E05A38" />
+                  <circle cx="9" cy="9" r="7" stroke="#FFFBF5" strokeWidth="1.8" />
+                  <path d="M9 5v4.2l2.9 1.8" stroke="#FFFBF5" strokeWidth="1.8" strokeLinecap="round" />
+                  <circle cx="9" cy="9" r="1.6" fill="#D9381E" />
                 </svg>
                 <span className="font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.1em] text-surface">
                   {branding.watermarkText}

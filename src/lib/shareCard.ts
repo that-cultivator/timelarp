@@ -19,6 +19,7 @@ import {
   summarizeSessions,
 } from './stats';
 import { colors, fontFamilies } from './tokens';
+import { avatarConfigToDataUrl } from './avatarConfig';
 import { formatCompactDuration, formatFocusTime, initials, pluralize, slugify } from './utils';
 
 /* ------------------------------------------------------------------ */
@@ -44,7 +45,7 @@ export const SHARE_CARD_TEMPLATES: Array<{
 }> = [
   { id: 'paper', label: 'Paper', description: 'Warm editorial cream', swatch: colors.paper },
   { id: 'ink', label: 'Ink', description: 'Dark and cinematic', swatch: colors.ink },
-  { id: 'clay', label: 'Clay', description: 'Bold signature orange', swatch: colors.clay },
+  { id: 'clay', label: 'Vermilion', description: 'Bold signature red', swatch: colors.clay },
 ];
 
 export interface ShareSubject {
@@ -400,21 +401,21 @@ interface CardPalette {
 const PALETTES: Record<ShareCardTemplate, CardPalette> = {
   paper: {
     id: 'paper',
-    bg: '#F4EFE5',
-    texture: 'rgba(27, 26, 23, 0.045)',
+    bg: colors.paper,
+    texture: 'rgba(24, 20, 18, 0.045)',
     text: colors.ink,
     soft: colors.inkSoft,
     muted: colors.muted,
-    line: '#D9D1C1',
+    line: colors.line,
     eyebrow: colors.clayDark,
     panelBg: colors.surface,
-    panelLine: '#E6DECF',
+    panelLine: colors.line,
     panelText: colors.ink,
     panelSoft: colors.inkSoft,
     panelMuted: colors.muted,
     bar: colors.moss,
     barHi: colors.clay,
-    barTrack: '#EFE9DD',
+    barTrack: colors.surface2,
     markBg: colors.ink,
     markFg: colors.surface,
     accent: colors.clay,
@@ -423,44 +424,44 @@ const PALETTES: Record<ShareCardTemplate, CardPalette> = {
   },
   ink: {
     id: 'ink',
-    bg: '#1B1A17',
-    texture: 'rgba(255, 253, 248, 0.035)',
-    text: colors.surface,
-    soft: 'rgba(255, 253, 248, 0.76)',
-    muted: 'rgba(255, 253, 248, 0.46)',
-    line: 'rgba(255, 253, 248, 0.14)',
-    eyebrow: '#EE8767',
-    panelBg: '#23221E',
-    panelLine: 'rgba(255, 253, 248, 0.10)',
+    bg: colors.ink,
+    texture: 'rgba(255, 251, 245, 0.035)',
+    text: colors.paper,
+    soft: 'rgba(255, 251, 245, 0.78)',
+    muted: 'rgba(255, 251, 245, 0.5)',
+    line: 'rgba(255, 251, 245, 0.14)',
+    eyebrow: '#FF7A5C',
+    panelBg: '#241E1B',
+    panelLine: 'rgba(255, 251, 245, 0.10)',
     panelText: colors.surface,
-    panelSoft: 'rgba(255, 253, 248, 0.76)',
-    panelMuted: 'rgba(255, 253, 248, 0.44)',
+    panelSoft: 'rgba(255, 251, 245, 0.78)',
+    panelMuted: 'rgba(255, 251, 245, 0.46)',
     bar: colors.clay,
     barHi: colors.butter,
-    barTrack: 'rgba(255, 253, 248, 0.08)',
+    barTrack: 'rgba(255, 251, 245, 0.09)',
     markBg: colors.surface,
     markFg: colors.ink,
     accent: colors.clay,
     onAccent: colors.surface,
-    chart: ['#E86846', '#E2B355', '#8FBFA6', '#7FA2BD'],
+    chart: ['#FF7A5C', '#F5B83D', '#5FD6C8', '#7FB5C8'],
   },
   clay: {
     id: 'clay',
-    bg: '#DF5A39',
-    texture: 'rgba(27, 26, 23, 0.06)',
-    text: colors.surface,
-    soft: 'rgba(255, 253, 248, 0.88)',
-    muted: 'rgba(255, 253, 248, 0.62)',
-    line: 'rgba(255, 253, 248, 0.28)',
+    bg: colors.clay,
+    texture: 'rgba(24, 20, 18, 0.06)',
+    text: colors.paper,
+    soft: 'rgba(255, 251, 245, 0.9)',
+    muted: 'rgba(255, 251, 245, 0.68)',
+    line: 'rgba(255, 251, 245, 0.28)',
     eyebrow: colors.surface,
     panelBg: colors.surface,
-    panelLine: 'rgba(27, 26, 23, 0.10)',
+    panelLine: 'rgba(24, 20, 18, 0.10)',
     panelText: colors.ink,
     panelSoft: colors.inkSoft,
     panelMuted: colors.muted,
     bar: colors.moss,
     barHi: colors.clay,
-    barTrack: '#F0EADF',
+    barTrack: colors.surface2,
     markBg: colors.ink,
     markFg: colors.surface,
     accent: colors.ink,
@@ -624,26 +625,38 @@ function drawBrandMark(
   size: number,
   palette: CardPalette,
 ) {
-  fillRoundRect(ctx, x, y, size, size, size * 0.25, palette.markBg);
-  const cx = x + size / 2;
+  fillRoundRect(ctx, x, y, size, size, size * 0.24, palette.markBg);
+  const cx = x + size / 2 - 2;
   const cy = y + size / 2;
   const unit = size / 40;
   ctx.save();
   ctx.strokeStyle = palette.markFg;
-  ctx.lineWidth = 2.5 * unit;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 10.25 * unit, 0, Math.PI * 2);
-  ctx.stroke();
+  ctx.fillStyle = palette.markFg;
+  ctx.lineWidth = 2.4 * unit;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  // Hourglass-book mark: caps, glass and sand.
   ctx.beginPath();
-  ctx.moveTo(cx, cy - 6.4 * unit);
-  ctx.lineTo(cx, cy + 0.5 * unit);
-  ctx.lineTo(cx + 4.4 * unit, cy + 3.3 * unit);
+  ctx.moveTo(cx - 9.5 * unit, cy - 10.5 * unit);
+  ctx.lineTo(cx + 7.5 * unit, cy - 10.5 * unit);
+  ctx.moveTo(cx - 7.5 * unit, cy + 10.5 * unit);
+  ctx.lineTo(cx + 9.5 * unit, cy + 10.5 * unit);
   ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - 7.5 * unit, cy - 9.5 * unit);
+  ctx.lineTo(cx + 7 * unit, cy + 9.5 * unit);
+  ctx.moveTo(cx + 7 * unit, cy - 9.5 * unit);
+  ctx.lineTo(cx - 7 * unit, cy + 9.5 * unit);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - 4 * unit, cy + 9 * unit);
+  ctx.lineTo(cx + 4 * unit, cy + 9 * unit);
+  ctx.lineTo(cx, cy + 3 * unit);
+  ctx.closePath();
+  ctx.fill();
   ctx.fillStyle = colors.clay;
   ctx.beginPath();
-  ctx.arc(cx, cy, 2 * unit, 0, Math.PI * 2);
+  ctx.arc(x + size - 9 * unit, y + 9 * unit, 3 * unit, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -662,14 +675,14 @@ function loadImage(src?: string | null): Promise<HTMLImageElement | null> {
 async function ensureFonts(): Promise<void> {
   if (typeof document === 'undefined' || !('fonts' in document)) return;
   const samples = [
-    '400 76px "Instrument Serif"',
-    'italic 400 24px "Instrument Serif"',
-    '500 21px "Manrope Variable"',
-    '600 24px "Manrope Variable"',
-    '700 30px "Manrope Variable"',
-    '800 132px "Manrope Variable"',
-    '500 15px "JetBrains Mono Variable"',
-    '600 15px "JetBrains Mono Variable"',
+    '600 76px "Unbounded Variable"',
+    '800 30px "Unbounded Variable"',
+    '500 21px "Recursive Variable"',
+    '600 24px "Recursive Variable"',
+    '700 30px "Recursive Variable"',
+    '800 132px "Recursive Variable"',
+    '500 15px "Spline Sans Mono"',
+    '600 15px "Spline Sans Mono"',
   ];
   try {
     await Promise.all(samples.map((sample) => document.fonts.load(sample)));
@@ -688,7 +701,8 @@ export async function renderShareCard(canvas: HTMLCanvasElement, data: ShareCard
   if (!ctx) throw new Error('Canvas 2D is not available in this browser.');
 
   await ensureFonts();
-  const avatar = await loadImage(user.avatar);
+  const avatarSource = user.avatarConfig ? avatarConfigToDataUrl(user.avatarConfig) : user.avatar;
+  const avatar = await loadImage(avatarSource);
 
   const palette = PALETTES[data.template];
   const M = 72;
@@ -703,16 +717,26 @@ export async function renderShareCard(canvas: HTMLCanvasElement, data: ShareCard
   ctx.textBaseline = 'alphabetic';
 
   /* ------------------------------ Header ------------------------------ */
-  drawBrandMark(ctx, M, 78, 42, palette);
-  setLetterSpacing(ctx, '4px');
-  setFont(ctx, 600, 15, fontFamilies.mono);
-  ctx.fillStyle = palette.soft;
-  ctx.textAlign = 'left';
-  ctx.fillText(branding.wordmarkTop, M + 56, 94);
-  setLetterSpacing(ctx, '-0.8px');
-  setFont(ctx, 800, 29, fontFamilies.sans);
+  drawBrandMark(ctx, M, 78, 44, palette);
+  setLetterSpacing(ctx, '-1.6px');
+  setFont(ctx, 800, 30, fontFamilies.display);
   ctx.fillStyle = palette.text;
-  ctx.fillText(branding.wordmarkBottom, M + 55, 124);
+  ctx.textAlign = 'left';
+  ctx.fillText(branding.wordmark, M + 58, 112);
+  const wordW = ctx.measureText(branding.wordmark).width;
+  ctx.fillStyle = palette.eyebrow;
+  ctx.beginPath();
+  ctx.arc(M + 58 + wordW + 10, 100, 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  setLetterSpacing(ctx, '0px');
+  setFont(ctx, 500, 12, fontFamilies.mono);
+  ctx.fillStyle = palette.muted;
+  ctx.fillText(branding.tagline.toUpperCase(), M + 58, 132);
+  setLetterSpacing(ctx, '1.4px');
+  setFont(ctx, 500, 12, fontFamilies.mono);
+  ctx.fillStyle = palette.muted;
+  ctx.fillText('#TIMELARP', right, 132);
+  setLetterSpacing(ctx, '0px');
 
   setLetterSpacing(ctx, '2.2px');
   setFont(ctx, 600, 15, fontFamilies.mono);
@@ -743,8 +767,8 @@ export async function renderShareCard(canvas: HTMLCanvasElement, data: ShareCard
   setLetterSpacing(ctx, '0px');
 
   /* ----------------------------- Headline ----------------------------- */
-  setFont(ctx, 400, 76, fontFamilies.serif);
-  setLetterSpacing(ctx, '-1.2px');
+  setFont(ctx, 600, 64, fontFamilies.display);
+  setLetterSpacing(ctx, '-2px');
   ctx.fillStyle = palette.text;
   ctx.textAlign = 'left';
   const headlineLines = wrapText(ctx, data.headline, contentW, 2);
@@ -974,35 +998,24 @@ export async function renderShareCard(canvas: HTMLCanvasElement, data: ShareCard
 
   // Brand block on the right
   const tagline = branding.tagline;
-  setFont(ctx, 400, 22, fontFamilies.serif);
+  setFont(ctx, 600, 17, fontFamilies.sans);
   ctx.fillStyle = palette.muted;
   ctx.textAlign = 'right';
-  ctx.fillText(tagline, right, profileCenterY + 29);
-  setLetterSpacing(ctx, '2.4px');
-  setFont(ctx, 700, 16, fontFamilies.mono);
+  ctx.fillText(tagline, right, profileCenterY + 32);
+  setLetterSpacing(ctx, '-0.8px');
+  setFont(ctx, 800, 22, fontFamilies.display);
   ctx.fillStyle = palette.text;
-  const brandText = branding.watermarkText;
+  const brandText = branding.wordmark;
   const brandWidth = ctx.measureText(brandText).width;
-  ctx.fillText(brandText, right, profileCenterY + 1);
+  ctx.fillText(brandText, right, profileCenterY + 2);
   setLetterSpacing(ctx, '0px');
 
-  // Small clock mark next to the wordmark
-  const markCx = right - brandWidth - 26;
-  const markCy = profileCenterY - 5;
-  ctx.strokeStyle = palette.text;
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.arc(markCx, markCy, 10.5, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(markCx, markCy - 6.2);
-  ctx.lineTo(markCx, markCy + 0.6);
-  ctx.lineTo(markCx + 4.4, markCy + 3.2);
-  ctx.stroke();
+  // Small vermilion accent dot next to the wordmark
+  const markCx = right - brandWidth - 12;
+  const markCy = profileCenterY - 15;
   ctx.fillStyle = colors.clay;
   ctx.beginPath();
-  ctx.arc(markCx, markCy, 2, 0, Math.PI * 2);
+  ctx.arc(markCx, markCy, 5, 0, Math.PI * 2);
   ctx.fill();
 
   /* ------------------------------ Footer ------------------------------ */
@@ -1020,7 +1033,7 @@ export async function renderShareCard(canvas: HTMLCanvasElement, data: ShareCard
   ctx.textAlign = 'left';
   ctx.fillText(`${branding.year} · ${branding.name.toUpperCase()}`, M, footerDividerY + 44);
   ctx.textAlign = 'right';
-  ctx.fillText('#STUDYINPUBLIC', right, footerDividerY + 44);
+  ctx.fillText(branding.hashtag.toUpperCase(), right, footerDividerY + 44);
   setLetterSpacing(ctx, '0px');
 
   ctx.restore();

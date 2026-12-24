@@ -42,13 +42,13 @@ const DEFAULTS: Record<
 export const WIDGET_STYLE_OPTIONS: Array<{ id: WidgetStyle; label: string; hint: string }> = [
   { id: 'solid', label: 'Solid', hint: 'Dark card, cream type' },
   { id: 'paper', label: 'Paper', hint: 'Cream card, ink type' },
-  { id: 'accent', label: 'Clay', hint: 'Signature clay, cream type' },
+  { id: 'accent', label: 'Vermilion', hint: 'Signature vermilion, cream type' },
   { id: 'outline', label: 'Outline', hint: 'Cut-out frame' },
   { id: 'ghost', label: 'Ghost', hint: 'Text only, soft shadow' },
 ];
 
-export const TEXT_COLOR_PRESETS = ['#FFFDF8', '#1B1A17', '#E05A38', '#D9A441', '#8FD0AE', '#F7DED5'];
-export const BG_COLOR_PRESETS = ['#1B1A17', '#FFFDF8', '#E05A38', '#2D5743', '#D9A441', '#8E4A60'];
+export const TEXT_COLOR_PRESETS = ['#FFFBF5', '#181412', '#D9381E', '#F5A524', '#99EFE5', '#FADFD7'];
+export const BG_COLOR_PRESETS = ['#181412', '#FFFBF5', '#D9381E', '#0F766E', '#E0A12A', '#5B403B'];
 
 function rectsOverlap(
   a: { x: number; y: number; w: number; h: number },
@@ -180,10 +180,10 @@ export interface WidgetTheme {
 
 const STYLE_THEMES: Record<WidgetStyle, Omit<WidgetTheme, 'label'>> = {
   solid: { bg: colors.ink, text: colors.cream, border: null, shadow: false },
-  paper: { bg: colors.surface, text: colors.ink, border: 'rgba(27,26,23,0.14)', shadow: false },
+  paper: { bg: colors.surface, text: colors.ink, border: 'rgba(24,20,18,0.14)', shadow: false },
   accent: { bg: colors.clay, text: colors.cream, border: null, shadow: false },
-  outline: { bg: 'rgba(27,26,23,0.32)', text: colors.cream, border: 'rgba(255,253,248,0.9)', shadow: false },
-  ghost: { bg: 'rgba(27,26,23,0)', text: colors.cream, border: null, shadow: true },
+  outline: { bg: 'rgba(24,20,18,0.34)', text: colors.cream, border: 'rgba(255,251,245,0.92)', shadow: false },
+  ghost: { bg: 'rgba(24,20,18,0)', text: colors.cream, border: null, shadow: true },
 };
 
 export function resolveWidgetTheme(widget: Widget): WidgetTheme {
@@ -245,7 +245,7 @@ function getMeasureContext(): CanvasRenderingContext2D | null {
 
 export function valueFontCss(widget: Widget, size: number): string {
   if (widget.type === 'custom') {
-    return `400 ${size}px ${fontFamilies.serif}`;
+    return `700 ${size}px ${fontFamilies.display}`;
   }
   return `700 ${size}px ${fontFamilies.sans}`;
 }
@@ -297,15 +297,15 @@ function layoutCustomText(
   const paragraphs = text.replace(/\r/g, '').split('\n');
   let size = baseSize;
   while (size >= 14) {
-    const font = `400 ${size}px ${fontFamilies.serif}`;
+    const font = `700 ${size}px ${fontFamilies.display}`;
     const lines = paragraphs.flatMap((p) => wrapParagraph(p, size, maxWidth, font));
-    const lineHeight = Math.round(size * 1.04);
+    const lineHeight = Math.round(size * 1.08);
     if (lines.length * lineHeight <= maxHeight) {
       return { lines, fontSize: size, lineHeight };
     }
     size -= 2;
   }
-  const font = `400 14px ${fontFamilies.serif}`;
+  const font = `700 14px ${fontFamilies.display}`;
   const lines = paragraphs.flatMap((p) => wrapParagraph(p, 14, maxWidth, font));
   return { lines, fontSize: 14, lineHeight: 15 };
 }
@@ -418,9 +418,9 @@ export function drawWidget(
   ctx.translate(widget.x * scale, widget.y * scale);
   ctx.scale(scale, scale);
 
-  const hasBg = theme.bg !== 'rgba(27,26,23,0)' && theme.bg !== 'transparent';
+  const hasBg = theme.bg !== 'rgba(24,20,18,0)' && theme.bg !== 'transparent';
   if (hasBg || theme.border) {
-    roundedRectPath(ctx, 0, 0, w, h, 8);
+    roundedRectPath(ctx, 0, 0, w, h, 10);
     if (hasBg) {
       ctx.fillStyle = theme.bg;
       ctx.fill();
@@ -433,7 +433,7 @@ export function drawWidget(
   }
 
   // Clip text inside the card.
-  roundedRectPath(ctx, 0, 0, w, h, 8);
+  roundedRectPath(ctx, 0, 0, w, h, 10);
   ctx.clip();
 
   if (theme.shadow) {
@@ -450,7 +450,7 @@ export function drawWidget(
     const blockHeight = lines.length * lineHeight;
     const top = (h - blockHeight) / 2;
     ctx.fillStyle = theme.text;
-    ctx.font = `400 ${fontSize}px ${fontFamilies.serif}`;
+    ctx.font = `700 ${fontSize}px ${fontFamilies.display}`;
     setLetterSpacing(ctx, '0px');
     lines.forEach((line, index) => {
       ctx.fillText(line, model.padX, top + index * lineHeight + lineHeight / 2);
@@ -470,7 +470,7 @@ export function drawWidget(
 
   ctx.fillStyle = theme.text;
   ctx.font = valueFontCss(widget, model.valueSize);
-  setLetterSpacing(ctx, '-0.01em');
+  setLetterSpacing(ctx, widget.type === 'custom' ? '-0.03em' : '-0.01em');
   ctx.fillText(content.value, model.padX, top + model.labelSize + model.gap + model.valueHeight / 2);
 
   setLetterSpacing(ctx, '0px');
@@ -486,7 +486,7 @@ export function drawWidgets(
   widgets.forEach((widget) => drawWidget(ctx, widget, runtime, scale));
 }
 
-export const WATERMARK_DESIGN = { x: DESIGN_W - 24 - 172, y: DESIGN_H - 24 - 40, w: 172, h: 40 };
+export const WATERMARK_DESIGN = { x: DESIGN_W - 22 - 190, y: DESIGN_H - 22 - 42, w: 190, h: 42 };
 
 export function drawWatermark(ctx: CanvasRenderingContext2D, scale: number) {
   const { x, y, w, h } = WATERMARK_DESIGN;
@@ -494,38 +494,53 @@ export function drawWatermark(ctx: CanvasRenderingContext2D, scale: number) {
   ctx.translate(x * scale, y * scale);
   ctx.scale(scale, scale);
 
-  roundedRectPath(ctx, 0, 0, w, h, 8);
-  ctx.fillStyle = 'rgba(27, 26, 23, 0.78)';
+  roundedRectPath(ctx, 0, 0, w, h, 10);
+  ctx.fillStyle = 'rgba(24, 20, 18, 0.82)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 253, 248, 0.18)';
+  ctx.strokeStyle = 'rgba(255, 251, 245, 0.18)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  // Clock mark
+  // Hourglass-book mark
   ctx.save();
-  ctx.translate(21, 20);
-  ctx.strokeStyle = colors.cream;
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  ctx.arc(0, 0, 7, 0, Math.PI * 2);
+  ctx.translate(10, 10);
+  roundedRectPath(ctx, 0, 0, 22, 22, 6);
+  ctx.strokeStyle = 'rgba(255, 251, 245, 0.78)';
+  ctx.lineWidth = 1.5;
   ctx.stroke();
+  ctx.strokeStyle = colors.cream;
+  ctx.lineWidth = 1.3;
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(0, -3.8);
-  ctx.lineTo(0, 0.6);
-  ctx.lineTo(3.2, 2.2);
+  ctx.moveTo(6, 5.5);
+  ctx.lineTo(16, 5.5);
+  ctx.moveTo(6, 16.5);
+  ctx.lineTo(16, 16.5);
+  ctx.moveTo(6.5, 5.8);
+  ctx.lineTo(15.5, 16.2);
+  ctx.moveTo(15.5, 5.8);
+  ctx.lineTo(6.5, 16.2);
   ctx.stroke();
   ctx.fillStyle = colors.clay;
   ctx.beginPath();
-  ctx.arc(0, 0, 1.6, 0, Math.PI * 2);
+  ctx.arc(17.4, 4.4, 2, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
+  // Wordmark
+  setLetterSpacing(ctx, '-0.04em');
   ctx.fillStyle = colors.cream;
-  ctx.font = `700 11px ${fontFamilies.mono}`;
+  ctx.font = `800 15px ${fontFamilies.display}`;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  setLetterSpacing(ctx, '1.1px');
-  ctx.fillText(branding.watermarkText, 38, 20.5);
+  ctx.fillText(branding.wordmark, 40, 21.5);
+
+  // HUD label
+  setLetterSpacing(ctx, '0.08em');
+  ctx.fillStyle = 'rgba(255, 251, 245, 0.55)';
+  ctx.font = `500 6.5px ${fontFamilies.mono}`;
+  ctx.textAlign = 'right';
+  ctx.fillText('TIME-LAPSE', w - 10, 21.5);
   setLetterSpacing(ctx, '0px');
   ctx.restore();
 }

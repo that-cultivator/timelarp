@@ -18,7 +18,7 @@ export function makeInitialsAvatar(name: string, index = 0): string {
     <rect width="160" height="160" rx="80" fill="${palette.bg}"/>
     <circle cx="128" cy="34" r="34" fill="${colors.clay}" opacity="0.22"/>
     <circle cx="24" cy="140" r="46" fill="${palette.fg}" opacity="0.06"/>
-    <text x="80" y="83" text-anchor="middle" dominant-baseline="central" font-family="Georgia, 'Times New Roman', serif" font-size="64" font-style="italic" fill="${palette.fg}">${letters}</text>
+    <text x="80" y="83" text-anchor="middle" dominant-baseline="central" font-family="'Unbounded Variable', Unbounded, sans-serif" font-size="64" font-style="italic" fill="${palette.fg}">${letters}</text>
   </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

@@ -5,22 +5,23 @@ import {
   ArrowRight,
   Camera,
   CameraOff,
-  Circle,
   Clapperboard,
   FlipHorizontal2,
   Gauge,
   Info,
+  Layers,
   Loader2,
   Pause,
   Play,
   RefreshCw,
-  Square,
+  Timer,
   Trash2,
   Video,
+  X,
 } from 'lucide-react';
-import { PageHeader } from '../components/layout/PageHeader';
-import { Button, buttonStyles } from '../components/ui/Button';
-import { Toggle } from '../components/ui/Toggle';
+import { Brand } from '../components/brand/Brand';
+import { Button } from '../components/ui/Button';
+import { Select } from '../components/ui/Select';
 import { useToast } from '../components/ui/Toast';
 import { WidgetLayer } from '../components/widgets/WidgetLayer';
 import { WidgetPanel } from '../components/widgets/WidgetPanel';
@@ -67,6 +68,96 @@ function createDefaultWidgets(): Widget[] {
     list.push(createWidget(type, list));
   }
   return list;
+}
+
+interface ShutterControlProps {
+  onClick: () => void;
+  disabled?: boolean;
+  label: string;
+  variant: 'record' | 'stop' | 'start';
+  title?: string;
+}
+
+function ShutterControl({ onClick, disabled, label, variant, title }: ShutterControlProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={title ?? label}
+      className="pressable group flex flex-col items-center gap-1.5 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      <span
+        className={cn(
+          'flex h-[64px] w-[64px] items-center justify-center rounded-full border-[3px] transition-all duration-200',
+          variant === 'start'
+            ? 'border-white/25 bg-white/[0.06] group-hover:border-white/45 group-focus-visible:ring-2 group-focus-visible:ring-clay'
+            : 'border-white/90 bg-white/[0.04] shadow-[0_0_0_4px_rgba(255,255,255,0.06)] group-hover:border-white group-focus-visible:ring-2 group-focus-visible:ring-clay group-hover:shadow-[0_0_0_6px_rgba(255,255,255,0.08)]',
+        )}
+      >
+        {variant === 'record' && (
+          <span className="h-[46px] w-[46px] rounded-full bg-clay shadow-vermilion transition-transform duration-200 group-hover:scale-105 group-active:scale-95" />
+        )}
+        {variant === 'stop' && (
+          <span className="flex h-[46px] w-[46px] items-center justify-center rounded-full bg-clay transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
+            <span className="h-[17px] w-[17px] rounded-[4px] bg-white" aria-hidden />
+          </span>
+        )}
+        {variant === 'start' && <Camera size={24} strokeWidth={1.9} className="text-white/55" aria-hidden />}
+      </span>
+      <span
+        className={cn(
+          'font-mono text-[9px] font-semibold uppercase leading-none tracking-[0.11em] transition-colors',
+          disabled ? 'text-white/40' : 'text-white/75 group-hover:text-white',
+        )}
+      >
+        {label}
+      </span>
+    </button>
+  );
+}
+
+function DockAction({
+  onClick,
+  disabled,
+  icon,
+  label,
+  pressed,
+  tone = 'default',
+  title,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  icon: React.ReactNode;
+  label: string;
+  pressed?: boolean;
+  tone?: 'default' | 'accent';
+  title?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={pressed}
+      title={title ?? label}
+      className="pressable group flex w-[72px] shrink-0 flex-col items-center gap-1.5 focus:outline-none disabled:cursor-not-allowed disabled:opacity-35"
+    >
+      <span
+        className={cn(
+          'flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-all duration-200 group-hover:-translate-y-0.5 group-focus-visible:ring-2 group-focus-visible:ring-clay',
+          tone === 'accent'
+            ? 'border-transparent bg-clay text-white shadow-vermilion hover:bg-clay-dark'
+            : 'border-white/12 bg-white/[0.08] text-white/80 hover:border-white/30 hover:bg-white/[0.14] hover:text-white',
+        )}
+      >
+        {icon}
+      </span>
+      <span className="whitespace-nowrap font-mono text-[8.5px] font-semibold uppercase leading-none tracking-[0.08em] text-white/55 group-hover:text-white/85">
+        {label}
+      </span>
+    </button>
+  );
 }
 
 export function StudioPage() {
@@ -121,7 +212,14 @@ export function StudioPage() {
   const [error, setError] = useState<string | null>(null);
   const [nowTick, setNowTick] = useState(() => new Date());
 
+  // Camera-app shell state
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [draftsOpen, setDraftsOpen] = useState(false);
+  const [frameArea, setFrameArea] = useState({ w: 960, h: 540 });
+
   const videoRef = useRef<HTMLVideoElement>(null);
+  const ambientVideoRef = useRef<HTMLVideoElement>(null);
+  const frameAreaRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const captureCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const framesRef = useRef<Blob[]>([]);
@@ -145,6 +243,8 @@ export function StudioPage() {
   const speedFactor = Math.round(intervalSec * outputFps * 100) / 100;
   const captureRes = CAPTURE_RESOLUTIONS[resolution];
   const clipEstimateSec = frameCount > 0 ? frameCount / outputFps : 0;
+  const visibleWidgetCount = widgets.filter((w) => w.visible).length;
+  const sessionFallbackTitle = `${activity} · ${subject}`;
 
   const pendingDrafts = useMemo(
     () =>
@@ -172,6 +272,34 @@ export function StudioPage() {
     [runtimeBase, elapsedMs, nowTick],
   );
 
+  /* --------------------------- stage sizing -------------------------- */
+
+  useEffect(() => {
+    const el = frameAreaRef.current;
+    if (!el) return;
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setFrameArea((current) =>
+          Math.abs(current.w - rect.width) < 0.5 && Math.abs(current.h - rect.height) < 0.5
+            ? current
+            : { w: rect.width, h: rect.height },
+        );
+      }
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update);
+      return () => window.removeEventListener('resize', update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const frameW = Math.max(120, Math.min(frameArea.w, frameArea.h * (16 / 9)));
+  const frameH = frameW * (9 / 16);
+
   /* ----------------------------- camera ------------------------------ */
 
   const stopCamera = useCallback(() => {
@@ -186,13 +314,37 @@ export function StudioPage() {
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !stream) return;
-    video.srcObject = stream;
-    const playPromise = video.play();
-    if (playPromise) playPromise.catch(() => undefined);
+    const ambient = ambientVideoRef.current;
+    if (!stream) {
+      if (video) {
+        video.pause();
+        video.srcObject = null;
+      }
+      if (ambient) {
+        ambient.pause();
+        ambient.srcObject = null;
+      }
+      return;
+    }
+    if (video) {
+      video.srcObject = stream;
+      const playPromise = video.play();
+      if (playPromise) playPromise.catch(() => undefined);
+    }
+    if (ambient) {
+      ambient.srcObject = stream;
+      const ambientPlay = ambient.play();
+      if (ambientPlay) ambientPlay.catch(() => undefined);
+    }
     return () => {
-      video.pause();
-      video.srcObject = null;
+      if (video) {
+        video.pause();
+        video.srcObject = null;
+      }
+      if (ambient) {
+        ambient.pause();
+        ambient.srcObject = null;
+      }
     };
   }, [stream]);
 
@@ -542,7 +694,7 @@ export function StudioPage() {
 
   const composePct =
     composeProgress.total > 0 ? Math.round((composeProgress.done / composeProgress.total) * 100) : 0;
-  const headerStatus = isRecording
+  const statusInfo = isRecording
     ? { label: 'Recording', tone: 'clay' as const, pulse: true }
     : isPaused
       ? { label: 'Paused', tone: 'butter' as const, pulse: false }
@@ -560,421 +712,740 @@ export function StudioPage() {
 
   const showTimer = isRecording || isPaused || isComposing || isError;
 
-  return (
-    <>
-      <PageHeader
-        eyebrow="Recording Studio · Your desk, on camera"
-        title={
-          <>
-            Sit down. <em>Press record.</em>
-          </>
-        }
-        description="Your camera is captured frame by frame in the browser and stitched into a real timelapse. Add widgets, then polish and export with the Time Larpers watermark in the editor."
-        actions={
-          <Link to="/statistics" className={buttonStyles({ variant: 'secondary', size: 'md' })}>
-            <Gauge size={15} aria-hidden />
-            View stats
-          </Link>
-        }
-      />
+  const statusCopy = (() => {
+    if (isRecording || isPaused) {
+      return {
+        main: `${frameCount} ${frameCount === 1 ? 'frame' : 'frames'} captured`,
+        detail: `est. clip ${clipEstimateSec.toFixed(1)}s · ${isPaused ? 'paused' : `every ${intervalSec}s → ${outputFps} fps`}`,
+        hint: isPaused
+          ? 'Paused — the timer and frame capture are on hold. Resume when you’re ready.'
+          : `Capturing every ${intervalSec}s. Stop to stitch the frames into ${outputFps === 8 ? 'an' : 'a'} ${outputFps} fps timelapse.`,
+      };
+    }
+    if (isComposing) {
+      return {
+        main: `Composing · ${composeProgress.done}/${composeProgress.total || frameCount} frames`,
+        detail: `${composePct}%`,
+        hint: 'Keep this tab open while the frames are drawn and encoded.',
+      };
+    }
+    if (isError) {
+      return {
+        main: 'Take on hold',
+        detail: `${frameCount} frames kept in memory`,
+        hint: 'Retry the compose, or discard and record again.',
+      };
+    }
+    if (cameraState === 'live') {
+      return {
+        main: `${speedFactor}× timelapse`,
+        detail: `${intervalSec}s capture → ${outputFps} fps · ${captureRes.width}×${captureRes.height}`,
+        hint: selectedWidgetId
+          ? 'Drag the selected overlay to move it, or pull the vermilion handle to resize.'
+          : 'Tap an overlay on the preview to select it, then drag to reposition.',
+      };
+    }
+    return {
+      main: `${speedFactor}× timelapse`,
+      detail: `${formatCompactDuration(Math.round(speedFactor))} of studying per video second`,
+      hint: 'Set your details and overlays, then start the camera when you’re ready.',
+    };
+  })();
 
-      {pendingDrafts.length > 0 && (
-        <section className="mb-5 rounded-card border border-line bg-surface px-4 py-3.5 shadow-card sm:px-5">
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-paper text-ink-soft">
-                <Clapperboard size={15} aria-hidden />
+  const canShowPanelOnDesktop = true;
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#0B0908] text-[#FFFBF5]">
+      {/* ------------------------------- Top bar ------------------------------- */}
+      <header className="relative z-40 flex h-[54px] shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-[#0C0A09]/95 px-3 backdrop-blur-xl sm:px-5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Link
+            to="/"
+            aria-label="Exit studio"
+            title="Exit studio"
+            className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/75 transition-colors hover:bg-white/[0.12] hover:text-white"
+          >
+            <X size={17} aria-hidden />
+          </Link>
+          <span className="hidden sm:inline-flex">
+            <Brand to="/" tone="dark" size="sm" />
+          </span>
+          <span className="sm:hidden">
+            <Brand to="/" tone="dark" size="md" markOnly />
+          </span>
+          <span className="hidden h-4 w-px bg-white/15 md:block" aria-hidden />
+          <span className="hidden font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45 md:block">
+            Recording Studio
+          </span>
+          {title.trim() && (
+            <>
+              <span className="hidden h-4 w-px bg-white/10 lg:block" aria-hidden />
+              <span className="hidden max-w-[220px] truncate font-mono text-[10px] uppercase tracking-[0.08em] text-white/55 lg:block">
+                {title.trim()}
               </span>
-              <p className="text-[12.5px] font-semibold text-ink">
-                {pendingDrafts.length} unpublished {pendingDrafts.length === 1 ? 'take' : 'takes'} waiting
-                <span className="ml-1.5 font-normal text-muted">Pick up in the editor.</span>
-              </p>
-            </div>
-            <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1">
-              {pendingDrafts.slice(0, 4).map((draft) => (
-                <Link
-                  key={draft.id}
-                  to={`/editor/${draft.id}`}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-paper py-1.5 pl-2.5 pr-2 text-[11px] font-semibold text-ink-soft transition-colors hover:border-ink hover:text-ink"
-                >
-                  <span
-                    className={cn(
-                      'h-1.5 w-1.5 rounded-full',
-                      draft.exportedRecordingId ? 'bg-moss' : 'bg-butter',
-                    )}
-                    aria-hidden
-                  />
-                  <span className="max-w-[150px] truncate">{draft.title || 'Untitled session'}</span>
-                  <span className="font-mono text-[9px] uppercase tracking-[0.06em] text-muted">
-                    {draft.exportedRecordingId ? 'ready' : 'draft'}
-                  </span>
-                  <ArrowRight size={12} aria-hidden />
-                </Link>
-              ))}
-            </div>
+            </>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 font-mono text-[9px] font-semibold uppercase leading-none tracking-[0.08em]',
+              isRecording || isPaused
+                ? 'border-clay/50 bg-clay/15 text-white'
+                : 'border-white/10 bg-white/[0.06] text-white/65',
+            )}
+          >
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                statusInfo.pulse && 'animate-pulse-dot',
+                statusInfo.tone === 'clay' && 'bg-clay',
+                statusInfo.tone === 'butter' && 'bg-[#F5A524]',
+                statusInfo.tone === 'moss' && 'bg-[#5FD6C8]',
+                statusInfo.tone === 'danger' && 'bg-clay',
+                statusInfo.tone === 'muted' && 'bg-white/35',
+              )}
+              aria-hidden
+            />
+            <span className="inline">{statusInfo.label}</span>
+            {showTimer && (
+              <span className="font-mono text-[10.5px] font-bold tabular-nums tracking-[-0.01em] text-white sm:ml-0.5">
+                {formatClock(elapsedMs / 1000)}
+              </span>
+            )}
+          </span>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setDraftsOpen((current) => !current)}
+              aria-expanded={draftsOpen}
+              aria-label={`Drafts${pendingDrafts.length ? `, ${pendingDrafts.length} waiting` : ''}`}
+              title="Drafts"
+              className="pressable relative flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-2.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-white/75 transition-colors hover:bg-white/[0.12] hover:text-white"
+            >
+              <Clapperboard size={14} aria-hidden />
+              <span className="hidden sm:inline">Drafts</span>
+              <span
+                className={cn(
+                  'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[8.5px] font-bold leading-none',
+                  pendingDrafts.length > 0 ? 'bg-clay text-white' : 'bg-white/10 text-white/55',
+                )}
+              >
+                {pendingDrafts.length}
+              </span>
+            </button>
+
+            {draftsOpen && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Close drafts"
+                  tabIndex={-1}
+                  onClick={() => setDraftsOpen(false)}
+                  className="fixed inset-0 z-40 cursor-default"
+                />
+                <div className="absolute right-0 top-[46px] z-50 w-[300px] max-w-[calc(100vw-24px)] animate-pop rounded-[16px] border border-white/10 bg-[#1A1512] p-3 shadow-pop">
+                  <div className="mb-2 flex items-center justify-between px-1">
+                    <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-white/50">
+                      Unpublished takes
+                    </p>
+                    <span className="font-mono text-[9px] text-white/35">{pendingDrafts.length}</span>
+                  </div>
+                  {pendingDrafts.length === 0 ? (
+                    <p className="rounded-[10px] border border-dashed border-white/15 px-3 py-4 text-center text-[11.5px] leading-relaxed text-white/45">
+                      No drafts yet. Finish a take and it’ll wait here for the editor.
+                    </p>
+                  ) : (
+                    <ul className="max-h-[260px] space-y-1 overflow-y-auto">
+                      {pendingDrafts.slice(0, 8).map((draft) => (
+                        <li key={draft.id}>
+                          <Link
+                            to={`/editor/${draft.id}`}
+                            onClick={() => setDraftsOpen(false)}
+                            className="flex items-center gap-2 rounded-[10px] px-2.5 py-2 transition-colors hover:bg-white/[0.07]"
+                          >
+                            <span
+                              className={cn(
+                                'h-1.5 w-1.5 shrink-0 rounded-full',
+                                draft.exportedRecordingId ? 'bg-[#5FD6C8]' : 'bg-[#F5A524]',
+                              )}
+                              aria-hidden
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[12px] font-semibold text-white/85">
+                                {draft.title || 'Untitled session'}
+                              </span>
+                              <span className="mt-0.5 block font-mono text-[8.5px] uppercase tracking-[0.08em] text-white/40">
+                                {draft.exportedRecordingId ? 'Ready to publish' : 'Draft'}
+                              </span>
+                            </span>
+                            <ArrowRight size={13} className="shrink-0 text-white/40" aria-hidden />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setPanelOpen((current) => !current)}
+            aria-label="Open studio panel"
+            aria-expanded={panelOpen}
+            className="pressable flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-2.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-white/75 transition-colors hover:bg-white/[0.12] hover:text-white lg:hidden"
+          >
+            <Layers size={14} aria-hidden />
+            <span>Widgets</span>
+            <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[8px] text-white/70">
+              {visibleWidgetCount}
+            </span>
+          </button>
+        </div>
+      </header>
+
+      {/* --------------------------- Pending drafts --------------------------- */}
+      {pendingDrafts.length > 0 && (
+        <section className="relative z-20 flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#1A120F] px-3 py-2 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2">
+            <Clapperboard size={13} className="shrink-0 text-[#F5A524]" aria-hidden />
+            <p className="truncate text-[11px] font-semibold text-white/85 sm:text-[12px]">
+              {pendingDrafts.length} unpublished {pendingDrafts.length === 1 ? 'take' : 'takes'} waiting
+              <span className="ml-1.5 hidden font-normal text-white/45 sm:inline">Pick up in the editor.</span>
+            </p>
+          </div>
+          <div className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto">
+            {pendingDrafts.slice(0, 4).map((draft) => (
+              <Link
+                key={draft.id}
+                to={`/editor/${draft.id}`}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] py-1 pl-2 pr-1.5 text-[10px] font-semibold text-white/75 transition-colors hover:border-white/30 hover:text-white"
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    draft.exportedRecordingId ? 'bg-[#5FD6C8]' : 'bg-[#F5A524]',
+                  )}
+                  aria-hidden
+                />
+                <span className="hidden max-w-[130px] truncate sm:inline">
+                  {draft.title || 'Untitled session'}
+                </span>
+                <span className="font-mono text-[8px] uppercase tracking-[0.06em] text-white/45">
+                  {draft.exportedRecordingId ? 'ready' : 'draft'}
+                </span>
+                <ArrowRight size={11} aria-hidden />
+              </Link>
+            ))}
           </div>
         </section>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_366px] xl:items-start">
-        <div className="min-w-0 space-y-5">
-          {/* ----------------------------- Preview ----------------------------- */}
-          <section className="card overflow-hidden" aria-label="Camera preview">
-            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
-              <div className="flex items-center gap-2.5">
-                <span className="flex items-center gap-2 text-[12.5px] font-bold tracking-[-0.01em] text-ink">
-                  <Video size={15} className="text-ink-soft" aria-hidden />
-                  Live preview
-                </span>
-                <span className="hidden font-mono text-[9.5px] font-medium uppercase tracking-[0.1em] text-muted sm:inline">
-                  {captureRes.width} × {captureRes.height} capture
-                </span>
+      {/* ------------------------------- Body -------------------------------- */}
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          {/* --------------------------- Viewfinder --------------------------- */}
+          <div ref={frameAreaRef} className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
+            {/* Ambient full-bleed camera feed */}
+            <video
+              ref={ambientVideoRef}
+              autoPlay
+              muted
+              playsInline
+              aria-hidden
+              tabIndex={-1}
+              className={cn(
+                'pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-2xl saturate-125 transition-opacity duration-500',
+                streamOn ? 'opacity-35' : 'opacity-0',
+              )}
+            />
+            <div
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,250,244,0.06),transparent_62%)]"
+              aria-hidden
+            />
+            <div className="surface-grid pointer-events-none absolute inset-0 opacity-40" aria-hidden />
+
+            {/* Mobile camera-app header meta */}
+            <div className="pointer-events-none absolute inset-x-3 top-2 z-20 flex items-start justify-between gap-3 md:hidden">
+              <div className="min-w-0">
+                <p className="truncate font-display text-[15px] font-bold leading-tight tracking-[-0.02em] text-white/95 drop-shadow">
+                  {title.trim() || sessionFallbackTitle}
+                </p>
+                <p className="mt-1 truncate font-mono text-[8.5px] uppercase tracking-[0.12em] text-white/50">
+                  {activity} · {subject}
+                </p>
               </div>
-              <div className="flex items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1.5 font-mono text-[9.5px] font-semibold uppercase leading-none tracking-[0.08em] text-ink-soft">
-                  <span
-                    className={cn(
-                      'h-1.5 w-1.5 rounded-full',
-                      headerStatus.pulse && 'animate-pulse-dot',
-                      headerStatus.tone === 'clay' && 'bg-clay',
-                      headerStatus.tone === 'butter' && 'bg-butter',
-                      headerStatus.tone === 'moss' && 'bg-success',
-                      headerStatus.tone === 'danger' && 'bg-danger',
-                      headerStatus.tone === 'muted' && 'bg-muted',
-                    )}
-                    aria-hidden
-                  />
-                  {headerStatus.label}
-                </span>
-                {showTimer && (
-                  <span
-                    className={cn(
-                      'font-mono text-[13px] font-bold tabular-nums tracking-[-0.02em]',
-                      isPaused ? 'text-[#9a7423]' : 'text-ink',
-                    )}
-                    aria-live="off"
-                  >
-                    {formatClock(elapsedMs / 1000)}
-                  </span>
-                )}
-              </div>
+              <span className="shrink-0 rounded-full border border-[#F5A524]/30 bg-black/50 px-2.5 py-1 font-mono text-[9px] font-bold leading-none tracking-[0.06em] text-[#F5A524] backdrop-blur">
+                {speedFactor}×
+              </span>
             </div>
 
             <div
               className={cn(
-                'relative w-full overflow-hidden bg-[#141310] transition-shadow',
-                // When a stream is on screen the frame must stay 16:9. While the camera is off on
-                // phones the placeholder flows naturally so its copy and button are never clipped.
-                streamOn || isComposing || isError ? 'aspect-video' : 'sm:aspect-video',
-                isRecording && 'shadow-[inset_0_0_0_3px_rgb(var(--tl-clay))]',
-                isPaused && 'shadow-[inset_0_0_0_3px_rgb(var(--tl-butter))]',
+                'absolute left-1/2 top-1/2 z-10 overflow-hidden rounded-[18px] bg-[#141110] shadow-[0_30px_90px_-20px_rgba(0,0,0,0.9)] transition-shadow duration-300 sm:rounded-[24px]',
+                isRecording
+                  ? 'ring-2 ring-clay ring-offset-2 ring-offset-[#0B0908] shadow-[0_30px_90px_-20px_rgba(217,56,30,0.45)]'
+                  : isPaused
+                    ? 'ring-2 ring-[#F5A524] ring-offset-2 ring-offset-[#0B0908]'
+                    : 'ring-1 ring-white/12',
               )}
+              style={{
+                width: frameW,
+                height: frameH,
+                transform: 'translate(-50%, -50%)',
+              }}
             >
-              <video
-                ref={videoRef}
-                autoPlay
-                muted
-                playsInline
-                aria-label="Live camera preview"
-                className={cn(
-                  'absolute inset-0 h-full w-full object-cover transition-opacity duration-300',
-                  streamOn ? 'opacity-100' : 'opacity-0',
-                  mirrorCamera && '-scale-x-100',
-                )}
-              />
-
-              {streamOn && (
-                <WidgetLayer
-                  widgets={widgets}
-                  runtime={runtime}
-                  interactive={canEditWidgets}
-                  selectedId={selectedWidgetId}
-                  onSelect={setSelectedWidgetId}
-                  onChange={setWidgets}
-                  showWatermark
-                />
-              )}
-
-              {!streamOn && !isError && (
-                <div className="surface-grid relative flex min-h-[300px] w-full flex-col items-center justify-center px-5 py-8 text-center sm:absolute sm:inset-0 sm:min-h-0 sm:py-0">
-                  {cameraState === 'starting' ? (
-                    <>
-                      <span className="flex h-14 w-14 items-center justify-center rounded-full border border-surface/15 bg-surface/5 text-surface">
-                        <Loader2 size={22} className="animate-spin" aria-hidden />
-                      </span>
-                      <p className="mt-4 font-serif text-[28px] leading-none text-surface">
-                        Waiting for your camera
-                      </p>
-                      <p className="mt-2.5 max-w-[320px] text-[12.5px] leading-relaxed text-surface/60">
-                        If your browser asks for permission, choose <span className="text-surface">Allow</span>.
-                        Nothing is recorded until you press start.
-                      </p>
-                    </>
-                  ) : cameraState === 'error' ? (
-                    <>
-                      <span className="flex h-14 w-14 items-center justify-center rounded-full border border-clay/40 bg-clay/15 text-clay">
-                        <AlertTriangle size={22} aria-hidden />
-                      </span>
-                      <p className="mt-4 font-serif text-[28px] leading-none text-surface">
-                        The camera didn’t start
-                      </p>
-                      <p className="mt-2.5 max-w-[400px] text-pretty text-[12.5px] leading-relaxed text-surface/65">
-                        {cameraError ?? 'We couldn’t start your camera. Check your browser permissions.'}
-                      </p>
-                      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                        <Button
-                          variant="primary"
-                          size="md"
-                          icon={<RefreshCw size={14} aria-hidden />}
-                          onClick={() => void startCamera(cameraId || undefined)}
-                        >
-                          Try again
-                        </Button>
-                      </div>
-                      <p className="mt-3 max-w-[380px] text-[11px] leading-relaxed text-surface/40">
-                        Close other apps using the camera, allow camera access from the icon in your address bar,
-                        or pick a different camera after retrying.
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <span className="flex h-14 w-14 items-center justify-center rounded-full border border-surface/15 bg-surface/5 text-surface">
-                        <Camera size={22} strokeWidth={1.8} aria-hidden />
-                      </span>
-                      <p className="mt-4 font-serif text-[30px] leading-none text-surface">
-                        Set the scene, then roll.
-                      </p>
-                      <p className="mt-2.5 max-w-[360px] text-pretty text-[12.5px] leading-relaxed text-surface/60">
-                        {!cameraSupported || !secureContext
-                          ? 'Camera capture needs a modern browser running on localhost or HTTPS. You can still set up your overlays here.'
-                          : 'Your camera stays on this device — frames are captured straight into your browser and never uploaded.'}
-                      </p>
-                      <div className="mt-4">
-                        <Button
-                          variant="primary"
-                          size="lg"
-                          icon={<Camera size={16} aria-hidden />}
-                          disabled={!cameraSupported}
-                          onClick={() => void startCamera()}
-                        >
-                          Start camera
-                        </Button>
-                      </div>
-                      {widgets.some((w) => w.visible) && cameraSupported && (
-                        <p className="mt-3 max-w-[320px] text-[11px] leading-relaxed text-surface/40">
-                          Your {widgets.filter((w) => w.visible).length} overlay
-                          {widgets.filter((w) => w.visible).length === 1 ? '' : 's'} will appear on the frame
-                          once the camera is on — then you can drag them into place.
-                        </p>
-                      )}
-                    </>
+              <section aria-label="Camera preview" className="relative h-full w-full overflow-hidden bg-[#141110]">
+                {/* Primary preview video (16:9 — matches the captured frame) */}
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  muted
+                  playsInline
+                  aria-label="Live camera preview"
+                  className={cn(
+                    'absolute inset-0 h-full w-full object-cover transition-opacity duration-300',
+                    streamOn ? 'opacity-100' : 'opacity-0',
+                    mirrorCamera && '-scale-x-100',
                   )}
-                </div>
-              )}
+                />
 
-              {isError && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center overflow-y-auto bg-[#141310]/95 px-5 py-4 text-center">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-clay/40 bg-clay/15 text-clay sm:h-14 sm:w-14">
-                    <AlertTriangle size={20} className="sm:hidden" aria-hidden />
-                    <AlertTriangle size={22} className="hidden sm:block" aria-hidden />
-                  </span>
-                  <p className="mt-3 font-serif text-[24px] leading-none text-surface sm:mt-4 sm:text-[30px]">
-                    The take didn’t finish composing
-                  </p>
-                  <p className="mt-2 max-w-[420px] text-pretty text-[12px] leading-relaxed text-surface/65 sm:mt-2.5 sm:text-[12.5px]">
-                    {error}
-                  </p>
-                  <p className="mt-1.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-surface/40 sm:mt-2 sm:text-[10px]">
-                    {frameCount} frames kept in memory · {formatClock(elapsedMs / 1000)} on task
-                  </p>
-                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:mt-4 sm:gap-2.5">
-                    <Button
-                      variant="primary"
-                      icon={<RefreshCw size={14} aria-hidden />}
-                      onClick={() => void retryCompose()}
-                    >
-                      Try composing again
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      icon={<Trash2 size={14} aria-hidden />}
-                      onClick={discardTake}
-                      className="border-surface/25 bg-transparent text-surface hover:border-surface hover:bg-surface/10"
-                    >
-                      Discard take
-                    </Button>
+                {streamOn && (
+                  <WidgetLayer
+                    widgets={widgets}
+                    runtime={runtime}
+                    interactive={canEditWidgets}
+                    selectedId={selectedWidgetId}
+                    onSelect={setSelectedWidgetId}
+                    onChange={setWidgets}
+                    showWatermark
+                  />
+                )}
+
+                {/* HUD corner brackets */}
+                <div className="pointer-events-none absolute inset-2.5 z-20 sm:inset-3.5" aria-hidden>
+                  <span className="absolute left-0 top-0 h-3.5 w-3.5 border-l-2 border-t-2 border-white/45 sm:h-5 sm:w-5" />
+                  <span className="absolute right-0 top-0 h-3.5 w-3.5 border-r-2 border-t-2 border-white/45 sm:h-5 sm:w-5" />
+                  <span className="absolute bottom-0 left-0 h-3.5 w-3.5 border-b-2 border-l-2 border-white/45 sm:h-5 sm:w-5" />
+                  <span className="absolute bottom-0 right-0 h-3.5 w-3.5 border-b-2 border-r-2 border-white/45 sm:h-5 sm:w-5" />
+                </div>
+
+                {/* Camera off / starting / error placeholder */}
+                {!streamOn && !isError && (
+                  <div className="surface-grid relative flex h-full w-full flex-col items-center justify-center overflow-y-auto px-3 py-2 text-center sm:px-6 sm:py-5">
+                    {cameraState === 'starting' ? (
+                      <>
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-surface/15 bg-surface/5 text-surface sm:h-14 sm:w-14">
+                          <Loader2 size={17} className="animate-spin sm:hidden" aria-hidden />
+                          <Loader2 size={22} className="hidden animate-spin sm:block" aria-hidden />
+                        </span>
+                        <p className="mt-2 font-display text-[16px] font-bold leading-tight tracking-[-0.03em] text-surface sm:mt-4 sm:text-[26px]">
+                          Waiting for your camera
+                        </p>
+                        <p className="mt-1 max-w-[320px] text-[10px] leading-snug text-surface/60 sm:mt-2.5 sm:text-[12.5px] sm:leading-relaxed">
+                          If your browser asks for permission, choose <span className="text-surface">Allow</span>.
+                          Nothing is recorded until you press start.
+                        </p>
+                      </>
+                    ) : cameraState === 'error' ? (
+                      <>
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-clay/40 bg-clay/15 text-clay sm:h-14 sm:w-14">
+                          <AlertTriangle size={17} className="sm:hidden" aria-hidden />
+                          <AlertTriangle size={22} className="hidden sm:block" aria-hidden />
+                        </span>
+                        <p className="mt-2 font-display text-[16px] font-bold leading-tight tracking-[-0.03em] text-surface sm:mt-4 sm:text-[26px]">
+                          The camera didn’t start
+                        </p>
+                        <p className="mt-1 max-w-[400px] text-pretty text-[10px] leading-snug text-surface/65 sm:mt-2.5 sm:text-[12.5px] sm:leading-relaxed">
+                          {cameraError ?? 'We couldn’t start your camera. Check your browser permissions.'}
+                        </p>
+                        <div className="mt-2 sm:mt-4">
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            icon={<RefreshCw size={13} aria-hidden />}
+                            onClick={() => void startCamera(cameraId || undefined)}
+                          >
+                            Try again
+                          </Button>
+                        </div>
+                        <p className="mt-1.5 hidden max-w-[380px] text-[11px] leading-relaxed text-surface/40 sm:block">
+                          Close other apps using the camera, allow camera access from the icon in your address
+                          bar, or pick a different camera after retrying.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-surface/15 bg-surface/5 text-surface sm:h-12 sm:w-12">
+                          <Camera size={15} strokeWidth={1.8} className="sm:hidden" aria-hidden />
+                          <Camera size={21} strokeWidth={1.8} className="hidden sm:block" aria-hidden />
+                        </span>
+                        <p className="mt-1.5 font-display text-[15px] font-bold leading-tight tracking-[-0.03em] text-surface sm:mt-3 sm:text-[25px]">
+                          Set the scene, then roll.
+                        </p>
+                        <p className="mt-1 max-w-[380px] text-pretty text-[9.5px] leading-snug text-surface/60 sm:mt-2 sm:text-[12px] sm:leading-relaxed">
+                          {!cameraSupported || !secureContext
+                            ? 'Camera capture needs a modern browser running on localhost or HTTPS. You can still set up your overlays here.'
+                            : 'Your camera stays on this device — frames are captured straight into your browser and never uploaded.'}
+                        </p>
+                        <div className="mt-2 sm:mt-3">
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            icon={<Camera size={14} aria-hidden />}
+                            disabled={!cameraSupported}
+                            onClick={() => void startCamera()}
+                            className="h-8 px-3.5 text-[12px] sm:h-10 sm:px-4 sm:text-[13.5px]"
+                          >
+                            Start camera
+                          </Button>
+                        </div>
+                        {visibleWidgetCount > 0 && cameraSupported && (
+                          <p className="mt-1.5 line-clamp-2 max-w-[360px] text-[8.5px] leading-snug text-surface/40 sm:mt-2.5 sm:text-[11px] sm:leading-relaxed">
+                            Your {visibleWidgetCount} overlay{visibleWidgetCount === 1 ? '' : 's'} will appear on the
+                            frame once the camera is on — then you can drag them into place.
+                          </p>
+                        )}
+                      </>
+                    )}
                   </div>
-                </div>
-              )}
+                )}
 
-              {isComposing && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center overflow-y-auto bg-[#141310]/92 px-6 py-3 text-center">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-surface/15 text-surface sm:h-12 sm:w-12">
-                    <Loader2 size={19} className="animate-spin sm:hidden" aria-hidden />
-                    <Loader2 size={20} className="hidden animate-spin sm:block" aria-hidden />
+                {isError && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center overflow-y-auto bg-[#141110]/95 px-4 py-2 text-center sm:py-4">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-clay/40 bg-clay/15 text-clay sm:h-12 sm:w-12">
+                      <AlertTriangle size={16} className="sm:hidden" aria-hidden />
+                      <AlertTriangle size={21} className="hidden sm:block" aria-hidden />
+                    </span>
+                    <p className="mt-1.5 font-display text-[15px] font-bold leading-tight tracking-[-0.03em] text-surface sm:mt-3 sm:text-[24px]">
+                      The take didn’t finish composing
+                    </p>
+                    <p className="mt-1 max-w-[420px] text-pretty text-[10px] leading-snug text-surface/65 sm:mt-2 sm:text-[12.5px] sm:leading-relaxed">
+                      {error}
+                    </p>
+                    <p className="mt-1 font-mono text-[8.5px] uppercase tracking-[0.08em] text-surface/40 sm:mt-2 sm:text-[10px]">
+                      {frameCount} frames kept in memory · {formatClock(elapsedMs / 1000)} on task
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:mt-4">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        icon={<RefreshCw size={13} aria-hidden />}
+                        onClick={() => void retryCompose()}
+                      >
+                        Try composing again
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={<Trash2 size={13} aria-hidden />}
+                        onClick={discardTake}
+                        className="border-surface/25 bg-transparent text-surface hover:border-surface hover:bg-surface/10"
+                      >
+                        Discard take
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {isComposing && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center overflow-y-auto bg-[#141110]/93 px-4 py-2 text-center sm:px-6 sm:py-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-surface/15 text-surface sm:h-11 sm:w-11">
+                      <Loader2 size={16} className="animate-spin sm:hidden" aria-hidden />
+                      <Loader2 size={19} className="hidden animate-spin sm:block" aria-hidden />
+                    </span>
+                    <p className="mt-1.5 font-display text-[15px] font-bold leading-tight tracking-[-0.03em] text-surface sm:mt-3 sm:text-[24px]">
+                      Stitching your timelapse
+                    </p>
+                    <p className="mt-1 max-w-[360px] text-[10px] leading-snug text-surface/60 sm:mt-2 sm:text-[12px] sm:leading-relaxed">
+                      {composeProgress.total > 0
+                        ? `Drawing ${composeProgress.total} captured frames into a ${outputFps} fps video. This plays out in real time — about ${Math.max(1, Math.ceil(composeProgress.total / outputFps))}s.`
+                        : 'Getting your frames ready…'}
+                    </p>
+                    <div className="mt-2 h-[6px] w-full max-w-[320px] overflow-hidden rounded-full bg-surface/15 sm:mt-4">
+                      <div
+                        className="h-full rounded-full bg-clay transition-[width] duration-150"
+                        style={{ width: `${Math.max(4, composePct)}%` }}
+                      />
+                    </div>
+                    <p className="mt-1.5 font-mono text-[9px] font-medium uppercase tracking-[0.1em] text-surface/55 sm:mt-2 sm:text-[10px]">
+                      {composeProgress.done} / {composeProgress.total || frameCount || 0} frames · {composePct}%
+                    </p>
+                  </div>
+                )}
+              </section>
+            </div>
+
+            {/* Small live hint below the frame on larger screens */}
+            {streamOn && !isComposing && !isError && (
+              <div className="pointer-events-none absolute bottom-2 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-2 md:flex">
+                <span className="hud-pill !text-[9px] !normal-case !tracking-[0.02em] text-white/65">
+                  <Info size={11} aria-hidden />
+                  {canEditWidgets
+                    ? visibleWidgetCount > 0
+                      ? 'Drag overlays on the frame · watermark is added in the editor'
+                      : 'Add overlays from the panel · watermark is added in the editor'
+                    : 'Overlays are locked while recording'}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* ----------------------------- Camera dock ----------------------------- */}
+          <div className="relative z-30 shrink-0 border-t border-white/10 bg-[#0C0A09]/95 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl sm:px-5">
+            <div className="mx-auto max-w-[1040px]">
+              {/* Status strip */}
+              <div className="flex items-center justify-between gap-3 pb-2">
+                <p className="flex min-w-0 items-center gap-2 truncate font-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-white/80">
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 shrink-0 rounded-full',
+                      isRecording
+                        ? 'animate-rec-blink bg-clay'
+                        : isPaused
+                          ? 'bg-[#F5A524]'
+                          : isError
+                            ? 'bg-clay'
+                            : 'bg-[#5FD6C8]',
+                    )}
+                    aria-hidden
+                  />
+                  <span className="truncate">{statusCopy.main}</span>
+                  <span className="hidden shrink-0 text-white/30 sm:inline">/</span>
+                  <span className="hidden shrink-0 font-normal normal-case tracking-normal text-white/45 sm:inline">
+                    {statusCopy.detail}
                   </span>
-                  <p className="mt-3 font-serif text-[23px] leading-none text-surface sm:mt-4 sm:text-[28px]">
-                    Stitching your timelapse
-                  </p>
-                  <p className="mt-2 max-w-[360px] text-[12px] leading-relaxed text-surface/60 sm:text-[12.5px]">
-                    {composeProgress.total > 0
-                      ? `Drawing ${composeProgress.total} captured frames into a ${outputFps} fps video. This plays out in real time — about ${Math.max(1, Math.ceil(composeProgress.total / outputFps))}s.`
-                      : 'Getting your frames ready…'}
-                  </p>
-                  <div className="mt-4 h-[6px] w-full max-w-[320px] overflow-hidden rounded-full bg-surface/15">
-                    <div
-                      className="h-full rounded-full bg-clay transition-[width] duration-150"
-                      style={{ width: `${Math.max(4, composePct)}%` }}
+                </p>
+                <p className="hidden max-w-[420px] truncate text-right text-[10.5px] leading-snug text-white/40 lg:block">
+                  {statusCopy.hint}
+                </p>
+              </div>
+
+              {/* Traditional camera-app settings strip */}
+              <div className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-2.5">
+                <div className="w-[126px] shrink-0">
+                  <Select
+                    id="studio-interval"
+                    ariaLabel="Capture a frame"
+                    tone="dark"
+                    size="sm"
+                    disabled={locked}
+                    value={intervalSec}
+                    onChange={(value) => setIntervalSec(Number(value))}
+                    options={CAPTURE_INTERVALS.map((option) => ({
+                      value: option.value,
+                      label: option.label,
+                      hint: option.hint,
+                    }))}
+                    leading={<Timer size={13} aria-hidden />}
+                    buttonClassName="!rounded-full !border-white/12 !bg-white/[0.07] !px-3 !text-[11px]"
+                  />
+                </div>
+                <div className="w-[96px] shrink-0">
+                  <Select
+                    id="studio-fps"
+                    ariaLabel="Output frame rate"
+                    tone="dark"
+                    size="sm"
+                    disabled={locked}
+                    value={outputFps}
+                    onChange={(value) => setOutputFps(Number(value))}
+                    options={OUTPUT_FPS_OPTIONS.map((option) => ({
+                      value: option.value,
+                      label: option.label,
+                      hint: option.hint,
+                    }))}
+                    leading={<Gauge size={13} aria-hidden />}
+                    buttonClassName="!rounded-full !border-white/12 !bg-white/[0.07] !px-3 !text-[11px]"
+                  />
+                </div>
+                <div className="w-[128px] shrink-0">
+                  <Select
+                    ariaLabel="Capture quality"
+                    tone="dark"
+                    size="sm"
+                    disabled={locked}
+                    value={resolution}
+                    onChange={(value) => setResolution(value as CaptureResolution)}
+                    options={(Object.keys(CAPTURE_RESOLUTIONS) as CaptureResolution[]).map((key) => ({
+                      value: key,
+                      label: CAPTURE_RESOLUTIONS[key].label,
+                      hint: CAPTURE_RESOLUTIONS[key].hint,
+                    }))}
+                    leading={<Video size={13} aria-hidden />}
+                    buttonClassName="!rounded-full !border-white/12 !bg-white/[0.07] !px-3 !text-[11px]"
+                  />
+                </div>
+                {cameras.length > 1 && (
+                  <div className="w-[168px] shrink-0">
+                    <Select
+                      id="studio-camera"
+                      ariaLabel="Camera"
+                      tone="dark"
+                      size="sm"
+                      disabled={locked || cameraState === 'starting'}
+                      value={cameraId}
+                      onChange={(value) => handleCameraSelect(String(value))}
+                      options={cameras.map((camera, index) => ({
+                        value: camera.deviceId,
+                        label: camera.label || `Camera ${index + 1}`,
+                      }))}
+                      leading={<Camera size={13} aria-hidden />}
+                      buttonClassName="!rounded-full !border-white/12 !bg-white/[0.07] !px-3 !text-[11px]"
                     />
                   </div>
-                  <p className="mt-2 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-surface/55">
-                    {composeProgress.done} / {composeProgress.total || frameCount || 0} frames · {composePct}%
-                  </p>
-                </div>
-              )}
-
-              {/* Watermark note on the live frame */}
-              {streamOn && !isComposing && !isError && (
-                <span className="pointer-events-none absolute left-3 top-3 z-30 inline-flex items-center gap-1.5 rounded-full bg-ink/75 px-2.5 py-1.5 font-mono text-[9px] font-semibold uppercase leading-none tracking-[0.08em] text-surface/85">
-                  <Info size={10} aria-hidden />
-                  Watermark added in editor
+                )}
+                <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-[9px] font-semibold uppercase leading-none tracking-[0.08em] text-white/45 sm:inline-flex">
+                  {captureRes.width} × {captureRes.height}
                 </span>
-              )}
-            </div>
-
-            {/* Control bar */}
-            <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-              <div className="min-w-0">
-                {isRecording || isPaused ? (
-                  <>
-                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-ink">
-                      {frameCount} {frameCount === 1 ? 'frame' : 'frames'} captured
-                      <span className="mx-1.5 text-line-strong">/</span>
-                      est. clip {clipEstimateSec.toFixed(1)}s
-                    </p>
-                    <p className="mt-1 text-[11.5px] leading-snug text-muted">
-                      {isPaused
-                        ? 'Paused — the timer and frame capture are on hold. Resume when you’re ready.'
-                        : `Capturing every ${intervalSec}s. Stop to stitch the frames into a ${outputFps} fps timelapse.`}
-                    </p>
-                  </>
-                ) : isComposing ? (
-                  <>
-                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-ink">
-                      Composing · {composeProgress.done}/{composeProgress.total || frameCount} frames
-                    </p>
-                    <p className="mt-1 text-[11.5px] leading-snug text-muted">
-                      Keep this tab open while the frames are drawn and encoded.
-                    </p>
-                  </>
-                ) : isError ? (
-                  <>
-                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-danger">
-                      Take on hold
-                    </p>
-                    <p className="mt-1 text-[11.5px] leading-snug text-muted">
-                      Retry the compose, or discard and record again.
-                    </p>
-                  </>
-                ) : cameraState === 'live' ? (
-                  <>
-                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-ink">
-                      {speedFactor}× timelapse
-                      <span className="mx-1.5 text-line-strong">/</span>
-                      {intervalSec}s capture → {outputFps} fps
-                    </p>
-                    <p className="mt-1 text-[11.5px] leading-snug text-muted">
-                      {selectedWidgetId
-                        ? 'Drag the selected overlay to move it, or pull the clay handle to resize.'
-                        : 'Click an overlay on the preview to select it, then drag to reposition.'}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-ink">
-                      {speedFactor}× timelapse
-                      <span className="mx-1.5 text-line-strong">/</span>
-                      {formatCompactDuration(Math.round(speedFactor))} of studying per second of video
-                    </p>
-                    <p className="mt-1 text-[11.5px] leading-snug text-muted">
-                      Set your details and overlays below, then start the camera when you’re ready.
-                    </p>
-                  </>
-                )}
               </div>
 
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                {status === 'idle' && streamOn && (
-                  <>
-                    <Button
-                      variant="secondary"
-                      icon={<CameraOff size={15} aria-hidden />}
+              {/* Shutter row */}
+              <div className="flex items-center justify-center gap-5 pb-0.5 pt-0.5 sm:gap-10">
+                <div className="flex w-[72px] justify-center">
+                  {status === 'idle' && streamOn && (
+                    <DockAction
                       onClick={stopCamera}
-                    >
-                      Turn off
-                    </Button>
-                    <Button
-                      variant="primary"
-                      size="lg"
-                      icon={<Circle size={14} fill="currentColor" aria-hidden />}
-                      onClick={startRecording}
-                    >
-                      Start recording
-                    </Button>
-                  </>
-                )}
-                {isRecording && (
-                  <>
-                    <Button variant="secondary" size="lg" icon={<Pause size={15} aria-hidden />} onClick={pauseRecording}>
-                      Pause
-                    </Button>
-                    <Button variant="dark" size="lg" icon={<Square size={13} fill="currentColor" aria-hidden />} onClick={() => void stopAndCompose()}>
-                      Stop &amp; compose
-                    </Button>
-                  </>
-                )}
-                {isPaused && (
-                  <>
-                    <Button variant="primary" size="lg" icon={<Play size={15} fill="currentColor" aria-hidden />} onClick={resumeRecording}>
-                      Resume
-                    </Button>
-                    <Button variant="dark" size="lg" icon={<Square size={13} fill="currentColor" aria-hidden />} onClick={() => void stopAndCompose()}>
-                      Stop &amp; compose
-                    </Button>
-                  </>
-                )}
-                {status === 'idle' && !streamOn && cameraState === 'off' && (
-                  <Button
-                    variant="secondary"
-                    icon={<FlipHorizontal2 size={15} aria-hidden />}
-                    onClick={() => setMirrorCamera((current) => !current)}
-                    aria-pressed={mirrorCamera}
-                  >
-                    {mirrorCamera ? 'Mirror on' : 'Mirror off'}
-                  </Button>
-                )}
-              </div>
-            </div>
-          </section>
+                      icon={<CameraOff size={18} aria-hidden />}
+                      label="Turn off"
+                    />
+                  )}
+                  {isRecording && (
+                    <DockAction
+                      onClick={pauseRecording}
+                      icon={<Pause size={18} aria-hidden />}
+                      label="Pause"
+                    />
+                  )}
+                  {isPaused && (
+                    <DockAction
+                      onClick={resumeRecording}
+                      icon={<Play size={18} fill="currentColor" aria-hidden />}
+                      label="Resume"
+                      tone="accent"
+                    />
+                  )}
+                </div>
 
-          {/* ----------------------------- Details ----------------------------- */}
-          <section className="card p-4 sm:p-5" aria-label="Session details">
-            <div className="mb-4 flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-paper text-ink-soft">
-                <Clapperboard size={15} aria-hidden />
-              </span>
-              <div>
-                <p className="eyebrow text-clay">Step 1</p>
-                <h2 className="text-[16px] font-bold leading-tight tracking-[-0.02em] text-ink">Session details</h2>
+                {/* Center shutter */}
+                {status === 'idle' && streamOn && (
+                  <ShutterControl onClick={startRecording} label="Start recording" variant="record" />
+                )}
+                {status === 'idle' && !streamOn && (
+                  <ShutterControl
+                    onClick={() => void startCamera()}
+                    label="Start recording"
+                    variant="start"
+                    disabled={!cameraSupported || cameraState === 'starting' || cameraState === 'error'}
+                    title={cameraState === 'error' ? 'Retry the camera above first' : 'Start the camera first'}
+                  />
+                )}
+                {(isRecording || isPaused) && (
+                  <ShutterControl
+                    onClick={() => void stopAndCompose()}
+                    label="Stop & compose"
+                    variant="stop"
+                  />
+                )}
+                {isComposing && (
+                  <div className="flex flex-col items-center gap-1.5">
+                    <span className="flex h-[64px] w-[64px] items-center justify-center rounded-full border-[3px] border-white/20 bg-white/[0.05] text-white/70">
+                      <Loader2 size={24} className="animate-spin" aria-hidden />
+                    </span>
+                    <span className="font-mono text-[9px] font-semibold uppercase leading-none tracking-[0.11em] text-white/55">
+                      Composing
+                    </span>
+                  </div>
+                )}
+                {isError && (
+                  <div className="flex flex-col items-center gap-1.5 opacity-70">
+                    <span className="flex h-[64px] w-[64px] items-center justify-center rounded-full border-[3px] border-clay/50 bg-clay/10 text-clay">
+                      <AlertTriangle size={22} aria-hidden />
+                    </span>
+                    <span className="font-mono text-[9px] font-semibold uppercase leading-none tracking-[0.11em] text-white/60">
+                      Take on hold
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex w-[72px] justify-center">
+                  <DockAction
+                    onClick={() => setMirrorCamera((current) => !current)}
+                    disabled={locked || !streamOn}
+                    icon={<FlipHorizontal2 size={18} aria-hidden />}
+                    label={mirrorCamera ? 'Mirror on' : 'Mirror off'}
+                    pressed={mirrorCamera}
+                    title="Flip the preview and captured frames horizontally"
+                  />
+                </div>
               </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
+          </div>
+        </div>
+
+        {/* --------------------------- Side / sheet panel --------------------------- */}
+        {panelOpen && (
+          <button
+            type="button"
+            aria-label="Close studio panel"
+            tabIndex={-1}
+            onClick={() => setPanelOpen(false)}
+            className="fixed inset-0 z-40 cursor-default bg-black/55 backdrop-blur-sm lg:hidden"
+          />
+        )}
+        <aside
+          aria-label="Studio panel"
+          className={cn(
+            'fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] w-full flex-col overflow-hidden rounded-t-[24px] border-t border-white/10 bg-[#110E0C] shadow-pop transition-transform duration-300',
+            panelOpen ? 'visible translate-y-0' : 'invisible translate-y-full',
+            canShowPanelOnDesktop &&
+              'lg:visible lg:static lg:inset-auto lg:z-auto lg:h-auto lg:max-h-none lg:w-[368px] lg:shrink-0 lg:translate-y-0 lg:rounded-none lg:border-l lg:border-t-0 lg:border-white/10 lg:bg-[#0F0C0A] lg:shadow-none',
+          )}
+        >
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 lg:hidden">
+            <div>
+              <p className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.14em] text-[#F5A524]">
+                Studio panel
+              </p>
+              <p className="mt-0.5 text-[13px] font-bold text-white">Details &amp; overlays</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPanelOpen(false)}
+              aria-label="Close panel"
+              className="pressable flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/70 hover:text-white"
+            >
+              <X size={16} aria-hidden />
+            </button>
+          </div>
+          <div className="no-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-4">
+            {/* Session details */}
+            <section
+              aria-label="Session details"
+              className="rounded-[18px] border border-line bg-surface p-4 text-ink shadow-card"
+            >
+              <div className="mb-3 flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-paper text-ink-soft">
+                  <Clapperboard size={15} aria-hidden />
+                </span>
+                <div>
+                  <p className="eyebrow text-clay">Session details</p>
+                  <h2 className="mt-1 text-[15px] font-bold leading-none tracking-[-0.02em] text-ink">
+                    Set the scene
+                  </h2>
+                </div>
+              </div>
+
+              <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label htmlFor="studio-title" className="text-[12.5px] font-semibold text-ink-soft">
+                  <label htmlFor="studio-title" className="text-[12px] font-semibold text-ink-soft">
                     Session title
                   </label>
-                  <span className="font-mono text-[10px] text-muted">{title.length}/70</span>
+                  <span className="font-mono text-[9.5px] text-muted">{title.length}/70</span>
                 </div>
                 <input
                   id="studio-title"
@@ -983,203 +1454,72 @@ export function StudioPage() {
                   disabled={locked}
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
-                  placeholder={`${activity} · ${subject}`}
-                  className="field-input text-[14px]"
+                  placeholder={sessionFallbackTitle}
+                  className="field-input text-[13.5px]"
                 />
-                <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
+                <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">
                   Leave it blank and we’ll use{' '}
-                  <span className="font-semibold text-ink-soft">
-                    {activity} · {subject}
-                  </span>
-                  . You can refine it in the editor.
-                </p>
-              </div>
-              <div>
-                <label htmlFor="studio-subject" className="field-label">
-                  Subject
-                </label>
-                <select
-                  id="studio-subject"
-                  disabled={locked}
-                  value={subject}
-                  onChange={(event) => setSubject(event.target.value)}
-                  className="field-select text-[13.5px]"
-                >
-                  {SUBJECT_NAMES.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="studio-activity" className="field-label">
-                  Activity
-                </label>
-                <select
-                  id="studio-activity"
-                  disabled={locked}
-                  value={activity}
-                  onChange={(event) => setActivity(event.target.value)}
-                  className="field-select text-[13.5px]"
-                >
-                  {ACTIVITIES.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </section>
-
-          {/* ----------------------------- Capture settings ----------------------------- */}
-          <section className="card p-4 sm:p-5" aria-label="Capture and timelapse settings">
-            <div className="mb-4 flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-paper text-ink-soft">
-                <Gauge size={15} aria-hidden />
-              </span>
-              <div>
-                <p className="eyebrow text-clay">Step 2</p>
-                <h2 className="text-[16px] font-bold leading-tight tracking-[-0.02em] text-ink">
-                  Capture &amp; timelapse
-                </h2>
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="sm:col-span-2 lg:col-span-1">
-                <span className="field-label">Capture quality</span>
-                <div className="grid grid-cols-2 gap-1 rounded-[10px] border border-line bg-paper p-1" role="group" aria-label="Capture quality">
-                  {(Object.keys(CAPTURE_RESOLUTIONS) as CaptureResolution[]).map((key) => {
-                    const option = CAPTURE_RESOLUTIONS[key];
-                    const active = resolution === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        disabled={locked}
-                        aria-pressed={active}
-                        onClick={() => setResolution(key)}
-                        className={cn(
-                          'h-9 rounded-[7px] px-2 text-[12px] font-semibold leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-                          active ? 'bg-ink text-surface' : 'text-ink-soft hover:bg-surface hover:text-ink',
-                        )}
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">{captureRes.hint}.</p>
-              </div>
-
-              <div>
-                <label htmlFor="studio-interval" className="field-label">
-                  Capture a frame
-                </label>
-                <select
-                  id="studio-interval"
-                  disabled={locked}
-                  value={intervalSec}
-                  onChange={(event) => setIntervalSec(Number(event.target.value))}
-                  className="field-select text-[13.5px]"
-                >
-                  {CAPTURE_INTERVALS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                  {CAPTURE_INTERVALS.find((option) => option.value === intervalSec)?.hint}
+                  <span className="font-semibold text-ink-soft">{sessionFallbackTitle}</span>. Refine it in the
+                  editor any time.
                 </p>
               </div>
 
-              <div>
-                <label htmlFor="studio-fps" className="field-label">
-                  Output frame rate
-                </label>
-                <select
-                  id="studio-fps"
-                  disabled={locked}
-                  value={outputFps}
-                  onChange={(event) => setOutputFps(Number(event.target.value))}
-                  className="field-select text-[13.5px]"
-                >
-                  {OUTPUT_FPS_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                  {OUTPUT_FPS_OPTIONS.find((option) => option.value === outputFps)?.hint}
-                </p>
-              </div>
-
-              {cameras.length > 1 && (
-                <div className="sm:col-span-2 lg:col-span-3">
-                  <label htmlFor="studio-camera" className="field-label">
-                    Camera
+              <div className="mt-3.5 grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="studio-subject" className="field-label !text-[11.5px]">
+                    Subject
                   </label>
-                  <select
-                    id="studio-camera"
-                    disabled={locked || cameraState === 'starting'}
-                    value={cameraId}
-                    onChange={(event) => handleCameraSelect(event.target.value)}
-                    className="field-select text-[13.5px] sm:max-w-[340px]"
-                  >
-                    {cameras.map((camera, index) => (
-                      <option key={camera.deviceId || index} value={camera.deviceId}>
-                        {camera.label || `Camera ${index + 1}`}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="mt-1.5 text-[11.5px] text-muted">
-                    Switching cameras restarts the preview. You can only change this while idle.
-                  </p>
+                  <Select
+                    id="studio-subject"
+                    ariaLabel="Subject"
+                    size="sm"
+                    disabled={locked}
+                    value={subject}
+                    onChange={setSubject}
+                    options={SUBJECT_NAMES.map((name) => ({ value: name, label: name }))}
+                    buttonClassName="!text-[12px]"
+                  />
                 </div>
-              )}
-            </div>
+                <div>
+                  <label htmlFor="studio-activity" className="field-label !text-[11.5px]">
+                    Activity
+                  </label>
+                  <Select
+                    id="studio-activity"
+                    ariaLabel="Activity"
+                    size="sm"
+                    disabled={locked}
+                    value={activity}
+                    onChange={setActivity}
+                    options={ACTIVITIES.map((name) => ({ value: name, label: name }))}
+                    buttonClassName="!text-[12px]"
+                  />
+                </div>
+              </div>
+            </section>
 
-            <div className="mt-4 rounded-[11px] border border-line bg-paper px-3.5 py-3">
-              <Toggle
-                checked={mirrorCamera}
-                onChange={setMirrorCamera}
+            {/* Overlays / widgets */}
+            <section
+              aria-label="Overlays"
+              className="rounded-[18px] border border-line bg-surface p-4 text-ink shadow-card"
+            >
+              <WidgetPanel
+                widgets={widgets}
+                runtime={runtime}
+                onChange={setWidgets}
+                selectedId={selectedWidgetId}
+                onSelect={setSelectedWidgetId}
                 disabled={locked}
-                label="Mirror camera"
-                description="Flip the preview and captured frames horizontally, like a mirror."
               />
-            </div>
+            </section>
 
-            <div className="mt-4 flex items-start gap-2.5 rounded-[11px] border border-line bg-paper px-3.5 py-3">
-              <Info size={14} className="mt-0.5 shrink-0 text-clay" aria-hidden />
-              <p className="text-[11.5px] leading-relaxed text-ink-soft">
-                <span className="font-semibold text-ink">{speedFactor}× timelapse.</span> Every{' '}
-                {intervalSec} second{intervalSec === 1 ? '' : 's'} you study becomes one frame; frames play back at{' '}
-                {outputFps} fps. A 10-minute session becomes about{' '}
-                {formatCompactDuration(Math.round(600 / Math.max(0.1, speedFactor)))} of video. Overlays and the
-                watermark are added during export so you can keep editing them.
-              </p>
-            </div>
-          </section>
-        </div>
-
-        {/* ----------------------------- Widgets ----------------------------- */}
-        <aside className="min-w-0">
-          <div className="card p-4 sm:p-5 xl:sticky xl:top-6">
-            <WidgetPanel
-              widgets={widgets}
-              runtime={runtime}
-              onChange={setWidgets}
-              selectedId={selectedWidgetId}
-              onSelect={setSelectedWidgetId}
-              disabled={locked}
-            />
+            <p className="px-1 pb-2 text-[10px] leading-relaxed text-white/35">
+              Captured at {captureRes.width}×{captureRes.height} · {speedFactor}× timelapse.{' '}
+              {captureRes.hint}. Overlays and the TimeLarp watermark are baked in when you export.
+            </p>
           </div>
         </aside>
       </div>
-    </>
+    </div>
   );
 }

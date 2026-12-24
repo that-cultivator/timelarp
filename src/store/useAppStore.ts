@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { DEFAULT_PREFERENCES } from '../constants';
 import { makeInitialsAvatar } from '../lib/avatar';
+import { makeAvatarConfig } from '../lib/avatarConfig';
 import { clearAllLocalData, getStoredState, setStoredState } from '../lib/db';
 import { buildSeedState, DEMO_USER_ID, STATE_VERSION } from '../lib/seed';
 import type {
@@ -60,7 +61,9 @@ export interface AppStore extends PersistedState {
   login: (email: string, password: string) => AuthResult;
   register: (input: RegisterInput) => AuthResult;
   logout: () => void;
-  updateProfile: (patch: Partial<Pick<User, 'displayName' | 'username' | 'bio' | 'school' | 'avatar' | 'interests'>>) => void;
+  updateProfile: (
+    patch: Partial<Pick<User, 'displayName' | 'username' | 'bio' | 'school' | 'avatar' | 'avatarConfig' | 'interests'>>,
+  ) => void;
   updatePreferences: (patch: Partial<UserPreferences>) => void;
   toggleLike: (postId: string) => void;
   toggleSave: (postId: string) => void;
@@ -139,9 +142,13 @@ export const useAppStore = create<AppStore>((set, get) => ({
         stored = buildSeedState();
         await setStoredState(stored);
       }
-      set({ ...normalizePersisted(stored), hydrated: true, storageError: null });
+      const normalized = normalizePersisted(stored);
+      normalized.users = normalized.users.map((user) =>
+        user.avatarConfig ? user : { ...user, avatarConfig: makeAvatarConfig(user.id, 0) },
+      );
+      set({ ...normalized, hydrated: true, storageError: null });
     } catch (error) {
-      console.error('Time Larpers could not open local storage:', error);
+      console.error('TimeLarp could not open local storage:', error);
       set({
         ...buildSeedState(),
         currentUserId: null,
@@ -185,8 +192,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
     if (state.users.some((u) => u.email.toLowerCase() === email)) {
       return { ok: false, error: 'An account with that email already exists in this browser. Sign in instead.' };
     }
+    const newId = uid('u');
+    const avatarConfig = makeAvatarConfig(`${displayName}:${username}:${newId}`, state.users.length);
     const user: User = {
-      id: uid('u'),
+      id: newId,
       username,
       displayName,
       email,
@@ -194,6 +203,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       bio: '',
       school: input.school?.trim() ?? '',
       avatar: makeInitialsAvatar(displayName, state.users.length),
+      avatarConfig,
       interests: [],
       createdAt: new Date().toISOString(),
       communityFollowers: 0,
@@ -418,7 +428,7 @@ export async function flushPersistedState(): Promise<void> {
   try {
     await setStoredState(snapshot);
   } catch (error) {
-    console.error('Time Larpers could not save local changes:', error);
+    console.error('TimeLarp could not save local changes:', error);
   }
 }
 

@@ -15,6 +15,7 @@ import {
   Database,
   Info,
   LogOut,
+  Palette,
   RefreshCw,
   Save,
   ShieldCheck,
@@ -27,6 +28,8 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { Avatar } from '../components/ui/Avatar';
 import { Button, buttonStyles } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
+import { Select } from '../components/ui/Select';
+import { AvatarBuilder } from '../components/avatar/AvatarBuilder';
 import { Toggle } from '../components/ui/Toggle';
 import { useToast } from '../components/ui/Toast';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -40,13 +43,14 @@ import {
   SUBJECT_NAMES,
 } from '../constants';
 import { makeInitialsAvatar } from '../lib/avatar';
+import { makeAvatarConfig } from '../lib/avatarConfig';
 import {
   cn,
   formatBytes,
   isValidUsername,
   normalizeUsername,
 } from '../lib/utils';
-import type { CaptureResolution, ExportQuality, UserPreferences } from '../types';
+import type { AvatarConfig, CaptureResolution, ExportQuality, UserPreferences } from '../types';
 
 interface FormErrors {
   displayName?: string;
@@ -157,6 +161,8 @@ export function SettingsPage() {
   const [bio, setBio] = useState('');
   const [interests, setInterests] = useState('');
   const [avatar, setAvatar] = useState('');
+  const [avatarConfig, setAvatarConfig] = useState<AvatarConfig | null>(null);
+  const [builderOpen, setBuilderOpen] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
@@ -169,6 +175,7 @@ export function SettingsPage() {
     setBio(currentUser.bio);
     setInterests(currentUser.interests.join(', '));
     setAvatar(currentUser.avatar);
+    setAvatarConfig(currentUser.avatarConfig ?? null);
     setErrors({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id]);
@@ -194,7 +201,8 @@ export function SettingsPage() {
         school.trim() !== currentUser.school ||
         bio.trim() !== currentUser.bio ||
         savedInterests.join('|') !== currentUser.interests.join('|') ||
-        avatar !== currentUser.avatar),
+        avatar !== currentUser.avatar ||
+        JSON.stringify(avatarConfig) !== JSON.stringify(currentUser.avatarConfig ?? null)),
   );
 
   const handleAvatarFile = (event: ChangeEvent<HTMLInputElement>) => {
@@ -211,7 +219,10 @@ export function SettingsPage() {
     }
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') setAvatar(reader.result);
+      if (typeof reader.result === 'string') {
+        setAvatar(reader.result);
+        setAvatarConfig(null);
+      }
     };
     reader.onerror = () => toast.error('That image couldn’t be read. Try another file.');
     reader.readAsDataURL(file);
@@ -219,6 +230,16 @@ export function SettingsPage() {
 
   const handleUseInitials = () => {
     setAvatar(makeInitialsAvatar(displayName.trim() || currentUser?.displayName || 'Student', users.length));
+    setAvatarConfig(null);
+  };
+
+  const handleAvatarBuilt = (config: AvatarConfig, dataUrl: string) => {
+    setAvatar(dataUrl);
+    setAvatarConfig(config);
+    if (currentUser) {
+      updateProfile({ avatar: dataUrl, avatarConfig: config });
+      toast.success('Avatar saved.');
+    }
   };
 
   const handleSaveProfile = (event: FormEvent) => {
@@ -247,6 +268,7 @@ export function SettingsPage() {
       bio: bio.trim(),
       interests: savedInterests,
       avatar,
+      avatarConfig: avatarConfig ?? undefined,
     });
     setDisplayName(name);
     setUsername(handle);
@@ -345,12 +367,17 @@ export function SettingsPage() {
             <div className="flex flex-col gap-4 rounded-[13px] border border-line bg-paper p-4 sm:flex-row sm:items-center">
               <div className="flex items-center gap-3.5">
                 <span className="rounded-full border-2 border-surface bg-surface shadow-card">
-                  <Avatar src={avatar} name={displayName.trim() || currentUser.displayName} size={76} />
+                  <Avatar
+                    src={avatar}
+                    config={avatarConfig}
+                    name={displayName.trim() || currentUser.displayName}
+                    size={76}
+                  />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[13px] font-bold text-ink">Profile photo</p>
+                  <p className="text-[13px] font-bold text-ink">Avatar</p>
                   <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                    PNG, JPG, WebP or SVG up to 750 KB. Stored inside this browser.
+                    Build a character from hats, hair, outfits and accessories — or upload a photo up to 750 KB.
                   </p>
                 </div>
               </div>
@@ -363,6 +390,14 @@ export function SettingsPage() {
                   onChange={handleAvatarFile}
                   aria-label="Upload profile photo"
                 />
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={<Palette size={14} aria-hidden />}
+                  onClick={() => setBuilderOpen(true)}
+                >
+                  Build avatar
+                </Button>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -562,57 +597,42 @@ export function SettingsPage() {
               <label htmlFor="pref-subject" className="field-label">
                 Default subject
               </label>
-              <select
+              <Select
                 id="pref-subject"
+                ariaLabel="Default subject"
                 value={SUBJECT_NAMES.includes(preferences.defaultSubject) ? preferences.defaultSubject : SUBJECT_NAMES[0]}
-                onChange={(event) => setPref({ defaultSubject: event.target.value })}
-                className="field-select text-[13.5px]"
-              >
-                {SUBJECT_NAMES.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setPref({ defaultSubject: value })}
+                options={SUBJECT_NAMES.map((name) => ({ value: name, label: name }))}
+              />
             </div>
             <div>
               <label htmlFor="pref-activity" className="field-label">
                 Default activity
               </label>
-              <select
+              <Select
                 id="pref-activity"
+                ariaLabel="Default activity"
                 value={ACTIVITIES.includes(preferences.defaultActivity) ? preferences.defaultActivity : ACTIVITIES[0]}
-                onChange={(event) => setPref({ defaultActivity: event.target.value })}
-                className="field-select text-[13.5px]"
-              >
-                {ACTIVITIES.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setPref({ defaultActivity: value })}
+                options={ACTIVITIES.map((name) => ({ value: name, label: name }))}
+              />
             </div>
 
             <div>
               <label htmlFor="pref-interval" className="field-label">
                 Capture a frame
               </label>
-              <select
+              <Select
                 id="pref-interval"
+                ariaLabel="Default capture interval"
                 value={
                   CAPTURE_INTERVALS.some((option) => option.value === preferences.defaultCaptureInterval)
                     ? preferences.defaultCaptureInterval
                     : 1
                 }
-                onChange={(event) => setPref({ defaultCaptureInterval: Number(event.target.value) })}
-                className="field-select text-[13.5px]"
-              >
-                {CAPTURE_INTERVALS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setPref({ defaultCaptureInterval: Number(value) })}
+                options={CAPTURE_INTERVALS.map((option) => ({ value: option.value, label: option.label }))}
+              />
               <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
                 How often a frame is grabbed while recording.
               </p>
@@ -621,22 +641,17 @@ export function SettingsPage() {
               <label htmlFor="pref-fps" className="field-label">
                 Output frame rate
               </label>
-              <select
+              <Select
                 id="pref-fps"
+                ariaLabel="Default output frame rate"
                 value={
                   OUTPUT_FPS_OPTIONS.some((option) => option.value === preferences.defaultOutputFps)
                     ? preferences.defaultOutputFps
                     : 8
                 }
-                onChange={(event) => setPref({ defaultOutputFps: Number(event.target.value) })}
-                className="field-select text-[13.5px]"
-              >
-                {OUTPUT_FPS_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setPref({ defaultOutputFps: Number(value) })}
+                options={OUTPUT_FPS_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+              />
               <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
                 Playback smoothness of the stitched timelapse.
               </p>
@@ -697,7 +712,7 @@ export function SettingsPage() {
           icon={<Database size={16} aria-hidden />}
           eyebrow="Data & storage"
           title="Local-first, by design"
-          description="Time Larpers is a local prototype: accounts, sessions, drafts, posts and video blobs live in this browser’s IndexedDB. Nothing is uploaded to a server."
+          description="TimeLarp is a local prototype: accounts, sessions, drafts, posts and video blobs live in this browser’s IndexedDB. Nothing is uploaded to a server."
         >
           {storageError && (
             <div
@@ -792,7 +807,7 @@ export function SettingsPage() {
         >
           <div className="flex flex-col gap-4 rounded-[12px] border border-line bg-paper px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
-              <Avatar src={currentUser.avatar} name={currentUser.displayName} size={44} />
+              <Avatar src={currentUser.avatar} config={currentUser.avatarConfig} name={currentUser.displayName} size={44} />
               <div className="min-w-0">
                 <p className="truncate text-[13.5px] font-bold text-ink">{currentUser.displayName}</p>
                 <p className="truncate text-[11.5px] text-muted">
@@ -824,7 +839,7 @@ export function SettingsPage() {
         </SettingsCard>
 
         <p className="px-1 pb-2 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
-          Time Larpers · Local-first prototype · {currentUser.isDemo ? 'Demo account' : 'Local account'}
+          TimeLarp · Local-first prototype · {currentUser.isDemo ? 'Demo account' : 'Local account'}
         </p>
       </div>
 
@@ -839,7 +854,7 @@ export function SettingsPage() {
       >
         <div className="space-y-4">
           <p className="text-[13px] leading-relaxed text-ink-soft">
-            This permanently deletes everything Time Larpers has stored in this browser — local accounts,
+            This permanently deletes everything TimeLarp has stored in this browser — local accounts,
             sessions, statistics, drafts, published posts, comments, follows and every recorded video blob —
             and restores the seeded demo desk.
           </p>
@@ -865,6 +880,15 @@ export function SettingsPage() {
           </div>
         </div>
       </Modal>
+      {builderOpen && currentUser && (
+        <AvatarBuilder
+          open={builderOpen}
+          onClose={() => setBuilderOpen(false)}
+          name={displayName.trim() || currentUser.displayName}
+          initial={avatarConfig ?? makeAvatarConfig(currentUser.id, users.length)}
+          onSave={handleAvatarBuilt}
+        />
+      )}
     </div>
   );
 }

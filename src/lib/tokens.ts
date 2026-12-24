@@ -1,34 +1,39 @@
 /**
  * Central design tokens. CSS variables mirror these values in src/index.css.
  * Use these when a colour is required outside Tailwind (Canvas, Recharts, share cards).
+ * Palette: TimeLarp Identity Board v2.1 — cream, ink, vermilion, teal.
  */
 export const colors = {
-  ink: '#1B1A17',
-  inkSoft: '#57534A',
-  muted: '#8A857A',
-  paper: '#F6F2E9',
-  surface: '#FFFDF8',
-  surface2: '#EFEAE0',
-  line: '#E1DACB',
-  lineStrong: '#CEC6B4',
-  clay: '#E05A38',
-  clayDark: '#C44829',
-  claySoft: '#F7DED5',
-  moss: '#2D5743',
-  mossDark: '#224433',
-  mossSoft: '#DCE8DF',
-  butter: '#D9A441',
-  butterSoft: '#F8ECCB',
-  sky: '#6F93A8',
-  skySoft: '#DCE9F0',
-  plum: '#8E6577',
-  plumSoft: '#EFE0E6',
-  danger: '#B9472F',
-  dangerSoft: '#F8E0D9',
-  success: '#2F7A55',
-  successSoft: '#DDECE3',
-  cream: '#FFFDF8',
+  ink: '#181412',
+  inkSoft: '#5B403B',
+  muted: '#8A7773',
+  paper: '#FFFBF5',
+  surface: '#FFFDFA',
+  surface2: '#F6ECE8',
+  line: '#EAE0DD',
+  lineStrong: '#E4BEB6',
+  clay: '#D9381E',
+  clayDark: '#B51D04',
+  claySoft: '#FADFD7',
+  moss: '#0F766E',
+  mossDark: '#006A63',
+  mossSoft: '#D2F2EE',
+  butter: '#E0A12A',
+  butterSoft: '#FAEDD2',
+  sky: '#4A7C8C',
+  skySoft: '#DCEBF0',
+  plum: '#8B5A73',
+  plumSoft: '#F1E2EA',
+  danger: '#B51D04',
+  dangerSoft: '#F9DFD7',
+  success: '#0F766E',
+  successSoft: '#D2F2EE',
+  cream: '#FFFBF5',
   white: '#FFFFFF',
+  /** HUD accent used on exported frames. */
+  hudAmber: '#F5A524',
+  tealSoft: '#99EFE5',
+  darkGround: '#161311',
 } as const;
 
 export const chartPalette = [
@@ -37,17 +42,22 @@ export const chartPalette = [
   colors.butter,
   colors.sky,
   colors.plum,
-  '#7E8E5A',
-  '#B4A284',
-  '#4E6B7A',
-  '#C9785F',
+  '#5B7F5A',
+  '#B48A62',
+  '#3F6F7E',
+  '#C9674F',
   '#6C5B7B',
-  '#9A8A6A',
-  '#4F7C6B',
+  '#8F8265',
+  '#3F7E72',
 ];
 
 export const fontFamilies = {
-  sans: '"Manrope Variable", Manrope, ui-sans-serif, system-ui, sans-serif',
-  serif: '"Instrument Serif", Georgia, serif',
-  mono: '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace',
+  /** UI + body: Recursive. */
+  sans: '"Recursive Variable", Recursive, ui-sans-serif, system-ui, sans-serif',
+  /** Display / headings: Unbounded. */
+  display: '"Unbounded Variable", Unbounded, "Recursive Variable", ui-sans-serif, sans-serif',
+  /** Legacy alias — editorial headings now use the display face. */
+  serif: '"Unbounded Variable", Unbounded, "Recursive Variable", ui-sans-serif, sans-serif',
+  /** HUD / timers / labels: Spline Sans Mono. */
+  mono: '"Spline Sans Mono", ui-monospace, SFMono-Regular, monospace',
 } as const;

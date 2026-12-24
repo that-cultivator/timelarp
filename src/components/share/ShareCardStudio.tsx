@@ -12,6 +12,7 @@ import {
 import { Modal } from '../ui/Modal';
 import { Button, buttonStyles } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
+import { Select } from '../ui/Select';
 import { useToast } from '../ui/Toast';
 import { useAppStore } from '../../store/useAppStore';
 import {
@@ -223,7 +224,7 @@ export function ShareCardStudio({ open, onClose, initialType, initialSessionId }
             </div>
             <p className="mt-2.5 flex items-center justify-between gap-2 px-1 font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted">
               <span>1080 × 1350 PNG</span>
-              <span>{template === 'paper' ? 'Paper' : template === 'ink' ? 'Ink' : 'Clay'} template</span>
+              <span>{template === 'paper' ? 'Paper' : template === 'ink' ? 'Ink' : 'Vermilion'} template</span>
             </p>
             {error && (
               <p className="mt-2.5 flex items-start gap-2 rounded-[10px] border border-danger/25 bg-danger-soft px-3 py-2.5 text-[11.5px] leading-relaxed text-danger">
@@ -272,18 +273,16 @@ export function ShareCardStudio({ open, onClose, initialType, initialSessionId }
                 <label htmlFor="share-session" className="field-label">
                   Session
                 </label>
-                <select
+                <Select
                   id="share-session"
+                  ariaLabel="Session"
                   value={sessionId && userSessions.some((s) => s.id === sessionId) ? sessionId : userSessions[0]?.id ?? ''}
-                  onChange={(event) => setSessionId(event.target.value)}
-                  className="field-select text-[13px]"
-                >
-                  {userSessions.slice(0, 40).map((session) => (
-                    <option key={session.id} value={session.id}>
-                      {formatShortDate(session.endTime)} · {session.title}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSessionId}
+                  options={userSessions.slice(0, 40).map((session) => ({
+                    value: session.id,
+                    label: `${formatShortDate(session.endTime)} · ${session.title}`,
+                  }))}
+                />
               </div>
             )}
 

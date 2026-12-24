@@ -20,7 +20,7 @@ export function SubjectBadge({ subject, activity, size = 'md', className, solid 
       )}
       style={
         solid
-          ? { backgroundColor: meta.color, color: '#FFFDF8' }
+          ? { backgroundColor: meta.color, color: '#FFFBF5' }
           : { backgroundColor: meta.soft, color: meta.color }
       }
     >

@@ -90,7 +90,7 @@ export function PostComposer({ open, onClose, onPublished }: PostComposerProps) 
           icon={<Clapperboard size={20} />}
           eyebrow="Nothing waiting"
           title="Your first timelapse starts in the studio"
-          description="Record a focus session, add a few overlays, export it with the Time Larpers watermark, then share it right here."
+          description="Record a focus session, add a few overlays, export it with the TimeLarp watermark, then share it right here."
           action={
             <>
               <Link to="/studio" onClick={onClose} className={buttonStyles({ variant: 'primary', size: 'md' })}>
@@ -177,7 +177,7 @@ export function PostComposer({ open, onClose, onPublished }: PostComposerProps) 
                   className="field-textarea text-[13.5px]"
                 />
                 <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                  Your exported video already carries the Time Larpers watermark. Your session length ({selected ? formatCompactDuration(selected.durationSec) : '—'}) will appear on the post.
+                  Your exported video already carries the TimeLarp watermark. Your session length ({selected ? formatCompactDuration(selected.durationSec) : '—'}) will appear on the post.
                 </p>
               </div>
 

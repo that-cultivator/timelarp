@@ -1,23 +1,31 @@
 /**
- * Branding system.
+ * TimeLarp brand system — Identity Board v2.1 + Product Plan positioning.
  *
- * The prototype ships with a temporary typographic wordmark and a small
- * geometric mark. When official assets arrive, drop them into /public/brand
- * and point logoUrl / logoMarkUrl at them — every surface reads from here.
+ * Official assets live in /public/brand. Every surface reads its name, logo,
+ * palette-adjacent copy and watermark strings from here so the brand can be
+ * updated in one place.
  */
 export const branding = {
-  name: 'Time Larpers',
-  wordmarkTop: 'TIME',
-  wordmarkBottom: 'LARPERS',
-  tagline: 'Study in public.',
+  name: 'TimeLarp',
+  wordmark: 'timelarp',
+  tagline: 'Proof of focus, sped up.',
+  hudTagline: 'Study out loud. Speed up the grind.',
   description:
-    'Record your focus sessions, make them look good, and share the work with students who get it.',
-  /** Optional full logo image, e.g. '/brand/time-larpers-logo.svg'. Takes priority over the wordmark. */
-  logoUrl: null as string | null,
-  /** Optional square mark, e.g. '/brand/time-larpers-mark.svg'. Takes priority over the built-in mark. */
-  logoMarkUrl: null as string | null,
+    'Record real study sessions, speed them up into a timelapse, and share proof of the focus with students who get it.',
+  /** Full lockup for light surfaces (dark pill, cream wordmark + red dot). */
+  logoLightUrl: '/brand/timelarp-lockup-black.png',
+  /** Full lockup for dark surfaces (cream / light lockup). */
+  logoDarkUrl: '/brand/timelarp-lockup-white.png',
+  /** Back-compat alias used by older code paths. */
+  logoUrl: '/brand/timelarp-lockup-black.png',
+  /** Cropped square mark on cream. */
+  logoMarkUrl: '/brand/timelarp-mark.png',
+  logoMarkDarkUrl: '/brand/timelarp-mark-dark.png',
   year: new Date().getFullYear(),
-  demoEmail: 'maya@timelarpers.app',
+  demoEmail: 'maya@timelarp.app',
   demoPassword: 'focus123',
-  watermarkText: 'TIME LARPERS',
+  watermarkText: 'timelarp',
+  hashtag: '#TimeLarp',
+  catchphrase: 'TimeLarp your study',
+  proofLine: '100% human effort. Zero AI slop.',
 } as const;

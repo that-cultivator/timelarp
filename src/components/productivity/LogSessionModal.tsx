@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { AlertCircle, Clock, Plus } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
+import { Select } from '../ui/Select';
 import { useToast } from '../ui/Toast';
 import { useAppStore } from '../../store/useAppStore';
 import { ACTIVITIES, SUBJECT_NAMES } from '../../constants';
@@ -164,35 +165,25 @@ export function LogSessionModal({ open, onClose, onLogged }: LogSessionModalProp
             <label htmlFor="log-subject" className="field-label">
               Subject
             </label>
-            <select
+            <Select
               id="log-subject"
+              ariaLabel="Subject"
               value={subject}
-              onChange={(event) => setSubject(event.target.value)}
-              className="field-select text-[13.5px]"
-            >
-              {SUBJECT_NAMES.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
+              onChange={setSubject}
+              options={SUBJECT_NAMES.map((name) => ({ value: name, label: name }))}
+            />
           </div>
           <div>
             <label htmlFor="log-activity" className="field-label">
               Activity
             </label>
-            <select
+            <Select
               id="log-activity"
+              ariaLabel="Activity"
               value={activity}
-              onChange={(event) => setActivity(event.target.value)}
-              className="field-select text-[13.5px]"
-            >
-              {ACTIVITIES.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
+              onChange={setActivity}
+              options={ACTIVITIES.map((name) => ({ value: name, label: name }))}
+            />
           </div>
         </div>
 

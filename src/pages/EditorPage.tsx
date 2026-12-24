@@ -224,7 +224,7 @@ export function EditorPage() {
       updateDraft(draft.id, { exportedRecordingId: exportId });
       setExportProgress(1);
       setShowExported(true);
-      toast.success(`${quality.label} export is ready with widgets and the Time Larpers watermark.`);
+      toast.success(`${quality.label} export is ready with widgets and the TimeLarp watermark.`);
     } catch (err) {
       console.error('Export failed:', err);
       toast.error(err instanceof Error ? err.message : 'The export didn’t finish. Please try again.');
@@ -244,7 +244,7 @@ export function EditorPage() {
       const url = URL.createObjectURL(stored.blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `${slugify(draft.title || 'focus-session')}-time-larpers.${extension}`;
+      anchor.download = `${slugify(draft.title || 'focus-session')}-timelarp.${extension}`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -320,7 +320,7 @@ export function EditorPage() {
             </>
           )
         }
-        description="Drag your overlays into place, choose an export quality, then render the final video with widgets and the Time Larpers watermark baked in. Every export is a real video file saved to this browser."
+        description="Drag your overlays into place, choose an export quality, then render the final video with widgets and the TimeLarp watermark baked in. Every export is a real video file saved to this browser."
         actions={
           <>
             <Link to="/studio" className={buttonStyles({ variant: 'secondary', size: 'md' })}>
@@ -634,7 +634,7 @@ export function EditorPage() {
               <div className="mb-4 rounded-[11px] border border-butter/60 bg-butter-soft px-3.5 py-3">
                 <p className="text-[12.5px] font-bold text-ink">No export yet</p>
                 <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
-                  Render a real video with your overlays and the Time Larpers watermark. Takes about as long as
+                  Render a real video with your overlays and the TimeLarp watermark. Takes about as long as
                   the clip.
                 </p>
               </div>
@@ -799,7 +799,7 @@ export function EditorPage() {
             <span className="font-semibold text-ink">
               {quality.width}×{quality.height}
             </span>{' '}
-            with your overlays, live stats and the Time Larpers watermark. Keep this tab open — it usually takes
+            with your overlays, live stats and the TimeLarp watermark. Keep this tab open — it usually takes
             about as long as the clip.
           </p>
           <div>

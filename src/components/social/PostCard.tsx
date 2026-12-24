@@ -49,7 +49,7 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
     >
       <header className="flex items-center gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
         <Link to={`/profile/${author.id}`} aria-label={`${author.displayName}’s profile`} className="shrink-0">
-          <Avatar src={author.avatar} name={author.displayName} size={42} />
+          <Avatar src={author.avatar} config={author.avatarConfig} name={author.displayName} size={42} />
         </Link>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">

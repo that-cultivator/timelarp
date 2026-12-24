@@ -1,6 +1,6 @@
 import type { PersistedState } from '../types';
 
-const DB_NAME = 'time-larpers';
+const DB_NAME = 'timelarp-local';
 const DB_VERSION = 1;
 const KV_STORE = 'kv';
 const RECORDINGS_STORE = 'recordings';

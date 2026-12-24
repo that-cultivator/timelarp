@@ -4,35 +4,36 @@
 
 @layer base {
   :root {
-    /* Design tokens — keep in sync with src/lib/tokens.ts */
-    --tl-ink: 27 26 23;
-    --tl-ink-soft: 87 83 74;
-    --tl-muted: 138 133 122;
-    --tl-paper: 246 242 233;
-    --tl-surface: 255 253 248;
-    --tl-surface-2: 239 234 224;
-    --tl-line: 225 218 203;
-    --tl-line-strong: 206 198 180;
-    --tl-clay: 224 90 56;
-    --tl-clay-dark: 196 72 41;
-    --tl-clay-soft: 247 222 213;
-    --tl-moss: 45 87 67;
-    --tl-moss-dark: 34 68 51;
-    --tl-moss-soft: 220 232 223;
-    --tl-butter: 217 164 65;
-    --tl-butter-soft: 248 236 203;
-    --tl-sky: 111 147 168;
-    --tl-sky-soft: 220 233 240;
-    --tl-plum: 142 101 119;
-    --tl-plum-soft: 239 224 230;
-    --tl-danger: 185 71 47;
-    --tl-danger-soft: 248 224 217;
-    --tl-success: 47 122 85;
-    --tl-success-soft: 221 236 227;
+    /* Design tokens — keep in sync with src/lib/tokens.ts (Identity Board v2.1) */
+    --tl-ink: 24 20 18;
+    --tl-ink-soft: 91 64 59;
+    --tl-muted: 138 119 115;
+    --tl-paper: 255 251 245;
+    --tl-surface: 255 253 250;
+    --tl-surface-2: 246 236 232;
+    --tl-line: 234 224 221;
+    --tl-line-strong: 228 190 182;
+    --tl-clay: 217 56 30;
+    --tl-clay-dark: 181 29 4;
+    --tl-clay-soft: 250 223 215;
+    --tl-moss: 15 118 110;
+    --tl-moss-dark: 0 106 99;
+    --tl-moss-soft: 210 242 238;
+    --tl-butter: 224 161 42;
+    --tl-butter-soft: 250 237 210;
+    --tl-sky: 74 124 140;
+    --tl-sky-soft: 220 235 240;
+    --tl-plum: 139 90 115;
+    --tl-plum-soft: 241 226 234;
+    --tl-danger: 181 29 4;
+    --tl-danger-soft: 249 223 215;
+    --tl-success: 15 118 110;
+    --tl-success-soft: 210 242 238;
 
-    --tl-font-sans: 'Manrope Variable', 'Manrope', ui-sans-serif, system-ui, sans-serif;
-    --tl-font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
-    --tl-font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --tl-font-sans: 'Recursive Variable', Recursive, ui-sans-serif, system-ui, sans-serif;
+    --tl-font-display: 'Unbounded Variable', Unbounded, 'Recursive Variable', ui-sans-serif, sans-serif;
+    --tl-font-serif: 'Unbounded Variable', Unbounded, 'Recursive Variable', ui-sans-serif, sans-serif;
+    --tl-font-mono: 'Spline Sans Mono', ui-monospace, SFMono-Regular, monospace;
 
     --tl-sidebar-width: 256px;
   }
@@ -53,10 +54,9 @@
     background-color: rgb(var(--tl-paper));
     color: rgb(var(--tl-ink));
     font-family: var(--tl-font-sans);
-    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    font-feature-settings: 'ss01' on, 'cv11' on;
+    font-feature-settings: 'ss01' on, 'ss02' on;
   }
 
   ::selection {
@@ -130,11 +130,11 @@
   }
 
   .display-title {
-    @apply font-serif text-[2.35rem] font-normal leading-[0.98] tracking-[-0.015em] text-ink sm:text-[2.9rem] lg:text-[3.2rem];
+    @apply font-display text-[2rem] font-bold leading-[1.02] tracking-[-0.035em] text-ink sm:text-[2.45rem] lg:text-[2.7rem];
   }
 
   .display-title em {
-    @apply italic text-clay;
+    @apply not-italic text-clay;
   }
 
   .section-title {
@@ -146,7 +146,7 @@
   }
 
   .field-input {
-    @apply w-full rounded-control border border-line bg-surface px-3.5 py-2.5 text-[14px] font-medium text-ink shadow-[0_1px_0_rgba(27,26,23,0.03)] transition-colors placeholder:font-normal placeholder:text-muted hover:border-line-strong focus:border-ink focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted;
+    @apply w-full rounded-control border border-line bg-surface px-3.5 py-2.5 text-[14px] font-medium text-ink shadow-[0_1px_0_rgba(24,20,18,0.03)] transition-all duration-150 placeholder:font-normal placeholder:text-muted hover:border-line-strong focus:border-ink focus:outline-none focus:ring-2 focus:ring-clay/20 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted;
   }
 
   .field-textarea {
@@ -155,7 +155,7 @@
 
   .field-select {
     @apply field-input appearance-none bg-no-repeat pr-9;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2357534A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235B403B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 12px center;
   }
 
@@ -163,12 +163,20 @@
     @apply rounded-card border border-line bg-surface shadow-card;
   }
 
+  .card-interactive {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lift active:translate-y-0 active:scale-[0.995];
+  }
+
+  .pressable {
+    @apply transition-transform duration-150 active:scale-[0.97];
+  }
+
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[12px] font-semibold leading-none text-ink-soft transition-colors;
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[12px] font-semibold leading-none text-ink-soft transition-all duration-150 hover:-translate-y-px hover:border-line-strong;
   }
 
   .chip-active {
-    @apply border-ink bg-ink text-surface;
+    @apply border-ink bg-ink text-surface hover:border-ink;
   }
 
   .link-quiet {
@@ -184,8 +192,8 @@
   }
 
   .surface-grid {
-    background-image: linear-gradient(rgba(255, 253, 248, 0.055) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 253, 248, 0.055) 1px, transparent 1px);
+    background-image: linear-gradient(rgba(255, 251, 245, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 251, 245, 0.06) 1px, transparent 1px);
     background-size: 32px 32px;
   }
 
@@ -194,8 +202,8 @@
       to bottom,
       transparent 0,
       transparent 31px,
-      rgba(27, 26, 23, 0.055) 31px,
-      rgba(27, 26, 23, 0.055) 32px
+      rgba(24, 20, 18, 0.055) 31px,
+      rgba(24, 20, 18, 0.055) 32px
     );
   }
 
@@ -207,9 +215,21 @@
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, rgba(255, 253, 248, 0.65), transparent);
+    background: linear-gradient(90deg, transparent, rgba(255, 253, 250, 0.65), transparent);
     animation: shimmer 1.4s infinite;
   }
+
+  /* Staggered entrance for grids and lists */
+  .stagger > * {
+    animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .stagger > *:nth-child(1) { animation-delay: 0ms; }
+  .stagger > *:nth-child(2) { animation-delay: 45ms; }
+  .stagger > *:nth-child(3) { animation-delay: 90ms; }
+  .stagger > *:nth-child(4) { animation-delay: 135ms; }
+  .stagger > *:nth-child(5) { animation-delay: 180ms; }
+  .stagger > *:nth-child(6) { animation-delay: 225ms; }
+  .stagger > *:nth-child(n + 7) { animation-delay: 260ms; }
 
   /* Range slider */
   .range {
@@ -237,25 +257,30 @@
     height: 16px;
     width: 16px;
     border-radius: 999px;
-    background: rgb(var(--tl-ink));
+    background: rgb(var(--tl-clay));
     border: 3px solid rgb(var(--tl-surface));
-    box-shadow: 0 0 0 1px rgb(var(--tl-ink));
+    box-shadow: 0 0 0 1px rgb(var(--tl-clay)), 0 2px 6px rgb(217 56 30 / 0.35);
     transition: transform 0.15s ease;
   }
   .range::-moz-range-thumb {
     height: 12px;
     width: 12px;
     border-radius: 999px;
-    background: rgb(var(--tl-ink));
+    background: rgb(var(--tl-clay));
     border: 3px solid rgb(var(--tl-surface));
-    box-shadow: 0 0 0 1px rgb(var(--tl-ink));
+    box-shadow: 0 0 0 1px rgb(var(--tl-clay));
   }
   .range:active::-webkit-slider-thumb {
-    transform: scale(1.12);
+    transform: scale(1.15);
   }
   .range:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  /* HUD / camera-app typography */
+  .hud-pill {
+    @apply inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-3 py-1.5 font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.1em] text-white/85 backdrop-blur-md;
   }
 }
 
@@ -280,6 +305,9 @@
   }
   .animation-delay-300 {
     animation-delay: 300ms;
+  }
+  .bg-brand-gradient {
+    background-image: linear-gradient(135deg, #D9381E 0%, #B51D04 55%, #7F1604 100%);
   }
 }
 

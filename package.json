@@ -1,9 +1,9 @@
 {
-  "name": "time-larpers",
+  "name": "timelarp",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Time Larpers — a social productivity platform for students who study in public.",
+  "description": "TimeLarp \u2014 proof of focus, sped up. Local-first study timelapse social app.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -13,7 +13,10 @@
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.1.1",
     "@fontsource-variable/manrope": "^5.1.1",
+    "@fontsource-variable/recursive": "^5.3.1",
+    "@fontsource-variable/unbounded": "^5.3.1",
     "@fontsource/instrument-serif": "^5.1.0",
+    "@fontsource/spline-sans-mono": "^5.3.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "fix-webm-duration": "^1.0.6",

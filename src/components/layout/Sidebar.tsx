@@ -33,13 +33,13 @@ export function Sidebar() {
   const stats = currentUser ? calculateFocusStats(sessions, currentUser.id) : null;
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[256px] flex-col border-r border-line bg-[#F1ECE2] lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[256px] flex-col border-r border-line bg-[#FBF2EE] lg:flex">
       <div className="px-6 pb-6 pt-7">
         <Brand to="/" size="md" />
         <p className="mt-4 font-mono text-[9px] font-medium uppercase leading-[1.7] tracking-[0.19em] text-muted">
-          Study in public.
+          Proof of focus,
           <br />
-          Show your work.
+          sped up.
         </p>
       </div>
 
@@ -54,11 +54,11 @@ export function Sidebar() {
                   end={item.end}
                   className={({ isActive }) =>
                     cn(
-                      'group relative flex items-center gap-3 rounded-[11px] px-3.5 py-2.5 text-[13.5px] font-semibold tracking-[-0.01em] transition-all duration-150',
+                      'group relative flex items-center gap-3 rounded-[11px] px-3.5 py-2.5 text-[13.5px] font-semibold tracking-[-0.01em] transition-all duration-150 active:scale-[0.98]',
                       item.prominent
                         ? isActive
-                          ? 'bg-clay-dark text-surface shadow-[0_8px_20px_-10px_rgba(196,72,41,0.75)]'
-                          : 'bg-clay text-surface shadow-[0_8px_22px_-12px_rgba(224,90,56,0.8)] hover:bg-clay-dark'
+                          ? 'bg-clay-dark text-surface shadow-vermilion'
+                          : 'bg-clay text-surface shadow-vermilion hover:bg-clay-dark'
                         : isActive
                           ? 'bg-ink text-surface'
                           : 'text-ink-soft hover:bg-surface/80 hover:text-ink',
@@ -115,7 +115,7 @@ export function Sidebar() {
             to="/profile"
             className="flex items-center gap-3 rounded-[12px] px-2 py-2 transition-colors hover:bg-surface/80"
           >
-            <Avatar src={currentUser.avatar} name={currentUser.displayName} size={36} />
+            <Avatar src={currentUser.avatar} config={currentUser.avatarConfig} name={currentUser.displayName} size={36} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-bold leading-tight text-ink">
                 {currentUser.displayName}

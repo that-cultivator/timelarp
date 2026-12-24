@@ -204,8 +204,8 @@ export function WidgetLayer({
                 {widget.type === 'custom' && model.custom ? (
                   <div
                     style={{
-                      fontFamily: fontFamilies.serif,
-                      fontWeight: 400,
+                      fontFamily: fontFamilies.display,
+                      fontWeight: 700,
                       fontSize: model.custom.fontSize * u,
                       color: theme.text,
                       width: '100%',

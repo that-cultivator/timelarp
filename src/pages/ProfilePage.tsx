@@ -12,6 +12,7 @@ import {
   Layers,
   Lock,
   MessageCircle,
+  Palette,
   Pencil,
   Send,
   Share2,
@@ -20,6 +21,7 @@ import {
   Video,
 } from 'lucide-react';
 import { Avatar } from '../components/ui/Avatar';
+import { AvatarBuilder } from '../components/avatar/AvatarBuilder';
 import { Button, buttonStyles } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SubjectBadge } from '../components/ui/SubjectBadge';
@@ -27,6 +29,8 @@ import { Tabs } from '../components/ui/Tabs';
 import { FeedVideo } from '../components/video/FeedVideo';
 import { FollowButton } from '../components/social/FollowButton';
 import { ShareCardStudio } from '../components/share/ShareCardStudio';
+import { useToast } from '../components/ui/Toast';
+import { makeAvatarConfig } from '../lib/avatarConfig';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useAppStore } from '../store/useAppStore';
 import { MILESTONES } from '../constants';
@@ -38,7 +42,7 @@ import {
   formatPostDate,
   pluralize,
 } from '../lib/utils';
-import type { Post, User } from '../types';
+import type { AvatarConfig, Post, User } from '../types';
 
 type ProfileTab = 'timelapses' | 'saved' | 'achievements';
 
@@ -110,6 +114,8 @@ export function ProfilePage() {
   const saves = useAppStore((s) => s.saves);
   const follows = useAppStore((s) => s.follows);
   const sessions = useAppStore((s) => s.sessions);
+  const updateProfile = useAppStore((s) => s.updateProfile);
+  const toast = useToast();
 
   const profile = useMemo<User | undefined>(() => {
     const id = userId ?? currentUserId;
@@ -121,6 +127,7 @@ export function ProfilePage() {
 
   const [tab, setTab] = useState<ProfileTab>('timelapses');
   const [shareOpen, setShareOpen] = useState(searchParams.get('share') === '1');
+  const [avatarBuilderOpen, setAvatarBuilderOpen] = useState(false);
 
   useEffect(() => {
     if (searchParams.get('share') === '1') setShareOpen(true);
@@ -213,7 +220,7 @@ export function ProfilePage() {
           icon={<UserRound size={21} />}
           eyebrow="404 · Student not found"
           title="We couldn’t find that student"
-          description="This profile may belong to an account from another browser. Everything on Time Larpers lives locally on this device, so accounts don’t travel between them."
+          description="This profile may belong to an account from another browser. Everything on TimeLarp lives locally on this device, so accounts don’t travel between them."
           action={
             <>
               <Link to="/explore" className={buttonStyles({ variant: 'dark', size: 'md' })}>
@@ -253,6 +260,12 @@ export function ProfilePage() {
     { label: 'Current streak', value: `${stats.currentStreak} ${stats.currentStreak === 1 ? 'day' : 'days'}` },
   ];
 
+  const handleAvatarSave = (config: AvatarConfig, dataUrl: string) => {
+    if (!isOwn || !profile) return;
+    updateProfile({ avatarConfig: config, avatar: dataUrl });
+    toast.success('Avatar updated.');
+  };
+
   return (
     <>
       <div className="mx-auto w-full max-w-[1040px]">
@@ -279,8 +292,24 @@ export function ProfilePage() {
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <div className="-mt-12 sm:-mt-14">
-                  <span className="inline-flex rounded-full border-4 border-surface bg-surface leading-none shadow-card">
-                    <Avatar src={profile.avatar} name={profile.displayName} size={96} />
+                  <span className="relative inline-flex rounded-full border-4 border-surface bg-surface leading-none shadow-card">
+                    <Avatar
+                      src={profile.avatar}
+                      config={profile.avatarConfig}
+                      name={profile.displayName}
+                      size={96}
+                    />
+                    {isOwn && (
+                      <button
+                        type="button"
+                        onClick={() => setAvatarBuilderOpen(true)}
+                        aria-label="Open avatar studio"
+                        title="Customise avatar"
+                        className="pressable absolute -bottom-0.5 -right-0.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-surface bg-clay text-surface shadow-vermilion transition-colors hover:bg-clay-dark"
+                      >
+                        <Palette size={14} aria-hidden />
+                      </button>
+                    )}
                   </span>
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -345,6 +374,14 @@ export function ProfilePage() {
                       <Video size={15} aria-hidden />
                       Record session
                     </Link>
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      icon={<Palette size={15} aria-hidden />}
+                      onClick={() => setAvatarBuilderOpen(true)}
+                    >
+                      Customise avatar
+                    </Button>
                     <Button
                       variant="secondary"
                       size="md"
@@ -536,6 +573,15 @@ export function ProfilePage() {
       </div>
 
       {isOwn && <ShareCardStudio open={shareOpen} onClose={closeShare} />}
+      {isOwn && profile && avatarBuilderOpen && (
+        <AvatarBuilder
+          open={avatarBuilderOpen}
+          onClose={() => setAvatarBuilderOpen(false)}
+          name={profile.displayName}
+          initial={profile.avatarConfig ?? makeAvatarConfig(profile.id, 0)}
+          onSave={handleAvatarSave}
+        />
+      )}
     </>
   );
 }

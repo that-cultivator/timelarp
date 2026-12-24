@@ -12,8 +12,9 @@ import type {
   User,
 } from '../types';
 import { DEFAULT_PREFERENCES } from '../constants';
+import { makeAvatarConfig } from './avatarConfig';
 
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
 export const DEMO_USER_ID = 'u_maya';
 
 function mulberry32(seed: number) {
@@ -109,7 +110,7 @@ export const MOCK_USERS: User[] = [
     id: 'u_ava',
     username: 'avaokafor',
     displayName: 'Ava Okafor',
-    email: 'ava@timelarpers.demo',
+    email: 'ava@timelarp.demo',
     bio: 'Pre-med, library resident, annotating everything in three colours. If the library is open, I’m probably in it.',
     school: 'University of Manchester · Biomedical Science',
     avatar: '/avatars/ava.svg',
@@ -121,7 +122,7 @@ export const MOCK_USERS: User[] = [
     id: 'u_leo',
     username: 'leopark',
     displayName: 'Leo Park',
-    email: 'leo@timelarpers.demo',
+    email: 'leo@timelarp.demo',
     bio: 'Building things for the web between lectures. If it compiles, it’s a good day.',
     school: 'KAIST · Computer Science',
     avatar: '/avatars/leo.svg',
@@ -133,7 +134,7 @@ export const MOCK_USERS: User[] = [
     id: 'u_noor',
     username: 'noorreads',
     displayName: 'Noor Haddad',
-    email: 'noor@timelarpers.demo',
+    email: 'noor@timelarp.demo',
     bio: 'English Lit finalist. Marginalia enthusiast. Always mid-essay, rarely without a paperback.',
     school: 'University of Edinburgh · English Literature',
     avatar: '/avatars/noor.svg',
@@ -145,7 +146,7 @@ export const MOCK_USERS: User[] = [
     id: 'u_ines',
     username: 'inescostas',
     displayName: 'Inês Costa',
-    email: 'ines@timelarpers.demo',
+    email: 'ines@timelarp.demo',
     bio: 'Maths, mostly. Asking “but why does it work?” until it finally does.',
     school: 'Universidade de Lisboa · Applied Mathematics',
     avatar: '/avatars/ines.svg',
@@ -157,7 +158,7 @@ export const MOCK_USERS: User[] = [
     id: 'u_theo',
     username: 'theobuilds',
     displayName: 'Theo Bennett',
-    email: 'theo@timelarpers.demo',
+    email: 'theo@timelarp.demo',
     bio: 'Design student. Type nerd. Sketchbook always within reach, usually with three pencils in it.',
     school: 'UAL Central Saint Martins · Graphic Design',
     avatar: '/avatars/theo.svg',
@@ -169,7 +170,7 @@ export const MOCK_USERS: User[] = [
     id: 'u_sam',
     username: 'samrivera',
     displayName: 'Sam Rivera',
-    email: 'sam@timelarpers.demo',
+    email: 'sam@timelarp.demo',
     bio: 'Chem major documenting the slow descent into organic chemistry. Coffee helps.',
     school: 'UC San Diego · Chemistry',
     avatar: '/avatars/sam.svg',
@@ -181,7 +182,7 @@ export const MOCK_USERS: User[] = [
     id: 'u_hana',
     username: 'hanasato',
     displayName: 'Hana Sato',
-    email: 'hana@timelarpers.demo',
+    email: 'hana@timelarp.demo',
     bio: 'Econ by day, sketchbook by night. Trying to make studying feel a little less like a solo sport.',
     school: 'University of Toronto · Economics & Visual Studies',
     avatar: '/avatars/hana.svg',
@@ -195,7 +196,7 @@ export const DEMO_USER: User = {
   id: DEMO_USER_ID,
   username: 'mayastudies',
   displayName: 'Maya Chen',
-  email: 'maya@timelarpers.app',
+  email: 'maya@timelarp.app',
   password: 'focus123',
   bio: 'CS + design. Turning 2am thoughts into shipped side projects and recording the messy middle. Second year, third coffee.',
   school: 'University of Leeds · Computer Science',
@@ -205,6 +206,12 @@ export const DEMO_USER: User = {
   communityFollowers: 128,
   isDemo: true,
 };
+
+// Assemble a deterministic starter avatar for every seeded student.
+MOCK_USERS.forEach((user, index) => {
+  user.avatarConfig = makeAvatarConfig(user.id, index);
+});
+DEMO_USER.avatarConfig = makeAvatarConfig(`${DEMO_USER.id}:maya`, 3);
 
 function pickTitle(subject: string, index: number): string {
   const bank = TITLE_BANK[subject] ?? TITLE_BANK.Other;
@@ -926,7 +933,7 @@ function buildNotifications(now: Date): AppNotification[] {
       type: 'follow',
       actorId: 'u_theo',
       title: 'Theo Bennett started following you',
-      body: 'You now have 40 followers in the Time Larpers community.',
+      body: 'You now have 40 followers in the TimeLarp community.',
       createdAt: subDays(now, 6).toISOString(),
       read: true,
     },

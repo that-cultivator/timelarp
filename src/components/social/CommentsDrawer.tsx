@@ -71,7 +71,7 @@ export function CommentsDrawer({ open, onClose, postId }: CommentsDrawerProps) {
       footer={
         currentUser ? (
           <form onSubmit={submit} className="flex items-end gap-2.5">
-            <Avatar src={currentUser.avatar} name={currentUser.displayName} size={32} className="mb-0.5" />
+            <Avatar src={currentUser.avatar} config={currentUser.avatarConfig} name={currentUser.displayName} size={32} className="mb-0.5" />
             <div className="min-w-0 flex-1">
               <label htmlFor="comment-input" className="sr-only">
                 Add a comment
@@ -116,7 +116,7 @@ export function CommentsDrawer({ open, onClose, postId }: CommentsDrawerProps) {
         <div className="flex items-center gap-3">
           {author && (
             <Link to={`/profile/${author.id}`} onClick={onClose} className="shrink-0">
-              <Avatar src={author.avatar} name={author.displayName} size={34} />
+              <Avatar src={author.avatar} config={author.avatarConfig} name={author.displayName} size={34} />
             </Link>
           )}
           <div className="min-w-0 flex-1">
@@ -151,7 +151,7 @@ export function CommentsDrawer({ open, onClose, postId }: CommentsDrawerProps) {
                 <li key={comment.id} className="flex items-start gap-3">
                   {user ? (
                     <Link to={`/profile/${user.id}`} onClick={onClose} className="shrink-0">
-                      <Avatar src={user.avatar} name={user.displayName} size={32} />
+                      <Avatar src={user.avatar} config={user.avatarConfig} name={user.displayName} size={32} />
                     </Link>
                   ) : (
                     <Avatar name="Student" size={32} />

@@ -45,11 +45,11 @@ const STYLE_SWATCH: Record<
   WidgetStyle,
   { bg: string; border: string; label: string; value: string }
 > = {
-  solid: { bg: '#1B1A17', border: 'transparent', label: 'rgba(255,253,248,0.55)', value: '#FFFDF8' },
-  paper: { bg: '#FFFDF8', border: '#D6CEBE', label: 'rgba(27,26,23,0.45)', value: '#1B1A17' },
-  accent: { bg: '#E05A38', border: 'transparent', label: 'rgba(255,253,248,0.65)', value: '#FFFDF8' },
-  outline: { bg: '#3B3832', border: '#FFFDF8', label: 'rgba(255,253,248,0.65)', value: '#FFFDF8' },
-  ghost: { bg: '#24221E', border: 'transparent', label: 'rgba(255,253,248,0.5)', value: '#FFFDF8' },
+  solid: { bg: '#181412', border: 'transparent', label: 'rgba(255,251,245,0.55)', value: '#FFFBF5' },
+  paper: { bg: '#FFFDFA', border: '#E4BEB6', label: 'rgba(24,20,18,0.45)', value: '#181412' },
+  accent: { bg: '#D9381E', border: 'transparent', label: 'rgba(255,251,245,0.65)', value: '#FFFBF5' },
+  outline: { bg: '#3B322E', border: '#FFFBF5', label: 'rgba(255,251,245,0.65)', value: '#FFFBF5' },
+  ghost: { bg: '#241E1B', border: 'transparent', label: 'rgba(255,251,245,0.5)', value: '#FFFBF5' },
 };
 
 interface WidgetPanelProps {
@@ -124,7 +124,7 @@ function ColorControl({
                 <Check
                   size={12}
                   strokeWidth={3}
-                  className={preset.toLowerCase() === '#fffdf8' || preset.toLowerCase() === '#d9a441' ? 'text-ink' : 'text-surface'}
+                  className={preset.toLowerCase() === '#fffbf5' || preset.toLowerCase() === '#d9381e' || preset.toLowerCase() === '#0f766e' || preset.toLowerCase() === '#e0a12a' || preset.toLowerCase() === '#f5a524' ? 'text-ink' : 'text-surface'}
                 />
               )}
             </button>
@@ -317,7 +317,7 @@ export function WidgetPanel({
             <ColorControl
               label="Background"
               value={selected.bgColor}
-              autoValue={isHex(theme.bg) ? theme.bg : '#1B1A17'}
+              autoValue={isHex(theme.bg) ? theme.bg : '#181412'}
               presets={BG_COLOR_PRESETS}
               onChange={(value) => updateSelected({ bgColor: value })}
               onAuto={() => updateSelected({ bgColor: null })}

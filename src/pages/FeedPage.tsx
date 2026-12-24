@@ -165,7 +165,7 @@ export function FeedPage() {
 
           {visiblePosts.length > 0 && (
             <p className="mt-8 text-center font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted">
-              You’re all caught up · Time Larpers
+              You’re all caught up · TimeLarp
             </p>
           )}
         </div>
@@ -255,7 +255,7 @@ export function FeedPage() {
               {suggestedStudents.map(({ user }) => (
                 <li key={user.id} className="flex items-center gap-2.5 py-2.5">
                   <Link to={`/profile/${user.id}`} className="shrink-0">
-                    <Avatar src={user.avatar} name={user.displayName} size={34} />
+                    <Avatar src={user.avatar} config={user.avatarConfig} name={user.displayName} size={34} />
                   </Link>
                   <Link to={`/profile/${user.id}`} className="min-w-0 flex-1">
                     <span className="block truncate text-[12.5px] font-bold leading-tight text-ink hover:underline hover:underline-offset-2">
