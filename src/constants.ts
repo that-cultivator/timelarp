@@ -64,41 +64,45 @@ export const ACTIVITIES = [
 ];
 
 export const CAPTURE_INTERVALS = [
-  {
-    value: 0.5,
-    label: 'Every 0.5s',
-    hint: 'Smooth motion — best for shorter takes',
-  },
-  { value: 1, label: 'Every 1s', hint: 'Balanced everyday timelapse' },
-  { value: 2, label: 'Every 2s', hint: 'Calmer pacing, fewer frames' },
-  { value: 5, label: 'Every 5s', hint: 'Recommended for multi-hour deep work' },
-  { value: 10, label: 'Every 10s', hint: 'For marathon sessions' },
+  { value: 10, label: 'Every 10s', short: '10s', hint: '300× timelapse speed at 30 fps' },
+  { value: 15, label: 'Every 15s', short: '15s', hint: '450× timelapse speed at 30 fps' },
+  { value: 30, label: 'Every 30s', short: '30s', hint: '900× timelapse speed at 30 fps' },
+  { value: 60, label: 'Every 60s', short: '60s', hint: '1800× timelapse speed at 30 fps' },
 ];
 
+export const LOCKED_OUTPUT_FPS = 30;
+
 export const OUTPUT_FPS_OPTIONS = [
-  { value: 8, label: '8 fps', hint: 'Snappy, light files' },
-  { value: 12, label: '12 fps', hint: 'Smoother motion' },
-  { value: 24, label: '24 fps', hint: 'Cinematic cadence' },
-  { value: 30, label: '30 fps', hint: 'Smooth playback' },
+  { value: 30, label: '30 fps', hint: 'Locked timelapse frame rate' },
 ];
 
 export const CAPTURE_RESOLUTIONS: Record<
   CaptureResolution,
-  { label: string; width: number; height: number; bitrate: number; hint: string }
+  { label: string; short: string; width: number; height: number; bitrate: number; hint: string }
 > = {
+  '480p': {
+    label: '480p SD',
+    short: '480p',
+    width: 854,
+    height: 480,
+    bitrate: 2_500_000,
+    hint: 'Lightweight and fast to stitch',
+  },
   '720p': {
     label: '720p HD',
+    short: '720p',
     width: 1280,
     height: 720,
     bitrate: 5_000_000,
-    hint: 'Crisp and quick to compose',
+    hint: 'Balanced clarity and size',
   },
   '1080p': {
     label: '1080p Full HD',
+    short: '1080p',
     width: 1920,
     height: 1080,
     bitrate: 8_000_000,
-    hint: 'Sharper footage, slower encode',
+    hint: 'Sharpest capture quality',
   },
 };
 
@@ -142,8 +146,8 @@ export const getExportQuality = (id: ExportQuality) =>
 export const DEFAULT_PREFERENCES: UserPreferences = {
   defaultSubject: 'Computer Science',
   defaultActivity: 'Deep work',
-  defaultCaptureInterval: 1,
-  defaultOutputFps: 8,
+  defaultCaptureInterval: 10,
+  defaultOutputFps: 30,
   defaultCaptureResolution: '720p',
   defaultExportQuality: '720p',
   mirrorCamera: false,

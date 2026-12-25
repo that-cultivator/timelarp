@@ -51,7 +51,7 @@ export interface UserPreferences {
   autoplayFeed: boolean;
 }
 
-export type CaptureResolution = '720p' | '1080p';
+export type CaptureResolution = '480p' | '720p' | '1080p';
 export type ExportQuality = '480p' | '720p' | '1080p';
 
 export type AvatarFace = 'round' | 'oval' | 'soft';

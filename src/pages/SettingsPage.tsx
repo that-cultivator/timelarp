@@ -40,7 +40,7 @@ import {
   CAPTURE_INTERVALS,
   CAPTURE_RESOLUTIONS,
   EXPORT_QUALITIES,
-  OUTPUT_FPS_OPTIONS,
+  LOCKED_OUTPUT_FPS,
   SUBJECT_NAMES,
 } from '../constants';
 import { makeInitialsAvatar } from '../lib/avatar';
@@ -647,7 +647,7 @@ export function SettingsPage() {
                 value={
                   CAPTURE_INTERVALS.some((option) => option.value === preferences.defaultCaptureInterval)
                     ? preferences.defaultCaptureInterval
-                    : 1
+                    : 10
                 }
                 onChange={(value) => setPref({ defaultCaptureInterval: Number(value) })}
                 options={CAPTURE_INTERVALS.map((option) => ({ value: option.value, label: option.label }))}
@@ -657,23 +657,10 @@ export function SettingsPage() {
               </p>
             </div>
             <div>
-              <label htmlFor="pref-fps" className="field-label">
-                Output frame rate
-              </label>
-              <Select
-                id="pref-fps"
-                ariaLabel="Default output frame rate"
-                value={
-                  OUTPUT_FPS_OPTIONS.some((option) => option.value === preferences.defaultOutputFps)
-                    ? preferences.defaultOutputFps
-                    : 8
-                }
-                onChange={(value) => setPref({ defaultOutputFps: Number(value) })}
-                options={OUTPUT_FPS_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
-              />
-              <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                Playback smoothness of the stitched timelapse.
-              </p>
+              <p className="field-label">Output frame rate</p>
+              <div className="flex h-[42px] items-center rounded-control border border-line bg-surface-2/60 px-3.5 font-mono text-[13px] font-bold text-ink">
+                {LOCKED_OUTPUT_FPS} fps (locked)
+              </div>
             </div>
 
             <div>
