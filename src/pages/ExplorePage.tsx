@@ -179,7 +179,7 @@ export function ExplorePage() {
         )}
       >
         <div className="relative">
-          <FeedVideo recordingId={post.recordingId} alt={`${post.title} by ${author.displayName}`} />
+          <FeedVideo recordingId={post.recordingId} autoPlay={false} alt={`${post.title} by ${author.displayName}`} />
           {isOwn && (
             <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex drop-shadow-[2px_2px_0_rgba(24,20,18,0.85)]">
               <PixelBanner
@@ -439,7 +439,7 @@ export function ExplorePage() {
                       )}
                     >
                       <div className="relative">
-                        <FeedVideo recordingId={post.recordingId} alt={`${post.title} by ${author.displayName}`} />
+                        <FeedVideo recordingId={post.recordingId} autoPlay={false} alt={`${post.title} by ${author.displayName}`} />
                         <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex drop-shadow-[2px_2px_0_rgba(24,20,18,0.85)]">
                           <PixelBanner
                             variant="chamfer"
@@ -517,6 +517,7 @@ export function ExplorePage() {
                         <div className="w-[41%] shrink-0 self-stretch bg-[#121010] sm:w-[44%]">
                           <FeedVideo
                             recordingId={post.recordingId}
+                            autoPlay={false}
                             alt={`${post.title} by ${author.displayName}`}
                             className="h-full min-h-[178px]"
                           />
