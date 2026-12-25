@@ -67,10 +67,10 @@ export function AppShell() {
       <div
         className={cn(
           'transition-[padding-left] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-          sidebarCollapsed
-            ? 'lg:pl-[74px]'
-            : isFeed
-              ? 'lg:pl-[308px] xl:pl-[max(308px,calc((100vw-1028px)/2))]'
+          isFeed
+            ? 'lg:pl-[308px] xl:pl-[max(308px,calc((100vw-1028px)/2))]'
+            : sidebarCollapsed
+              ? 'lg:pl-[74px]'
               : 'lg:pl-[308px]',
         )}
       >
