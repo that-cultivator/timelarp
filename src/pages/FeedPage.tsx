@@ -260,8 +260,10 @@ export function FeedPage() {
 
           <section className="card p-4">
             <div className="mb-1 flex items-center justify-between">
-              <p className="eyebrow text-ink-soft">Students on a roll</p>
-              <Link to="/explore" className="text-[10.5px] font-semibold text-clay-dark hover:underline hover:underline-offset-2">
+              <h2 className="text-[15.5px] font-bold leading-none tracking-[-0.025em] text-ink">
+                Who to follow
+              </h2>
+              <Link to="/explore" className="text-[12px] font-semibold text-clay hover:underline hover:underline-offset-2">
                 See all
               </Link>
             </div>
