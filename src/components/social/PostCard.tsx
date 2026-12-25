@@ -215,7 +215,7 @@ export function PostCard({ post, variant = 'feed', autoPlay, className }: PostCa
       <div
         className={cn(
           'pb-3.5 pr-4 pt-1 sm:pr-5',
-          isDetail ? 'pl-4 pt-3.5 sm:pl-5' : 'pl-[70px] sm:pl-[74px]',
+          isDetail ? 'pl-4 pt-3.5 sm:pl-5' : 'pl-4 pt-2.5 sm:pl-[74px] sm:pt-1',
         )}
       >
         <SubjectBadge subject={post.subject} activity={post.activity} size="sm" />
@@ -243,7 +243,7 @@ export function PostCard({ post, variant = 'feed', autoPlay, className }: PostCa
         )}
       </div>
 
-      <div className={cn(isDetail ? 'px-2 sm:px-3' : 'pl-[70px] pr-4 sm:pl-[74px] sm:pr-5')}>
+      <div className={cn(isDetail ? 'px-2 sm:px-3' : 'px-4 sm:pl-[74px] sm:pr-5')}>
         <div
           data-video-area
           onClick={(event) => event.stopPropagation()}
@@ -265,7 +265,7 @@ export function PostCard({ post, variant = 'feed', autoPlay, className }: PostCa
         onClick={(event) => event.stopPropagation()}
         className={cn(
           'flex cursor-default items-center justify-between gap-2 pb-2.5 pt-2',
-          isDetail ? 'px-3 sm:px-4' : 'pl-[70px] pr-3 sm:pl-[74px] sm:pr-4',
+          isDetail ? 'px-3 sm:px-4' : 'px-3 sm:pl-[74px] sm:pr-4',
         )}
       >
         <div className="flex flex-1 items-center gap-6 sm:gap-12">
