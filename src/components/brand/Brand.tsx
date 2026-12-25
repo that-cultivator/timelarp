@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { branding } from '../../config/branding';
+import { useTheme } from '../../hooks/useTheme';
 import { cn } from '../../lib/utils';
 
 interface BrandProps {
@@ -34,14 +35,16 @@ function BrandMark({ size, tone }: { size: number; tone: 'light' | 'dark' }) {
 }
 
 export function Brand({ to = '/', tone = 'light', size = 'md', markOnly = false, collapsed = false, className, onClick }: BrandProps) {
+  const { isDark } = useTheme();
+  const effectiveTone: 'light' | 'dark' = tone === 'dark' || isDark ? 'dark' : 'light';
   const metrics = SIZES[size];
-  const wordmarkSrc = tone === 'dark' ? branding.wordmarkDarkUrl : branding.wordmarkUrl;
+  const wordmarkSrc = effectiveTone === 'dark' ? branding.wordmarkDarkUrl : branding.wordmarkUrl;
 
   const content = markOnly ? (
-    <BrandMark size={metrics.mark} tone={tone} />
+    <BrandMark size={metrics.mark} tone={effectiveTone} />
   ) : (
     <>
-      <BrandMark size={metrics.mark} tone={tone} />
+      <BrandMark size={metrics.mark} tone={effectiveTone} />
       <span
         className={cn(
           'inline-flex overflow-hidden transition-[max-width,opacity,transform,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',

@@ -32,11 +32,13 @@ import {
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button, buttonStyles } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
+import { LiquidGlass } from '../components/ui/LiquidGlass';
 import { SubjectBadge } from '../components/ui/SubjectBadge';
 import { useToast } from '../components/ui/Toast';
 import { LogSessionModal } from '../components/productivity/LogSessionModal';
 import { ShareCardStudio } from '../components/share/ShareCardStudio';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { useTheme } from '../hooks/useTheme';
 import { useAppStore } from '../store/useAppStore';
 import { calculateFocusStats } from '../lib/stats';
 import { chartPalette, colors, fontFamilies } from '../lib/tokens';
@@ -74,7 +76,7 @@ function FocusTooltip({ active, payload }: { active?: boolean; payload?: Readonl
   const point = payload[0]?.payload;
   if (!point) return null;
   return (
-    <div className="rounded-[10px] border border-line bg-surface px-3 py-2 shadow-lift">
+    <div className="liquid-glass rounded-[14px] px-3 py-2">
       <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
         {point.fullLabel ?? point.short}
       </p>
@@ -103,7 +105,7 @@ function SubjectTooltip({ active, payload }: { active?: boolean; payload?: Reado
   const point = payload[0]?.payload;
   if (!point || !point.name) return null;
   return (
-    <div className="rounded-[10px] border border-line bg-surface px-3 py-2 shadow-lift">
+    <div className="liquid-glass rounded-[14px] px-3 py-2">
       <p className="flex items-center gap-1.5 text-[12px] font-bold text-ink">
         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: point.color }} aria-hidden />
         {point.name}
@@ -129,10 +131,10 @@ interface KpiCardProps {
 
 function KpiCard({ icon, label, value, unit, hint }: KpiCardProps) {
   return (
-    <div className="card p-4 sm:p-5">
+    <LiquidGlass className="group p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
         <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.13em] text-muted">{label}</p>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-paper text-ink-soft">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-white/50 bg-white/40 text-ink-soft shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] transition-transform duration-200 group-hover:scale-110 group-hover:text-clay [[data-theme=dark]_&]:border-white/15 [[data-theme=dark]_&]:bg-white/[0.08] [[data-theme=dark]_&]:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
           {icon}
         </span>
       </div>
@@ -141,14 +143,39 @@ function KpiCard({ icon, label, value, unit, hint }: KpiCardProps) {
         {unit && <span className="ml-1.5 text-[14px] font-bold tracking-normal text-ink-soft">{unit}</span>}
       </p>
       <p className="mt-2 text-[11.5px] leading-relaxed text-muted">{hint}</p>
-    </div>
+    </LiquidGlass>
   );
 }
 
 export function StatisticsPage() {
   usePageTitle('Statistics');
+  const { isDark } = useTheme();
   const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const chartColors = useMemo(
+    () =>
+      isDark
+        ? {
+            grid: 'rgba(255, 255, 255, 0.08)',
+            tick: '#9C8D87',
+            cursor: 'rgba(255, 255, 255, 0.16)',
+            cursorBar: 'rgba(255, 255, 255, 0.05)',
+            accent: '#2DD4BF',
+            barMuted: '#3E3634',
+            dotStroke: '#131111',
+          }
+        : {
+            grid: colors.line,
+            tick: colors.muted,
+            cursor: colors.lineStrong,
+            cursorBar: 'rgba(27, 26, 23, 0.04)',
+            accent: colors.moss,
+            barMuted: '#D2C9B8',
+            dotStroke: colors.surface,
+          },
+    [isDark],
+  );
 
   const currentUserId = useAppStore((s) => s.currentUserId);
   const sessions = useAppStore((s) => s.sessions);
@@ -289,53 +316,66 @@ export function StatisticsPage() {
     <>
       {header}
 
-      <div className="space-y-5">
+      <div className="relative space-y-5">
+        {/* Atmospheric refractive aurora behind the liquid glass dashboard */}
+        <div
+          aria-hidden
+          className="glass-aurora animate-glass-drift pointer-events-none absolute -inset-x-6 -inset-y-6 -z-10 rounded-[36px] blur-2xl"
+        />
+
         {/* ------------------------------ Hero + KPIs ------------------------------ */}
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
-          <section className="relative overflow-hidden rounded-card border border-ink bg-ink p-5 text-surface shadow-card sm:p-6">
-            <div className="pointer-events-none absolute inset-0 surface-grid" aria-hidden />
+          <LiquidGlass variant="obsidian" className="p-5 text-[#F7F2ED] sm:p-6">
+            <div className="pointer-events-none absolute inset-0 surface-grid opacity-75" aria-hidden />
             <div
-              className="pointer-events-none absolute -right-24 -top-28 h-[280px] w-[280px] rounded-full border border-surface/10"
+              className="pointer-events-none absolute -right-24 -top-28 h-[280px] w-[280px] rounded-full border border-white/10"
               aria-hidden
             />
             <div
-              className="pointer-events-none absolute -right-10 -top-14 h-[170px] w-[170px] rounded-full border border-clay/40"
+              className="pointer-events-none absolute -right-10 -top-14 h-[170px] w-[170px] rounded-full border border-[#E52D40]/45"
+              aria-hidden
+            />
+            <div
+              className="pointer-events-none absolute -bottom-16 left-6 h-[150px] w-[150px] rounded-full bg-[#E52D40]/20 blur-3xl"
               aria-hidden
             />
             <div className="relative flex items-start justify-between gap-4">
               <div>
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-surface/50">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-white/55">
                   All-time focus
                 </p>
-                <p className="mt-2.5 font-serif text-[54px] leading-[0.92] tracking-[-0.015em] sm:text-[66px]">
+                <p className="mt-2.5 font-serif text-[54px] leading-[0.92] tracking-[-0.015em] text-[#FFFBF5] sm:text-[66px]">
                   {formatFocusTime(stats.totalFocusSec)}
                 </p>
-                <p className="mt-3 text-[12.5px] leading-relaxed text-surface/60">
+                <p className="mt-3 text-[12.5px] leading-relaxed text-white/65">
                   across {pluralize(stats.totalSessions, 'session')} on {pluralize(stats.activeDays, 'active day')}
                 </p>
               </div>
-              <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full border border-surface/15 text-clay sm:flex">
+              <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] text-[#FF3B5C] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md sm:flex">
                 <Hourglass size={20} strokeWidth={1.8} aria-hidden />
               </span>
             </div>
 
-            <div className="relative mt-6 grid grid-cols-3 gap-px overflow-hidden rounded-[12px] border border-surface/10 bg-surface/10">
+            <div className="relative mt-6 grid grid-cols-3 gap-2">
               {[
                 { label: 'Today', seconds: stats.todayFocusSec },
                 { label: 'This week', seconds: stats.weekFocusSec },
                 { label: 'This month', seconds: stats.monthFocusSec },
               ].map((item) => (
-                <div key={item.label} className="bg-ink px-3 py-3 sm:px-4">
-                  <p className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-surface/45">
+                <div
+                  key={item.label}
+                  className="rounded-[14px] border border-white/15 bg-white/[0.07] px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-colors duration-200 hover:bg-white/[0.12] sm:px-4"
+                >
+                  <p className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-white/50">
                     {item.label}
                   </p>
-                  <p className="mt-1.5 text-[15px] font-extrabold leading-none tabular-nums tracking-[-0.02em] text-surface sm:text-[17px]">
+                  <p className="mt-1.5 text-[15px] font-extrabold leading-none tabular-nums tracking-[-0.02em] text-[#FFFBF5] sm:text-[17px]">
                     {formatFocusTime(item.seconds)}
                   </p>
                 </div>
               ))}
             </div>
-          </section>
+          </LiquidGlass>
 
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <KpiCard
@@ -368,7 +408,7 @@ export function StatisticsPage() {
 
         {/* --------------------------- Daily + Subjects --------------------------- */}
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-          <section className="card min-w-0 p-4 sm:p-5" aria-label="Daily focus over the last 14 days">
+          <LiquidGlass className="min-w-0 p-4 sm:p-5" aria-label="Daily focus over the last 14 days">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="eyebrow text-clay">Last 14 days</p>
@@ -388,43 +428,43 @@ export function StatisticsPage() {
                 <AreaChart data={dailyData} margin={{ top: 10, right: 6, left: -16, bottom: 0 }}>
                   <defs>
                     <linearGradient id="tlDailyFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={colors.moss} stopOpacity={0.28} />
-                      <stop offset="100%" stopColor={colors.moss} stopOpacity={0.02} />
+                      <stop offset="0%" stopColor={chartColors.accent} stopOpacity={isDark ? 0.34 : 0.28} />
+                      <stop offset="100%" stopColor={chartColors.accent} stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid vertical={false} stroke={colors.line} strokeDasharray="3 6" />
+                  <CartesianGrid vertical={false} stroke={chartColors.grid} strokeDasharray="3 6" />
                   <XAxis
                     dataKey="short"
                     tickLine={false}
                     axisLine={false}
                     interval="preserveStartEnd"
                     tickMargin={8}
-                    tick={{ fontSize: 10, fill: colors.muted, fontFamily: fontFamilies.mono }}
+                    tick={{ fontSize: 10, fill: chartColors.tick, fontFamily: fontFamilies.mono }}
                   />
                   <YAxis
                     tickLine={false}
                     axisLine={false}
                     width={46}
                     allowDecimals={false}
-                    tick={{ fontSize: 10, fill: colors.muted, fontFamily: fontFamilies.mono }}
+                    tick={{ fontSize: 10, fill: chartColors.tick, fontFamily: fontFamilies.mono }}
                     tickFormatter={(value: number) => `${value}m`}
                   />
-                  <Tooltip content={<FocusTooltip />} cursor={{ stroke: colors.lineStrong, strokeWidth: 1 }} />
+                  <Tooltip content={<FocusTooltip />} cursor={{ stroke: chartColors.cursor, strokeWidth: 1 }} />
                   <Area
                     type="monotone"
                     dataKey="minutes"
-                    stroke={colors.moss}
+                    stroke={chartColors.accent}
                     strokeWidth={2.4}
                     fill="url(#tlDailyFill)"
-                    dot={{ r: 2.4, fill: colors.moss, strokeWidth: 0 }}
-                    activeDot={{ r: 5, fill: colors.moss, stroke: colors.surface, strokeWidth: 2 }}
+                    dot={{ r: 2.6, fill: chartColors.accent, strokeWidth: 0 }}
+                    activeDot={{ r: 5, fill: chartColors.accent, stroke: chartColors.dotStroke, strokeWidth: 2 }}
                   />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
-          </section>
+          </LiquidGlass>
 
-          <section className="card min-w-0 p-4 sm:p-5" aria-label="Subject split">
+          <LiquidGlass className="min-w-0 p-4 sm:p-5" aria-label="Subject split">
             <div className="mb-2">
               <p className="eyebrow text-clay">Subject split</p>
               <h2 className="mt-1 text-[17px] font-bold leading-tight tracking-[-0.02em] text-ink">
@@ -478,12 +518,12 @@ export function StatisticsPage() {
                 </li>
               ))}
             </ul>
-          </section>
+          </LiquidGlass>
         </div>
 
         {/* --------------------------- Weekly + Recent --------------------------- */}
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-          <section className="card min-w-0 p-4 sm:p-5" aria-label="Weekly focus over the last 8 weeks">
+          <LiquidGlass className="min-w-0 p-4 sm:p-5" aria-label="Weekly focus over the last 8 weeks">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="eyebrow text-clay">Last 8 weeks</p>
@@ -503,34 +543,34 @@ export function StatisticsPage() {
             <div className="h-[230px] w-full sm:h-[250px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={weeklyData} margin={{ top: 10, right: 6, left: -16, bottom: 0 }} barCategoryGap="26%">
-                  <CartesianGrid vertical={false} stroke={colors.line} strokeDasharray="3 6" />
+                  <CartesianGrid vertical={false} stroke={chartColors.grid} strokeDasharray="3 6" />
                   <XAxis
                     dataKey="short"
                     tickLine={false}
                     axisLine={false}
                     tickMargin={8}
-                    tick={{ fontSize: 10, fill: colors.muted, fontFamily: fontFamilies.mono }}
+                    tick={{ fontSize: 10, fill: chartColors.tick, fontFamily: fontFamilies.mono }}
                   />
                   <YAxis
                     tickLine={false}
                     axisLine={false}
                     width={46}
                     allowDecimals={false}
-                    tick={{ fontSize: 10, fill: colors.muted, fontFamily: fontFamilies.mono }}
+                    tick={{ fontSize: 10, fill: chartColors.tick, fontFamily: fontFamilies.mono }}
                     tickFormatter={(value: number) => `${value}m`}
                   />
-                  <Tooltip content={<FocusTooltip />} cursor={{ fill: 'rgba(27, 26, 23, 0.04)' }} />
+                  <Tooltip content={<FocusTooltip />} cursor={{ fill: chartColors.cursorBar }} />
                   <Bar dataKey="minutes" radius={[7, 7, 0, 0]} maxBarSize={36}>
                     {weeklyData.map((week) => (
-                      <Cell key={week.fullLabel} fill={week.isCurrent ? colors.moss : '#D2C9B8'} />
+                      <Cell key={week.fullLabel} fill={week.isCurrent ? chartColors.accent : chartColors.barMuted} />
                     ))}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          </section>
+          </LiquidGlass>
 
-          <section className="card min-w-0 p-4 sm:p-5" aria-label="Recent activity">
+          <LiquidGlass className="min-w-0 p-4 sm:p-5" aria-label="Recent activity">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
                 <p className="eyebrow text-clay">Recent activity</p>
@@ -595,7 +635,7 @@ export function StatisticsPage() {
               Only sessions you log by hand can be deleted here. Recorded sessions stay tied to their
               timelapses.
             </p>
-          </section>
+          </LiquidGlass>
         </div>
       </div>
 

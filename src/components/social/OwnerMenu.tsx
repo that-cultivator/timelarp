@@ -107,7 +107,7 @@ export function OwnerMenu({ itemLabel, onEdit, onDelete, className }: OwnerMenuP
               aria-label="Cancel"
               tabIndex={-1}
               onClick={() => setConfirmOpen(false)}
-              className="absolute inset-0 h-full w-full cursor-default bg-ink/50 animate-fade-in"
+              className="absolute inset-0 h-full w-full cursor-default bg-black/60 backdrop-blur-[2px] animate-fade-in"
             />
             <div
               role="alertdialog"

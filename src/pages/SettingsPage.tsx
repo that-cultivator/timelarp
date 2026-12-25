@@ -14,15 +14,19 @@ import {
   Check,
   Database,
   LogOut,
+  Monitor,
+  Moon,
   Palette,
   RefreshCw,
   Save,
   ShieldCheck,
   SlidersHorizontal,
+  Sun,
   Trash2,
   Upload,
   UserRound,
 } from 'lucide-react';
+import { useTheme, type ThemePreference } from '../hooks/useTheme';
 import { PageHeader } from '../components/layout/PageHeader';
 import { PixelBanner } from '../components/ui/PixelBanner';
 import { Avatar } from '../components/ui/Avatar';
@@ -155,6 +159,7 @@ export function SettingsPage() {
   const logout = useAppStore((s) => s.logout);
 
   const currentUser = users.find((u) => u.id === currentUserId);
+  const { preference: themePreference, setTheme } = useTheme();
 
   /* ------------------------------ Profile form ------------------------------ */
 
@@ -589,6 +594,43 @@ export function SettingsPage() {
               </Button>
             </div>
           </form>
+        </SettingsCard>
+
+        {/* ----------------------------- Appearance ---------------------------- */}
+        <SettingsCard
+          id="appearance"
+          icon={<Moon size={16} aria-hidden />}
+          eyebrow="Theme"
+          title="Appearance"
+        >
+          <div className="grid grid-cols-3 gap-2.5">
+            {(
+              [
+                { id: 'light', label: 'Light', icon: Sun },
+                { id: 'dark', label: 'Dark', icon: Moon },
+                { id: 'system', label: 'System', icon: Monitor },
+              ] as Array<{ id: ThemePreference; label: string; icon: typeof Sun }>
+            ).map(({ id, label, icon: Icon }) => {
+              const active = themePreference === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTheme(id)}
+                  className={cn(
+                    'flex h-11 items-center justify-center gap-2 rounded-control border text-[13px] font-semibold transition-all',
+                    active
+                      ? 'border-ink bg-ink text-surface shadow-sm'
+                      : 'border-line bg-paper text-ink-soft hover:border-line-strong hover:text-ink',
+                  )}
+                >
+                  <Icon size={15} aria-hidden />
+                  {label}
+                </button>
+              );
+            })}
+          </div>
         </SettingsCard>
 
         {/* ----------------------------- Preferences ---------------------------- */}

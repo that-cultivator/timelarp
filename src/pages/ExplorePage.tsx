@@ -7,6 +7,7 @@ import { Avatar } from '../components/ui/Avatar';
 import { SubjectBadge } from '../components/ui/SubjectBadge';
 import { CATEGORY_BANNER_VARIANT, PixelBanner } from '../components/ui/PixelBanner';
 import { EmptyState } from '../components/ui/EmptyState';
+import { LiquidGlass } from '../components/ui/LiquidGlass';
 import { Select } from '../components/ui/Select';
 import { FollowButton } from '../components/social/FollowButton';
 import { FeedVideo } from '../components/video/FeedVideo';
@@ -194,7 +195,7 @@ export function ExplorePage() {
               </PixelBanner>
             </span>
           )}
-          <span className="pointer-events-none absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[2px] border border-surface/25 bg-ink/85 px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.07em] text-surface">
+          <span className="pointer-events-none absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[2px] border border-white/25 bg-black/75 px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.07em] text-white backdrop-blur-sm">
             <Timer size={11} aria-hidden />
             {formatCompactDuration(post.focusDurationSec)}
           </span>
@@ -244,94 +245,101 @@ export function ExplorePage() {
         }
       />
 
-      <div className="mb-8 space-y-3">
-        <div className="flex flex-col gap-2.5 sm:flex-row">
-          <div className="relative flex-1">
-            <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
-            <label htmlFor="explore-search" className="sr-only">
-              Search sessions, subjects or students
-            </label>
-            <input
-              id="explore-search"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search sessions, subjects or students…"
-              className="field-input h-11 pl-10 pr-10 text-[13.5px]"
-            />
-            {query && (
+      <LiquidGlass interactive={false} className="mb-8 p-3 sm:p-3.5">
+        <div className="space-y-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            <div className="relative flex-1">
+              <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+              <label htmlFor="explore-search" className="sr-only">
+                Search sessions, subjects or students
+              </label>
+              <input
+                id="explore-search"
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search sessions, subjects or students…"
+                className="field-input h-11 bg-surface/70 pl-10 pr-10 text-[13.5px] backdrop-blur-md"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+            <div className="sm:w-[215px]">
+              <label htmlFor="explore-subject" className="sr-only">
+                Filter by subject
+              </label>
+              <Select
+                id="explore-subject"
+                ariaLabel="Filter by subject"
+                value={subject}
+                size="md"
+                onChange={(next) => {
+                  setSubject(next);
+                  if (next !== 'All') setCategory('All');
+                }}
+                options={[
+                  { value: 'All', label: 'All subjects' },
+                  ...SUBJECT_NAMES.map((name) => ({ value: name, label: name })),
+                ]}
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="no-scrollbar -mx-1 flex flex-1 gap-2 overflow-x-auto px-1 py-0.5" role="group" aria-label="Filter by category">
+              {CATEGORY_FILTERS.map((item) => {
+                const active = category === item;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setCategory(item);
+                      if (item !== 'All') setSubject('All');
+                    }}
+                    className={cn(
+                      'shrink-0 rounded-full border px-3 py-1.5 font-mono text-[10px] font-bold uppercase leading-none tracking-[0.06em] backdrop-blur-md transition-all duration-200 hover:-translate-y-px active:scale-[0.97]',
+                      active
+                        ? 'border-ink/90 bg-ink text-surface shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
+                        : 'border-white/55 bg-white/45 text-ink-soft shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] hover:border-white/80 hover:bg-white/70 hover:text-ink [[data-theme=dark]_&]:border-white/15 [[data-theme=dark]_&]:bg-white/[0.06] [[data-theme=dark]_&]:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] [[data-theme=dark]_&]:hover:border-white/25 [[data-theme=dark]_&]:hover:bg-white/[0.12]',
+                    )}
+                  >
+                    {item === 'All' ? 'All categories' : item}
+                  </button>
+                );
+              })}
+            </div>
+            {filtersActive && (
               <button
                 type="button"
-                onClick={() => setQuery('')}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+                onClick={clearFilters}
+                className="hidden shrink-0 text-[11.5px] font-semibold text-clay hover:underline hover:underline-offset-2 sm:inline"
               >
-                <X size={15} />
+                Clear filters
               </button>
             )}
           </div>
-          <div className="sm:w-[215px]">
-            <label htmlFor="explore-subject" className="sr-only">
-              Filter by subject
-            </label>
-            <Select
-              id="explore-subject"
-              ariaLabel="Filter by subject"
-              value={subject}
-              size="md"
-              onChange={(next) => {
-                setSubject(next);
-                if (next !== 'All') setCategory('All');
-              }}
-              options={[
-                { value: 'All', label: 'All subjects' },
-                ...SUBJECT_NAMES.map((name) => ({ value: name, label: name })),
-              ]}
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="no-scrollbar -mx-1 flex flex-1 gap-2 overflow-x-auto px-1 py-0.5" role="group" aria-label="Filter by category">
-            {CATEGORY_FILTERS.map((item) => {
-              const active = category === item;
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setCategory(item);
-                    if (item !== 'All') setSubject('All');
-                  }}
-                  className={cn('chip shrink-0', active && 'chip-active')}
-                >
-                  {item === 'All' ? 'All categories' : item}
-                </button>
-              );
-            })}
-          </div>
           {filtersActive && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="hidden shrink-0 text-[11.5px] font-semibold text-clay-dark hover:underline hover:underline-offset-2 sm:inline"
-            >
-              Clear filters
-            </button>
+            <div className="flex items-center justify-between gap-3 sm:hidden">
+              <p className="text-[11.5px] font-medium text-muted">
+                {activeFilterLabel} · {pluralize(filteredPosts.length, 'session')}
+              </p>
+              <button type="button" onClick={clearFilters} className="text-[11.5px] font-semibold text-clay">
+                Clear
+              </button>
+            </div>
           )}
         </div>
-        {filtersActive && (
-          <div className="flex items-center justify-between gap-3 sm:hidden">
-            <p className="text-[11.5px] font-medium text-muted">
-              {activeFilterLabel} · {pluralize(filteredPosts.length, 'session')}
-            </p>
-            <button type="button" onClick={clearFilters} className="text-[11.5px] font-semibold text-clay-dark">
-              Clear
-            </button>
-          </div>
-        )}
-      </div>
+      </LiquidGlass>
 
       {filtersActive ? (
         <section aria-live="polite">
@@ -426,7 +434,7 @@ export function ExplorePage() {
                     <article
                       data-own-post={post.userId === currentUserId ? 'true' : undefined}
                       className={cn(
-                        'flex flex-col overflow-hidden rounded-card border border-ink/30 bg-ink text-surface shadow-card',
+                        'liquid-glass liquid-glass-obsidian liquid-glass-interactive flex flex-col overflow-hidden text-[#F7F2ED]',
                         post.userId === currentUserId && 'ring-2 ring-clay ring-offset-2 ring-offset-paper',
                       )}
                     >
@@ -446,30 +454,30 @@ export function ExplorePage() {
                           </PixelBanner>
                         </span>
                       </div>
-                      <div className="flex flex-1 flex-col p-5 sm:p-6">
+                      <div className="relative flex flex-1 flex-col bg-gradient-to-b from-white/[0.04] to-transparent p-5 backdrop-blur-xl sm:p-6">
                         <div className="flex flex-wrap items-center gap-2">
                           <SubjectBadge subject={post.subject} activity={post.activity} size="sm" />
-                          <span className="font-mono text-[9.5px] font-medium uppercase tracking-[0.08em] text-surface/55">
+                          <span className="font-mono text-[9.5px] font-medium uppercase tracking-[0.08em] text-[#F7F2ED]/55">
                             {formatCompactDuration(post.focusDurationSec)} focus · {formatPostDate(post.createdAt)}
                           </span>
                         </div>
-                        <h3 className="mt-3 text-balance font-feed text-[24px] font-extrabold leading-tight tracking-[-0.02em] text-surface sm:text-[28px]">
+                        <h3 className="mt-3 text-balance font-feed text-[24px] font-extrabold leading-tight tracking-[-0.02em] text-[#F7F2ED] sm:text-[28px]">
                           <Link to={`/post/${post.id}`} className="transition-colors hover:text-clay">
                             {post.title}
                           </Link>
                         </h3>
-                        <p className="mt-2.5 line-clamp-2 text-[13px] leading-relaxed text-surface/65">{post.caption}</p>
-                        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-surface/10 pt-4">
+                        <p className="mt-2.5 line-clamp-2 text-[13px] leading-relaxed text-[#F7F2ED]/65">{post.caption}</p>
+                        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
                           <Link to={`/profile/${author.id}`} className="flex min-w-0 items-center gap-2.5">
                             <Avatar src={author.avatar} config={author.avatarConfig} name={author.displayName} size={32} ring />
                             <span className="min-w-0">
-                              <span className="block truncate text-[12.5px] font-bold leading-tight text-surface">
+                              <span className="block truncate text-[12.5px] font-bold leading-tight text-[#F7F2ED]">
                                 {author.displayName}
                               </span>
-                              <span className="mt-0.5 block truncate text-[10.5px] text-surface/50">@{author.username}</span>
+                              <span className="mt-0.5 block truncate text-[10.5px] text-[#F7F2ED]/50">@{author.username}</span>
                             </span>
                           </Link>
-                          <div className="flex items-center gap-3.5 font-mono text-[10.5px] font-medium text-surface/65">
+                          <div className="flex items-center gap-3.5 font-mono text-[10.5px] font-medium text-[#F7F2ED]/65">
                             <span className="inline-flex items-center gap-1.5">
                               <Heart size={13} aria-hidden /> {metrics?.likes.toLocaleString()}
                             </span>
@@ -483,7 +491,7 @@ export function ExplorePage() {
                         </div>
                         <Link
                           to={`/post/${post.id}`}
-                          className="mt-4 inline-flex items-center gap-1.5 self-start text-[12.5px] font-semibold text-surface transition-colors hover:text-clay"
+                          className="mt-4 inline-flex items-center gap-1.5 self-start text-[12.5px] font-semibold text-[#F7F2ED] transition-colors hover:text-clay"
                         >
                           Open session <ArrowUpRight size={14} aria-hidden />
                         </Link>
@@ -506,7 +514,7 @@ export function ExplorePage() {
                           post.userId === currentUserId && 'border-clay/60 ring-2 ring-clay/30 shadow-lift',
                         )}
                       >
-                        <div className="w-[41%] shrink-0 self-stretch bg-ink sm:w-[44%]">
+                        <div className="w-[41%] shrink-0 self-stretch bg-[#121010] sm:w-[44%]">
                           <FeedVideo
                             recordingId={post.recordingId}
                             alt={`${post.title} by ${author.displayName}`}

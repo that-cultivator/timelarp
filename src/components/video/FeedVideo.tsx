@@ -145,25 +145,25 @@ export function FeedVideo({ recordingId, className, autoPlay, showControls = tru
       )}
 
       {(loading || (!loaded && !failed && Boolean(url))) && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-ink/35 text-surface">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 text-white">
           <Loader2 size={22} className="animate-spin" aria-hidden />
           <span className="sr-only">Loading timelapse</span>
         </div>
       )}
 
       {(failed || error) && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-ink px-5 text-center text-surface">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-surface/55">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[#121010] px-5 text-center text-[#F7F2ED]">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-white/55">
             Preview unavailable
           </p>
-          <p className="max-w-[260px] text-[12.5px] leading-relaxed text-surface/80">
+          <p className="max-w-[260px] text-[12.5px] leading-relaxed text-white/80">
             {error ?? 'This timelapse could not be played in your browser.'}
           </p>
         </div>
       )}
 
       {!loading && !url && !failed && (
-        <div className="absolute inset-0 flex items-center justify-center bg-ink text-surface/70">
+        <div className="absolute inset-0 flex items-center justify-center bg-[#121010] text-white/70">
           <Loader2 size={22} className="animate-spin" aria-hidden />
         </div>
       )}
@@ -184,7 +184,7 @@ export function FeedVideo({ recordingId, className, autoPlay, showControls = tru
               togglePlay();
             }}
             aria-label={playing ? 'Pause timelapse' : 'Play timelapse'}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-ink/70 text-surface transition-colors hover:bg-ink focus-visible:opacity-100"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black focus-visible:opacity-100"
           >
             {playing ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" className="translate-x-[1px]" />}
           </button>
@@ -195,7 +195,7 @@ export function FeedVideo({ recordingId, className, autoPlay, showControls = tru
               toggleMute();
             }}
             aria-label={muted ? 'Unmute timelapse' : 'Mute timelapse'}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-ink/70 text-surface transition-colors hover:bg-ink focus-visible:opacity-100"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black focus-visible:opacity-100"
           >
             {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
           </button>

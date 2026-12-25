@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { Brand } from '../components/brand/Brand';
+import { SpeedDial } from '../components/studio/SpeedDial';
 import { useToast } from '../components/ui/Toast';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useAppStore } from '../store/useAppStore';
@@ -739,7 +740,7 @@ export function StudioPage() {
             title="Grid"
             className={cn(
               'flex h-8 w-8 items-center justify-center rounded-full transition-colors',
-              showGrid ? 'bg-white text-ink' : 'text-white/80 hover:bg-white/15 hover:text-white',
+              showGrid ? 'bg-white text-[#181412]' : 'text-white/80 hover:bg-white/15 hover:text-white',
             )}
           >
             <Grid3x3 size={16} aria-hidden />
@@ -753,7 +754,7 @@ export function StudioPage() {
             title="Mirror"
             className={cn(
               'flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35',
-              mirrorCamera ? 'bg-white text-ink' : 'text-white/80 hover:bg-white/15 hover:text-white',
+              mirrorCamera ? 'bg-white text-[#181412]' : 'text-white/80 hover:bg-white/15 hover:text-white',
             )}
           >
             <FlipHorizontal2 size={16} aria-hidden />
@@ -777,7 +778,7 @@ export function StudioPage() {
             title="Drafts"
             className={cn(
               'inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 font-mono text-[11px] font-bold transition-colors',
-              draftsOpen ? 'bg-white text-ink' : 'text-white/85 hover:bg-white/15 hover:text-white',
+              draftsOpen ? 'bg-white text-[#181412]' : 'text-white/85 hover:bg-white/15 hover:text-white',
             )}
           >
             <Clapperboard size={14} aria-hidden />
@@ -899,34 +900,21 @@ export function StudioPage() {
       {/* ---------------- Bottom iPhone-style frosted liquid glass dock ---------------- */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center px-4 pb-5 sm:pb-7">
         <div className="pointer-events-auto flex w-full max-w-[540px] flex-col items-center gap-3.5 rounded-[32px] border border-white/[0.24] bg-white/[0.11] px-5 py-4 backdrop-blur-3xl backdrop-saturate-[1.8] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.36),inset_0_-1px_0_0_rgba(255,255,255,0.08),0_28px_70px_-16px_rgba(0,0,0,0.72)]">
-          {/* Top capture options row: Speed (10×–100×) | Quality (480p/720p/1080p) | Locked 30 FPS readout */}
-          <div className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2">
-            {/* Timelapse speed */}
-            <div role="group" aria-label="Timelapse speed" className="inline-flex items-center rounded-full border border-white/[0.18] bg-white/[0.09] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
-              {CAPTURE_INTERVALS.map((opt) => {
-                const active = speedFactor === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    disabled={locked}
-                    onClick={() => setSpeedFactor(opt.value)}
-                    title={opt.hint}
-                    className={cn(
-                      'rounded-full px-2.5 py-1 font-mono text-[11px] font-bold leading-none transition-colors disabled:opacity-45',
-                      active ? 'bg-white text-ink shadow-sm' : 'text-white/80 hover:text-white',
-                    )}
-                  >
-                    {opt.short}
-                  </button>
-                );
-              })}
-            </div>
-
-            <span className="hidden h-4 w-px bg-white/20 sm:block" aria-hidden />
+          {/* Top capture options row: edges flush with bottom shutter row */}
+          <div className="flex w-full items-center justify-between gap-2.5 sm:gap-3">
+            {/* Glassmorphic interactive speed dial (10×–100×) */}
+            <SpeedDial
+              value={speedFactor}
+              min={10}
+              max={100}
+              step={5}
+              disabled={locked}
+              onChange={setSpeedFactor}
+              className="shrink-0"
+            />
 
             {/* Resolution quality */}
-            <div role="group" aria-label="Capture quality" className="inline-flex items-center rounded-full border border-white/[0.18] bg-white/[0.09] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
+            <div role="group" aria-label="Capture quality" className="inline-flex shrink-0 items-center rounded-full border border-white/[0.18] bg-white/[0.09] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
               {(Object.keys(CAPTURE_RESOLUTIONS) as CaptureResolution[]).map((key) => {
                 const active = resolution === key;
                 return (
@@ -941,8 +929,8 @@ export function StudioPage() {
                       }
                     }}
                     className={cn(
-                      'rounded-full px-2.5 py-1 font-mono text-[11px] font-bold leading-none transition-colors disabled:opacity-45',
-                      active ? 'bg-white text-ink shadow-sm' : 'text-white/80 hover:text-white',
+                      'rounded-full px-2.5 py-1 font-mono text-[10.5px] font-bold leading-none transition-colors disabled:opacity-45',
+                      active ? 'bg-white text-[#181412] shadow-sm' : 'text-white/80 hover:text-white',
                     )}
                   >
                     {CAPTURE_RESOLUTIONS[key].short}
@@ -951,11 +939,9 @@ export function StudioPage() {
               })}
             </div>
 
-            <span className="hidden h-4 w-px bg-white/20 sm:block" aria-hidden />
-
             {/* Locked 30 FPS & speed readout */}
-            <span className="font-mono text-[10.5px] font-bold uppercase leading-none tracking-[0.08em] text-white/80 tabular-nums">
-              {outputFps} FPS | {speedFactor}×
+            <span className="shrink-0 whitespace-nowrap text-right font-mono text-[10px] font-bold uppercase leading-none tracking-[0.07em] text-white/85 tabular-nums sm:text-[10.5px]">
+              {outputFps} FPS | {speedFactor}× SPEED
             </span>
           </div>
 
@@ -974,7 +960,7 @@ export function StudioPage() {
                 className={cn(
                   'flex h-11 items-center gap-2 rounded-full border px-3.5 text-[12px] font-semibold transition-colors',
                   detailsOpen
-                    ? 'border-white bg-white text-ink'
+                    ? 'border-white bg-white text-[#181412]'
                     : 'border-white/15 bg-white/[0.08] text-white/90 hover:bg-white/[0.16]',
                 )}
               >

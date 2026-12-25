@@ -38,7 +38,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, class
         type="button"
         aria-label="Close panel"
         onClick={onClose}
-        className="absolute inset-0 h-full w-full cursor-default bg-ink/50 animate-fade-in"
+        className="absolute inset-0 h-full w-full cursor-default bg-black/60 backdrop-blur-[2px] animate-fade-in"
         tabIndex={-1}
       />
       <aside

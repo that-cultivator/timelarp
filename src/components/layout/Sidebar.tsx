@@ -1,7 +1,8 @@
 import { NavLink } from 'react-router-dom';
-import { ChevronLeft, Video } from 'lucide-react';
+import { ChevronLeft, Moon, Sun, Video } from 'lucide-react';
 import { Brand } from '../brand/Brand';
 import { Avatar } from '../ui/Avatar';
+import { useTheme } from '../../hooks/useTheme';
 import { useAppStore, getUnreadNotifications } from '../../store/useAppStore';
 import { calculateFocusStats } from '../../lib/stats';
 import { cn, formatCompactDuration } from '../../lib/utils';
@@ -127,6 +128,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: SidebarProps) {
+  const { isDark, toggle: toggleTheme } = useTheme();
   const currentUser = useAppStore((s) => s.users.find((u) => u.id === s.currentUserId));
   const unread = useAppStore((s) => getUnreadNotifications(s.notifications, s.currentUserId));
   const sessions = useAppStore((s) => s.sessions);
@@ -138,7 +140,7 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
     <aside
       data-collapsed={collapsed ? 'true' : 'false'}
       className={cn(
-        'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-[#FBF2EE] transition-[width] lg:flex',
+        'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-[rgb(var(--tl-sidebar))] transition-[width,background-color] lg:flex',
         EASE,
         collapsed
           ? 'w-[74px]'
@@ -223,7 +225,7 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
                         {item.badge === 'notifications' && unread > 0 && collapsed && (
                           <span
                             aria-hidden
-                            className="absolute -right-[3px] -top-[3px] h-[8px] w-[8px] rounded-full border-[1.5px] border-[#FBF2EE] bg-clay animate-scale-in"
+                            className="absolute -right-[3px] -top-[3px] h-[8px] w-[8px] rounded-full border-[1.5px] border-[rgb(var(--tl-sidebar))] bg-clay animate-scale-in"
                           />
                         )}
                       </span>
@@ -392,42 +394,62 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
           )}
 
           {currentUser && (
-            <NavLink
-              to="/profile"
-              aria-label={collapsed ? currentUser.displayName : undefined}
-              className={cn(
-                'group relative flex items-center rounded-[11px] py-2 transition-[background-color,padding,gap] hover:bg-surface/75',
-                EASE,
-                collapsed ? 'gap-0 px-[4.5px]' : 'gap-3 px-3.5',
-              )}
-            >
-              <Avatar src={currentUser.avatar} config={currentUser.avatarConfig} name={currentUser.displayName} size={36} />
-              <span
+            <div className={cn('flex items-center', collapsed ? 'flex-col gap-1.5' : 'gap-1')}>
+              <NavLink
+                to="/profile"
+                aria-label={collapsed ? currentUser.displayName : undefined}
                 className={cn(
-                  'min-w-0 flex-1 overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform]',
+                  'group relative flex min-w-0 flex-1 items-center rounded-[11px] py-2 transition-[background-color,padding,gap] hover:bg-surface/75',
                   EASE,
-                  collapsed
-                    ? 'max-w-0 -translate-x-2 opacity-0 pointer-events-none'
-                    : 'max-w-[160px] translate-x-0 opacity-100',
+                  collapsed ? 'w-full justify-center gap-0 px-[4.5px]' : 'gap-3 px-3.5',
                 )}
               >
-                <span className="block truncate text-[13px] font-bold leading-tight text-ink">
-                  {currentUser.displayName}
-                </span>
-                <span className="mt-0.5 block truncate font-mono text-[10px] font-medium text-muted">
-                  @{currentUser.username}
-                </span>
-              </span>
-
-              {collapsed && (
+                <Avatar src={currentUser.avatar} config={currentUser.avatarConfig} name={currentUser.displayName} size={36} />
                 <span
-                  role="tooltip"
-                  className="pointer-events-none absolute left-[calc(100%+14px)] top-1/2 z-[60] -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[8px] bg-ink px-2.5 py-1.5 text-[12px] font-semibold leading-none text-surface opacity-0 shadow-[0_8px_22px_-6px_rgba(24,20,18,0.45)] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+                  className={cn(
+                    'min-w-0 flex-1 overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform]',
+                    EASE,
+                    collapsed
+                      ? 'max-w-0 -translate-x-2 opacity-0 pointer-events-none'
+                      : 'max-w-[160px] translate-x-0 opacity-100',
+                  )}
                 >
-                  {currentUser.displayName}
+                  <span className="block truncate text-[13px] font-bold leading-tight text-ink">
+                    {currentUser.displayName}
+                  </span>
+                  <span className="mt-0.5 block truncate font-mono text-[10px] font-medium text-muted">
+                    @{currentUser.username}
+                  </span>
                 </span>
-              )}
-            </NavLink>
+
+                {collapsed && (
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none absolute left-[calc(100%+14px)] top-1/2 z-[60] -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[8px] bg-ink px-2.5 py-1.5 text-[12px] font-semibold leading-none text-surface opacity-0 shadow-[0_8px_22px_-6px_rgba(0,0,0,0.5)] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+                  >
+                    {currentUser.displayName}
+                  </span>
+                )}
+              </NavLink>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={isDark ? 'Light mode' : 'Dark mode'}
+                className="group relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-transparent text-ink-soft transition-colors hover:border-line hover:bg-surface hover:text-ink"
+              >
+                {isDark ? <Sun size={17} strokeWidth={1.9} aria-hidden /> : <Moon size={17} strokeWidth={1.9} aria-hidden />}
+                {collapsed && (
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none absolute left-[calc(100%+14px)] top-1/2 z-[60] -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[8px] bg-ink px-2.5 py-1.5 text-[12px] font-semibold leading-none text-surface opacity-0 shadow-[0_8px_22px_-6px_rgba(0,0,0,0.5)] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+                  >
+                    {isDark ? 'Light mode' : 'Dark mode'}
+                  </span>
+                )}
+              </button>
+            </div>
           )}
         </div>
       </div>

@@ -100,10 +100,10 @@ export function AuthPage() {
   return (
     <div className="grid min-h-dvh bg-paper lg:grid-cols-[minmax(0,1.04fr)_minmax(0,0.96fr)]">
       {/* Editorial panel */}
-      <section className="relative hidden overflow-hidden bg-ink text-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:justify-between lg:px-12 lg:py-11 xl:px-16">
+      <section className="relative hidden overflow-hidden bg-[#141110] text-[#FFFBF5] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:justify-between lg:px-12 lg:py-11 xl:px-16">
         <div className="pointer-events-none absolute inset-0 surface-grid" aria-hidden />
         <div
-          className="pointer-events-none absolute -left-24 bottom-[-160px] h-[420px] w-[420px] rounded-full border border-surface/10"
+          className="pointer-events-none absolute -left-24 bottom-[-160px] h-[420px] w-[420px] rounded-full border border-white/10"
           aria-hidden
         />
         <div
@@ -118,49 +118,49 @@ export function AuthPage() {
         <div className="relative max-w-[560px] py-8">
           <div className="mb-5 flex items-center gap-3">
             <span className="h-[2px] w-6 rounded-full bg-clay" aria-hidden />
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-surface/50">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-white/50">
               A study companion for people who show their work
             </p>
           </div>
-          <h2 className="text-balance font-serif text-[52px] leading-[0.96] tracking-[-0.015em] text-surface xl:text-[64px]">
+          <h2 className="text-balance font-serif text-[52px] leading-[0.96] tracking-[-0.015em] text-[#FFFBF5] xl:text-[64px]">
             The work is the content.
             <br />
             <em className="italic text-clay">Show yours.</em>
           </h2>
-          <p className="mt-5 max-w-[440px] text-pretty text-[14.5px] leading-relaxed text-surface/65">
+          <p className="mt-5 max-w-[440px] text-pretty text-[14.5px] leading-relaxed text-white/65">
             Record real focus sessions, make them look like you, and share the messy middle with students who
             get it.
           </p>
 
           <div className="relative mt-8 w-full max-w-[420px]">
-            <div className="relative aspect-video overflow-hidden rounded-[14px] border border-surface/15 bg-[#12110F] shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8)]">
+            <div className="relative aspect-video overflow-hidden rounded-[14px] border border-white/15 bg-[#12110F] shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8)]">
               <img
                 src="/samples/posters/coding-sprint.jpg"
                 alt=""
                 aria-hidden
                 className="h-full w-full object-cover opacity-90"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-ink/25" aria-hidden />
-              <div className="absolute left-3.5 top-3.5 rounded-[7px] border border-surface/15 bg-ink/85 px-3 py-2">
-                <p className="font-mono text-[8px] font-semibold uppercase leading-none tracking-[0.14em] text-surface/55">
+              <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25" aria-hidden />
+              <div className="absolute left-3.5 top-3.5 rounded-[7px] border border-white/15 bg-black/80 px-3 py-2">
+                <p className="font-mono text-[8px] font-semibold uppercase leading-none tracking-[0.14em] text-white/55">
                   Focus timer
                 </p>
-                <p className="mt-1.5 text-[20px] font-bold leading-none tabular-nums tracking-[-0.01em] text-surface">
+                <p className="mt-1.5 text-[20px] font-bold leading-none tabular-nums tracking-[-0.01em] text-[#FFFBF5]">
                   01:42:18
                 </p>
               </div>
-              <div className="absolute bottom-3.5 right-3.5 flex items-center gap-1.5 rounded-[6px] border border-surface/15 bg-ink/85 px-2.5 py-1.5">
+              <div className="absolute bottom-3.5 right-3.5 flex items-center gap-1.5 rounded-[6px] border border-white/15 bg-black/80 px-2.5 py-1.5">
                 <svg width="13" height="13" viewBox="0 0 18 18" fill="none" aria-hidden>
                   <circle cx="9" cy="9" r="7" stroke="#FFFBF5" strokeWidth="1.8" />
                   <path d="M9 5v4.2l2.9 1.8" stroke="#FFFBF5" strokeWidth="1.8" strokeLinecap="round" />
-                  <circle cx="9" cy="9" r="1.6" fill="#B51D04" />
+                  <circle cx="9" cy="9" r="1.6" fill="#E52D40" />
                 </svg>
-                <span className="font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.1em] text-surface">
+                <span className="font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.1em] text-[#FFFBF5]">
                   {branding.watermarkText}
                 </span>
               </div>
             </div>
-            <p className="mt-3 flex items-center gap-2 font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-surface/40">
+            <p className="mt-3 flex items-center gap-2 font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-white/40">
               <span className="h-1 w-1 rounded-full bg-clay" aria-hidden />
               Every export carries widgets + watermark
             </p>

@@ -151,7 +151,7 @@ export function EditProfileModal({
         aria-label="Close edit profile"
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 h-full w-full cursor-default bg-ink/55 animate-fade-in"
+        className="absolute inset-0 h-full w-full cursor-default bg-black/65 backdrop-blur-[2px] animate-fade-in"
       />
 
       <form
@@ -205,7 +205,7 @@ export function EditProfileModal({
         {/* Scrollable body */}
         <div className="min-h-0 flex-1 overflow-y-auto">
           {/* Banner with optional upload */}
-          <div className="relative h-36 overflow-hidden bg-ink sm:h-40">
+          <div className="relative h-36 overflow-hidden bg-[#181412] sm:h-40">
             {banner ? (
               <img src={banner} alt="" className="h-full w-full object-cover" />
             ) : (
@@ -223,7 +223,7 @@ export function EditProfileModal({
             )}
 
             {!preview && (
-              <div className="absolute inset-0 flex items-center justify-center gap-2 bg-ink/25">
+              <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/25">
                 <input
                   ref={bannerInputRef}
                   type="file"
@@ -236,7 +236,7 @@ export function EditProfileModal({
                   onClick={() => bannerInputRef.current?.click()}
                   aria-label="Upload banner image"
                   title="Upload banner"
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-ink/70 text-surface transition-colors hover:bg-ink"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black"
                 >
                   <Camera size={18} aria-hidden />
                 </button>
@@ -246,7 +246,7 @@ export function EditProfileModal({
                     onClick={() => setBanner('')}
                     aria-label="Remove banner image"
                     title="Remove banner"
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-ink/70 text-surface transition-colors hover:bg-clay"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-clay"
                   >
                     <X size={18} aria-hidden />
                   </button>
@@ -266,7 +266,7 @@ export function EditProfileModal({
                     onClick={onOpenAvatarBuilder}
                     aria-label="Customise avatar"
                     title="Customise avatar"
-                    className="absolute inset-0 flex items-center justify-center rounded-full bg-ink/40 text-surface transition-colors hover:bg-ink/55"
+                    className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 text-white transition-colors hover:bg-black/55"
                   >
                     <Palette size={20} aria-hidden />
                   </button>

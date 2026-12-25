@@ -68,9 +68,9 @@ function ProfilePostTile({ post }: { post: Post }) {
 
   return (
     <article className="card overflow-hidden">
-      <div className="relative bg-ink">
+      <div className="relative bg-[#121010]">
         <FeedVideo recordingId={post.recordingId} autoPlay={false} alt={`${post.title} — study timelapse`} />
-        <div className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[2px] border border-surface/25 bg-ink/85 px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.08em] text-surface">
+        <div className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[2px] border border-white/25 bg-black/75 px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.08em] text-white backdrop-blur-sm">
           <Timer size={11} aria-hidden />
           {formatCompactDuration(post.focusDurationSec)} focus
         </div>
@@ -313,14 +313,14 @@ export function ProfilePage() {
           </div>
 
           {/* Banner */}
-          <div className="relative h-36 overflow-hidden bg-ink sm:h-44">
+          <div className="relative h-36 overflow-hidden bg-[#181412] sm:h-44">
             {profile.banner ? (
               <img src={profile.banner} alt="" className="h-full w-full object-cover" />
             ) : (
               <>
                 <div className="pointer-events-none absolute inset-0 surface-grid" aria-hidden />
                 <div
-                  className="pointer-events-none absolute -right-12 -top-24 h-[280px] w-[280px] rounded-full border border-surface/10"
+                  className="pointer-events-none absolute -right-12 -top-24 h-[280px] w-[280px] rounded-full border border-white/10"
                   aria-hidden
                 />
                 <div

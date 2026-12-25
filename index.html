@@ -5,6 +5,18 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#FFFBF5" />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('timelarp:theme') || 'light';
+          var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var theme = dark ? 'dark' : 'light';
+          document.documentElement.dataset.theme = theme;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#0B0A0A' : '#FFFBF5');
+        } catch (e) {}
+      })();
+    </script>
     <meta
       name="description"
       content="TimeLarp — proof of focus, sped up. Record real study sessions, make a timelapse, and share the work with a community of students."

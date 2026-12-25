@@ -247,14 +247,14 @@ export function PostCard({ post, variant = 'feed', autoPlay, className }: PostCa
         <div
           data-video-area
           onClick={(event) => event.stopPropagation()}
-          className="relative cursor-default overflow-hidden rounded-[13px] bg-ink"
+          className="relative cursor-default overflow-hidden rounded-[13px] bg-[#121010]"
         >
           <FeedVideo
             recordingId={post.recordingId}
             autoPlay={autoPlay}
             alt={`${post.title} — study timelapse by ${author.displayName}`}
           />
-          <div className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[2px] border border-surface/25 bg-ink/85 px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.08em] text-surface">
+          <div className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[2px] border border-white/25 bg-black/75 px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.08em] text-white backdrop-blur-sm">
             <Timer size={11} aria-hidden />
             {formatCompactDuration(post.focusDurationSec)} focus
           </div>
