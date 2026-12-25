@@ -68,7 +68,7 @@ export interface AppStore extends PersistedState {
   toggleLike: (postId: string) => void;
   toggleSave: (postId: string) => void;
   toggleFollow: (userId: string) => void;
-  addComment: (postId: string, text: string) => void;
+  addComment: (postId: string, text: string, parentId?: string) => void;
   updateComment: (commentId: string, text: string) => void;
   deleteComment: (commentId: string) => void;
   updatePost: (postId: string, patch: Partial<Pick<Post, 'title' | 'caption'>>) => void;
@@ -271,16 +271,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
 
-  addComment: (postId, text) => {
+  addComment: (postId, text, parentId) => {
     const { currentUserId, comments, posts } = get();
     const trimmed = text.trim();
     if (!currentUserId || !trimmed || trimmed.length > 500 || !posts.some((p) => p.id === postId)) return;
+    const validParent =
+      parentId && comments.some((c) => c.id === parentId && c.postId === postId) ? parentId : undefined;
     const comment: Comment = {
       id: uid('comment'),
       postId,
       userId: currentUserId,
       text: trimmed,
       createdAt: new Date().toISOString(),
+      ...(validParent ? { parentId: validParent } : {}),
     };
     set({ comments: [...comments, comment] });
   },
@@ -299,8 +302,21 @@ export const useAppStore = create<AppStore>((set, get) => ({
   deleteComment: (commentId) => {
     const { currentUserId, comments } = get();
     if (!currentUserId) return;
+    const target = comments.find((c) => c.id === commentId && c.userId === currentUserId);
+    if (!target) return;
+    const toRemove = new Set<string>([commentId]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const c of comments) {
+        if (c.parentId && toRemove.has(c.parentId) && !toRemove.has(c.id)) {
+          toRemove.add(c.id);
+          changed = true;
+        }
+      }
+    }
     set({
-      comments: comments.filter((c) => !(c.id === commentId && c.userId === currentUserId)),
+      comments: comments.filter((c) => !toRemove.has(c.id)),
     });
   },
 

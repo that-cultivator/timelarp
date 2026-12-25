@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import type { Comment } from '../../types';
 import { Avatar } from '../ui/Avatar';
 import { PixelBanner } from '../ui/PixelBanner';
 import { UserHoverCard } from './UserHoverCard';
@@ -58,30 +59,388 @@ function commentViews(id: string): number {
   return 24 + h;
 }
 
+interface CommentNodeProps {
+  comment: Comment;
+  postId: string;
+  childrenByParent: Map<string, Comment[]>;
+  depth: number;
+  isLastSibling: boolean;
+  likedIds: Set<string>;
+  savedIds: Set<string>;
+  expandedIds: Set<string>;
+  replyingToId: string | null;
+  onToggleLike: (id: string) => void;
+  onToggleSave: (id: string) => void;
+  onToggleExpand: (id: string) => void;
+  onSetReplying: (id: string | null) => void;
+  onSubmitReply: (parentId: string, text: string) => void;
+  onShare: () => void;
+}
+
+function CommentNode({
+  comment,
+  postId,
+  childrenByParent,
+  depth,
+  isLastSibling,
+  likedIds,
+  savedIds,
+  expandedIds,
+  replyingToId,
+  onToggleLike,
+  onToggleSave,
+  onToggleExpand,
+  onSetReplying,
+  onSubmitReply,
+  onShare,
+}: CommentNodeProps) {
+  const toast = useToast();
+  const users = useAppStore((s) => s.users);
+  const currentUserId = useAppStore((s) => s.currentUserId);
+  const updateComment = useAppStore((s) => s.updateComment);
+  const deleteComment = useAppStore((s) => s.deleteComment);
+
+  const [editing, setEditing] = useState(false);
+  const [editText, setEditText] = useState(comment.text);
+  const [replyText, setReplyText] = useState('');
+
+  const user = users.find((u) => u.id === comment.userId);
+  const currentUser = users.find((u) => u.id === currentUserId);
+  const isOwn = comment.userId === currentUserId;
+  const liked = likedIds.has(comment.id);
+  const saved = savedIds.has(comment.id);
+  const views = commentViews(comment.id);
+  const replies = childrenByParent.get(comment.id) ?? [];
+  const hasReplies = replies.length > 0;
+  const isExpanded = expandedIds.has(comment.id);
+  const isReplying = replyingToId === comment.id;
+  const showThreadLineBelowAvatar = (hasReplies && isExpanded) || isReplying || (depth > 0 && !isLastSibling);
+  const avatarSize = depth === 0 ? 38 : 32;
+
+  const handleReplySubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = replyText.trim();
+    if (!trimmed) return;
+    onSubmitReply(comment.id, trimmed);
+    setReplyText('');
+  };
+
+  return (
+    <div className={cn(depth === 0 ? 'px-4 pb-2 pt-3 sm:px-5' : 'pt-2.5')}>
+      <div className="flex items-stretch gap-3">
+        {/* Avatar + vertical thread connector rail */}
+        <div className="flex shrink-0 flex-col items-center" style={{ width: avatarSize }}>
+          {user ? (
+            <UserHoverCard userId={user.id} className="shrink-0">
+              <Link to={`/profile/${user.id}`} className="block shrink-0">
+                <Avatar src={user.avatar} config={user.avatarConfig} name={user.displayName} size={avatarSize} />
+              </Link>
+            </UserHoverCard>
+          ) : (
+            <Avatar name="Student" size={avatarSize} className="shrink-0" />
+          )}
+          {showThreadLineBelowAvatar && (
+            <span className="mt-1.5 w-[2px] flex-1 rounded-full bg-line" aria-hidden />
+          )}
+        </div>
+
+        {/* Mini-post content column */}
+        <div className="min-w-0 flex-1 pb-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              {user ? (
+                <UserHoverCard userId={user.id} className="inline-flex min-w-0 items-center">
+                  <Link
+                    to={`/profile/${user.id}`}
+                    className="truncate text-[14px] font-bold leading-tight text-ink hover:underline hover:decoration-line-strong hover:underline-offset-2"
+                  >
+                    {user.displayName}
+                  </Link>
+                </UserHoverCard>
+              ) : (
+                <span className="text-[14px] font-bold leading-tight text-ink">Student</span>
+              )}
+              <span className="truncate text-[13px] text-muted">@{user?.username ?? 'student'}</span>
+              <span className="text-[12px] text-muted/70" aria-hidden>
+                ·
+              </span>
+              <time
+                dateTime={comment.createdAt}
+                title={new Date(comment.createdAt).toLocaleString()}
+                className="shrink-0 text-[13px] text-muted"
+              >
+                {formatRelativePostTime(comment.createdAt)}
+              </time>
+              {isOwn && (
+                <PixelBanner
+                  variant="ticket"
+                  size="sm"
+                  fill="#FFFBF5"
+                  stroke="#5B403B"
+                  textColor="#5B403B"
+                  rivet="#8A7773"
+                  className="ml-0.5 shrink-0"
+                >
+                  You
+                </PixelBanner>
+              )}
+            </div>
+
+            {isOwn && (
+              <OwnerMenu
+                itemLabel="reply"
+                onEdit={() => {
+                  setEditText(comment.text);
+                  setEditing(true);
+                }}
+                onDelete={() => {
+                  deleteComment(comment.id);
+                  toast.success('Reply deleted.');
+                }}
+                className="-mr-1.5"
+              />
+            )}
+          </div>
+
+          {editing ? (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const trimmed = editText.trim();
+                if (!trimmed) return;
+                updateComment(comment.id, trimmed);
+                setEditing(false);
+                toast.success('Reply updated.');
+              }}
+              className="mt-2 space-y-2"
+            >
+              <input
+                type="text"
+                autoFocus
+                maxLength={500}
+                value={editText}
+                onChange={(event) => setEditText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    setEditing(false);
+                    setEditText(comment.text);
+                  }
+                }}
+                className="field-input py-2 text-[13.5px]"
+              />
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditing(false);
+                    setEditText(comment.text);
+                  }}
+                  className="inline-flex h-7 items-center rounded-full px-3 text-[12px] font-semibold text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!editText.trim()}
+                  className="inline-flex h-7 items-center rounded-full bg-ink px-3.5 text-[12px] font-bold text-surface transition-colors hover:bg-clay disabled:opacity-40"
+                >
+                  Save
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="mt-1 whitespace-pre-wrap break-words text-[14px] leading-[1.48] text-ink">
+              {comment.text}
+            </p>
+          )}
+
+          {/* X-style mini-post action bar */}
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-5 sm:gap-9">
+              <button
+                type="button"
+                onClick={() => onSetReplying(isReplying ? null : comment.id)}
+                aria-label={`Reply to ${user?.displayName ?? 'student'}`}
+                className={cn(
+                  'group -ml-2 inline-flex h-[32px] items-center gap-1 rounded-full px-2 text-[12.5px] font-medium transition-colors hover:bg-[#1D9BF0]/10 hover:text-[#1D9BF0]',
+                  isReplying ? 'text-[#1D9BF0]' : 'text-muted',
+                )}
+              >
+                <ReplyIcon />
+                {replies.length > 0 && <span className="tabular-nums">{replies.length}</span>}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onToggleLike(comment.id)}
+                aria-pressed={liked}
+                aria-label={liked ? 'Unlike reply' : 'Like reply'}
+                className={cn(
+                  'group -ml-2 inline-flex h-[32px] items-center gap-1 rounded-full px-2 text-[12.5px] font-medium transition-colors hover:bg-clay/10 hover:text-clay',
+                  liked ? 'text-clay' : 'text-muted',
+                )}
+              >
+                <HeartIcon filled={liked} />
+                {liked && <span className="tabular-nums">1</span>}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-0.5">
+              <span
+                aria-label={`${views} views`}
+                className="inline-flex h-[32px] items-center gap-1 pr-1.5 text-[12px] font-medium text-muted"
+              >
+                <ViewsIcon />
+                <span className="tabular-nums">{views}</span>
+              </span>
+
+              <button
+                type="button"
+                onClick={() => onToggleSave(comment.id)}
+                aria-pressed={saved}
+                aria-label={saved ? 'Remove bookmark' : 'Bookmark reply'}
+                className={cn(
+                  'flex h-[32px] w-[32px] items-center justify-center rounded-full transition-colors hover:bg-[#1D9BF0]/10 hover:text-[#1D9BF0]',
+                  saved ? 'text-[#1D9BF0]' : 'text-muted',
+                )}
+              >
+                <BookmarkIcon filled={saved} />
+              </button>
+
+              <button
+                type="button"
+                onClick={onShare}
+                aria-label="Share reply link"
+                className="flex h-[32px] w-[32px] items-center justify-center rounded-full text-muted transition-colors hover:bg-[#1D9BF0]/10 hover:text-[#1D9BF0]"
+              >
+                <ShareIcon />
+              </button>
+            </div>
+          </div>
+
+          {/* Toggle nested replies link (like X's "Show replies") */}
+          {hasReplies && (
+            <button
+              type="button"
+              onClick={() => onToggleExpand(comment.id)}
+              className="mt-1 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#1D9BF0] hover:underline hover:underline-offset-2"
+            >
+              {isExpanded
+                ? 'Hide replies'
+                : `Show ${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}`}
+            </button>
+          )}
+
+          {/* Inline threaded reply composer attached under this comment */}
+          {isReplying && currentUser && (
+            <form onSubmit={handleReplySubmit} className="mt-2.5 flex items-center gap-2.5 rounded-[12px] border border-line bg-paper px-3 py-2">
+              <Avatar
+                src={currentUser.avatar}
+                config={currentUser.avatarConfig}
+                name={currentUser.displayName}
+                size={28}
+                className="shrink-0"
+              />
+              <input
+                type="text"
+                autoFocus
+                maxLength={500}
+                value={replyText}
+                onChange={(event) => setReplyText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    onSetReplying(null);
+                    setReplyText('');
+                  }
+                }}
+                placeholder={`Reply to @${user?.username ?? 'student'}`}
+                className="min-w-0 flex-1 bg-transparent text-[13.5px] text-ink placeholder:text-muted focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  onSetReplying(null);
+                  setReplyText('');
+                }}
+                className="shrink-0 text-[12px] font-medium text-muted hover:text-ink"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!replyText.trim()}
+                className="inline-flex h-[28px] shrink-0 items-center justify-center rounded-full bg-ink px-3 text-[12px] font-bold leading-none text-surface transition-colors hover:bg-clay disabled:opacity-40"
+              >
+                Reply
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+
+      {/* Nested child replies connected seamlessly along the left rail */}
+      {hasReplies && isExpanded && (
+        <div className={cn('mt-1', depth < 3 ? 'pl-[18px]' : '')}>
+          {replies.map((child, idx) => (
+            <CommentNode
+              key={child.id}
+              comment={child}
+              postId={postId}
+              childrenByParent={childrenByParent}
+              depth={depth + 1}
+              isLastSibling={idx === replies.length - 1}
+              likedIds={likedIds}
+              savedIds={savedIds}
+              expandedIds={expandedIds}
+              replyingToId={replyingToId}
+              onToggleLike={onToggleLike}
+              onToggleSave={onToggleSave}
+              onToggleExpand={onToggleExpand}
+              onSetReplying={onSetReplying}
+              onSubmitReply={onSubmitReply}
+              onShare={onShare}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PostComments({ postId }: PostCommentsProps) {
   const toast = useToast();
   const users = useAppStore((s) => s.users);
   const currentUserId = useAppStore((s) => s.currentUserId);
   const allComments = useAppStore((s) => s.comments);
   const addComment = useAppStore((s) => s.addComment);
-  const updateComment = useAppStore((s) => s.updateComment);
-  const deleteComment = useAppStore((s) => s.deleteComment);
 
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editText, setEditText] = useState('');
   const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set());
   const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const comments = useMemo(
-    () =>
-      allComments
-        .filter((c) => c.postId === postId)
-        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
-    [allComments, postId],
-  );
+  const { rootComments, childrenByParent } = useMemo(() => {
+    const postComments = allComments
+      .filter((c) => c.postId === postId)
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    const idSet = new Set(postComments.map((c) => c.id));
+    const roots: Comment[] = [];
+    const byParent = new Map<string, Comment[]>();
+
+    for (const c of postComments) {
+      if (c.parentId && idSet.has(c.parentId)) {
+        const list = byParent.get(c.parentId) ?? [];
+        list.push(c);
+        byParent.set(c.parentId, list);
+      } else {
+        roots.push(c);
+      }
+    }
+    return { rootComments: roots, childrenByParent: byParent };
+  }, [allComments, postId]);
 
   const currentUser = users.find((u) => u.id === currentUserId);
 
@@ -108,13 +467,14 @@ export function PostComments({ postId }: PostCommentsProps) {
     });
   };
 
-  const replyTo = (username?: string) => {
-    if (!username) {
-      inputRef.current?.focus();
-      return;
-    }
-    setText((prev) => (prev.trim().startsWith(`@${username}`) ? prev : `@${username} ${prev}`));
-    inputRef.current?.focus();
+  const handleSubmitReply = (parentId: string, replyText: string) => {
+    addComment(postId, replyText, parentId);
+    setReplyingToId(null);
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      next.add(parentId);
+      return next;
+    });
   };
 
   const shareReply = async () => {
@@ -172,211 +532,32 @@ export function PostComments({ postId }: PostCommentsProps) {
         )}
       </div>
 
-      {/* X-style reply list */}
-      {comments.length === 0 ? (
+      {/* Threaded X-style replies */}
+      {rootComments.length === 0 ? (
         <p className="px-5 py-8 text-center text-[13px] text-muted">No replies yet. Be the first to reply.</p>
       ) : (
-        <ul className="divide-y divide-line">
-          {comments.map((comment) => {
-            const user = users.find((u) => u.id === comment.userId);
-            const isOwn = comment.userId === currentUserId;
-            const liked = likedIds.has(comment.id);
-            const saved = savedIds.has(comment.id);
-            const views = commentViews(comment.id);
-
-            return (
-              <li key={comment.id} className="px-4 pb-2 pt-3 sm:px-5">
-                <div className="flex items-stretch gap-3">
-                  {/* Avatar column */}
-                  <div className="flex shrink-0 flex-col items-center">
-                    {user ? (
-                      <UserHoverCard userId={user.id} className="shrink-0">
-                        <Link to={`/profile/${user.id}`} className="block shrink-0">
-                          <Avatar src={user.avatar} config={user.avatarConfig} name={user.displayName} size={38} />
-                        </Link>
-                      </UserHoverCard>
-                    ) : (
-                      <Avatar name="Student" size={38} className="shrink-0" />
-                    )}
-                    <span className="mt-1.5 w-[2px] flex-1 rounded-full bg-line/80" aria-hidden />
-                  </div>
-
-                  {/* Content column */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                        {user ? (
-                          <UserHoverCard userId={user.id} className="inline-flex min-w-0 items-center">
-                            <Link
-                              to={`/profile/${user.id}`}
-                              className="truncate text-[14px] font-bold leading-tight text-ink hover:underline hover:decoration-line-strong hover:underline-offset-2"
-                            >
-                              {user.displayName}
-                            </Link>
-                          </UserHoverCard>
-                        ) : (
-                          <span className="text-[14px] font-bold leading-tight text-ink">Student</span>
-                        )}
-                        <span className="truncate text-[13px] text-muted">@{user?.username ?? 'student'}</span>
-                        <span className="text-[12px] text-muted/70" aria-hidden>
-                          ·
-                        </span>
-                        <time
-                          dateTime={comment.createdAt}
-                          title={new Date(comment.createdAt).toLocaleString()}
-                          className="shrink-0 text-[13px] text-muted"
-                        >
-                          {formatRelativePostTime(comment.createdAt)}
-                        </time>
-                        {isOwn && (
-                          <PixelBanner
-                            variant="ticket"
-                            size="sm"
-                            fill="#FFFBF5"
-                            stroke="#5B403B"
-                            textColor="#5B403B"
-                            rivet="#8A7773"
-                            className="ml-0.5 shrink-0"
-                          >
-                            You
-                          </PixelBanner>
-                        )}
-                      </div>
-
-                      {isOwn && (
-                        <OwnerMenu
-                          itemLabel="reply"
-                          onEdit={() => {
-                            setEditingId(comment.id);
-                            setEditText(comment.text);
-                          }}
-                          onDelete={() => {
-                            deleteComment(comment.id);
-                            toast.success('Reply deleted.');
-                          }}
-                          className="-mr-1.5"
-                        />
-                      )}
-                    </div>
-
-                    {editingId === comment.id ? (
-                      <form
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          const trimmed = editText.trim();
-                          if (!trimmed) return;
-                          updateComment(comment.id, trimmed);
-                          setEditingId(null);
-                          setEditText('');
-                          toast.success('Reply updated.');
-                        }}
-                        className="mt-2 space-y-2"
-                      >
-                        <input
-                          type="text"
-                          autoFocus
-                          maxLength={500}
-                          value={editText}
-                          onChange={(event) => setEditText(event.target.value)}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Escape') {
-                              setEditingId(null);
-                              setEditText('');
-                            }
-                          }}
-                          className="field-input py-2 text-[13.5px]"
-                        />
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingId(null);
-                              setEditText('');
-                            }}
-                            className="inline-flex h-7 items-center rounded-full px-3 text-[12px] font-semibold text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="submit"
-                            disabled={!editText.trim()}
-                            className="inline-flex h-7 items-center rounded-full bg-ink px-3.5 text-[12px] font-bold text-surface transition-colors hover:bg-clay disabled:opacity-40"
-                          >
-                            Save
-                          </button>
-                        </div>
-                      </form>
-                    ) : (
-                      <p className="mt-1 whitespace-pre-wrap break-words text-[14px] leading-[1.48] text-ink">
-                        {comment.text}
-                      </p>
-                    )}
-
-                    {/* X-style compact action row */}
-                    <div className="mt-1.5 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-6 sm:gap-10">
-                        <button
-                          type="button"
-                          onClick={() => replyTo(user?.username)}
-                          aria-label={`Reply to ${user?.displayName ?? 'student'}`}
-                          className="group -ml-2 inline-flex h-[32px] items-center gap-0.5 rounded-full px-2 text-[12.5px] font-medium text-muted transition-colors hover:bg-[#1D9BF0]/10 hover:text-[#1D9BF0]"
-                        >
-                          <ReplyIcon />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => toggleSet(setLikedIds, comment.id)}
-                          aria-pressed={liked}
-                          aria-label={liked ? 'Unlike reply' : 'Like reply'}
-                          className={cn(
-                            'group -ml-2 inline-flex h-[32px] items-center gap-1 rounded-full px-2 text-[12.5px] font-medium transition-colors hover:bg-clay/10 hover:text-clay',
-                            liked ? 'text-clay' : 'text-muted',
-                          )}
-                        >
-                          <HeartIcon filled={liked} />
-                          {liked && <span className="tabular-nums">1</span>}
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-0.5">
-                        <span
-                          aria-label={`${views} views`}
-                          className="inline-flex h-[32px] items-center gap-1 pr-1.5 text-[12px] font-medium text-muted"
-                        >
-                          <ViewsIcon />
-                          <span className="tabular-nums">{views}</span>
-                        </span>
-
-                        <button
-                          type="button"
-                          onClick={() => toggleSet(setSavedIds, comment.id)}
-                          aria-pressed={saved}
-                          aria-label={saved ? 'Remove bookmark' : 'Bookmark reply'}
-                          className={cn(
-                            'flex h-[32px] w-[32px] items-center justify-center rounded-full transition-colors hover:bg-[#1D9BF0]/10 hover:text-[#1D9BF0]',
-                            saved ? 'text-[#1D9BF0]' : 'text-muted',
-                          )}
-                        >
-                          <BookmarkIcon filled={saved} />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => void shareReply()}
-                          aria-label="Share reply link"
-                          className="flex h-[32px] w-[32px] items-center justify-center rounded-full text-muted transition-colors hover:bg-[#1D9BF0]/10 hover:text-[#1D9BF0]"
-                        >
-                          <ShareIcon />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="divide-y divide-line">
+          {rootComments.map((comment, idx) => (
+            <CommentNode
+              key={comment.id}
+              comment={comment}
+              postId={postId}
+              childrenByParent={childrenByParent}
+              depth={0}
+              isLastSibling={idx === rootComments.length - 1}
+              likedIds={likedIds}
+              savedIds={savedIds}
+              expandedIds={expandedIds}
+              replyingToId={replyingToId}
+              onToggleLike={(id) => toggleSet(setLikedIds, id)}
+              onToggleSave={(id) => toggleSet(setSavedIds, id)}
+              onToggleExpand={(id) => toggleSet(setExpandedIds, id)}
+              onSetReplying={setReplyingToId}
+              onSubmitReply={handleSubmitReply}
+              onShare={() => void shareReply()}
+            />
+          ))}
+        </div>
       )}
     </section>
   );

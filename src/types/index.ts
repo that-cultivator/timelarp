@@ -151,6 +151,8 @@ export interface Comment {
   userId: string;
   text: string;
   createdAt: string;
+  /** When set, this comment is a threaded reply to another comment. */
+  parentId?: string;
 }
 
 export interface Like {
