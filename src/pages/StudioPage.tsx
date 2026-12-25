@@ -980,7 +980,7 @@ export function StudioPage() {
                   {activity} · {subject}
                 </p>
               </div>
-              <span className="shrink-0 rounded-full border border-[#F5A524]/30 bg-black/50 px-2.5 py-1 font-mono text-[9px] font-bold leading-none tracking-[0.06em] text-[#F5A524] backdrop-blur">
+              <span className="shrink-0 rounded-[2px] border border-[#F5A524]/50 bg-black/60 px-2 py-1 font-mono text-[9px] font-bold leading-none tracking-[0.06em] text-[#F5A524] backdrop-blur">
                 {speedFactor}×
               </span>
             </div>
@@ -1300,7 +1300,7 @@ export function StudioPage() {
                     />
                   </div>
                 )}
-                <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-[9px] font-semibold uppercase leading-none tracking-[0.08em] text-white/45 sm:inline-flex">
+                <span className="hidden shrink-0 items-center gap-1.5 rounded-[2px] border border-white/20 bg-white/[0.06] px-2.5 py-1.5 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.08em] text-white/55 sm:inline-flex">
                   {captureRes.width} × {captureRes.height}
                 </span>
               </div>

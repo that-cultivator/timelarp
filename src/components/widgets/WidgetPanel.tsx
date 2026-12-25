@@ -202,11 +202,14 @@ export function WidgetPanel({
             <ChevronLeft size={15} aria-hidden />
             All overlays
           </button>
-          <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-muted">
-            <span
-              className={cn('h-1.5 w-1.5 rounded-full', selected.visible ? 'bg-success' : 'bg-muted')}
-              aria-hidden
-            />
+          <span
+            className={cn(
+              'ml-auto inline-flex items-center rounded-[2px] border px-2 py-1 font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.1em]',
+              selected.visible
+                ? 'border-moss bg-moss-soft text-moss-dark'
+                : 'border-line-strong bg-paper text-muted',
+            )}
+          >
             {selected.visible ? 'Visible' : 'Hidden'}
           </span>
         </div>
@@ -385,7 +388,7 @@ export function WidgetPanel({
             <p className="eyebrow mb-1.5 text-clay">On-screen widgets</p>
             <h3 className="text-[18px] font-bold leading-none tracking-[-0.025em] text-ink">Overlays</h3>
           </div>
-          <span className="rounded-full border border-line bg-paper px-2.5 py-1 font-mono text-[9.5px] font-medium uppercase tracking-[0.08em] text-ink-soft">
+          <span className="rounded-[2px] border border-line-strong bg-paper px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.08em] text-ink-soft shadow-[2px_2px_0_0_rgb(var(--tl-line-strong))]">
             {visibleCount} on frame
           </span>
         </div>

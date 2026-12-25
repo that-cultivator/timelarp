@@ -179,12 +179,11 @@ export function ExplorePage() {
         <div className="relative">
           <FeedVideo recordingId={post.recordingId} alt={`${post.title} by ${author.displayName}`} />
           {isOwn && (
-            <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-surface/20 bg-clay px-2.5 py-1.5 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.1em] text-surface shadow-vermilion">
-              <span className="h-1.5 w-1.5 rounded-full bg-surface" aria-hidden />
+            <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center rounded-[2px] border border-surface/35 bg-clay px-2 py-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.1em] text-surface shadow-[2px_2px_0_0_#181412]">
               Your post
             </span>
           )}
-          <span className="pointer-events-none absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-ink/75 px-2.5 py-1.5 font-mono text-[9.5px] font-semibold uppercase leading-none tracking-[0.07em] text-surface">
+          <span className="pointer-events-none absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[2px] border border-surface/25 bg-ink/85 px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.07em] text-surface">
             <Timer size={11} aria-hidden />
             {formatCompactDuration(post.focusDurationSec)}
           </span>
@@ -424,8 +423,8 @@ export function ExplorePage() {
                     >
                       <div className="relative">
                         <FeedVideo recordingId={post.recordingId} alt={`${post.title} by ${author.displayName}`} />
-                        <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-clay px-2.5 py-1.5 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.1em] text-surface">
-                          {post.userId === currentUserId ? 'Your post · #1 Trending' : '#1 Trending'}
+                        <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center rounded-[2px] border border-surface/35 bg-clay px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.1em] text-surface shadow-[2px_2px_0_0_#181412]">
+                          {post.userId === currentUserId ? 'Your post / #1 Trending' : '#1 Trending'}
                         </span>
                       </div>
                       <div className="flex flex-1 flex-col p-5 sm:p-6">
@@ -553,10 +552,14 @@ export function ExplorePage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-semibold leading-none"
-                      style={{ backgroundColor: meta.soft, color: meta.color }}
+                      className="inline-flex items-center rounded-[2px] border px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.06em]"
+                      style={{
+                        backgroundColor: meta.soft,
+                        borderColor: meta.color,
+                        color: meta.color,
+                        boxShadow: `2px 2px 0 0 ${meta.color}`,
+                      }}
                     >
-                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: meta.color }} aria-hidden />
                       {meta.category}
                     </span>
                     <span className="font-mono text-[10px] font-semibold text-muted">

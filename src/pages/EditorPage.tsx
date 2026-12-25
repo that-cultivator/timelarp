@@ -364,14 +364,12 @@ export function EditorPage() {
                 </span>
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 font-mono text-[9px] font-semibold uppercase leading-none tracking-[0.08em]',
-                    showingExport ? 'bg-moss-soft text-moss-dark' : 'bg-paper text-ink-soft',
+                    'inline-flex items-center rounded-[2px] border px-2 py-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.08em]',
+                    showingExport
+                      ? 'border-moss bg-moss-soft text-moss-dark shadow-[2px_2px_0_0_rgb(var(--tl-moss))]'
+                      : 'border-clay bg-clay-soft text-clay shadow-[2px_2px_0_0_rgb(var(--tl-clay))]',
                   )}
                 >
-                  <span
-                    className={cn('h-1.5 w-1.5 rounded-full', showingExport ? 'bg-moss' : 'bg-clay')}
-                    aria-hidden
-                  />
                   {showingExport ? 'Exported film' : 'Raw take + overlays'}
                 </span>
               </div>

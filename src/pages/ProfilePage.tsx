@@ -64,7 +64,7 @@ function ProfilePostTile({ post }: { post: Post }) {
     <article className="card overflow-hidden">
       <div className="relative border-b border-ink/10 bg-ink">
         <FeedVideo recordingId={post.recordingId} alt={`${post.title} — study timelapse`} />
-        <div className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-ink/75 px-2.5 py-1.5 font-mono text-[9.5px] font-semibold uppercase leading-none tracking-[0.08em] text-surface">
+        <div className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[2px] border border-surface/25 bg-ink/85 px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.08em] text-surface">
           <Timer size={11} aria-hidden />
           {formatCompactDuration(post.focusDurationSec)} focus
         </div>
@@ -317,12 +317,12 @@ export function ProfilePage() {
                     {profile.displayName}
                   </h1>
                   {isOwn && (
-                    <span className="rounded-full border border-line bg-paper px-2 py-1 font-mono text-[8.5px] font-semibold uppercase leading-none tracking-[0.08em] text-muted">
+                    <span className="rounded-[2px] border border-ink/30 bg-paper px-2 py-1 font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.08em] text-ink shadow-[2px_2px_0_0_rgb(var(--tl-line-strong))]">
                       You
                     </span>
                   )}
                   {profile.isDemo && (
-                    <span className="rounded-full border border-clay/30 bg-clay-soft px-2 py-1 font-mono text-[8.5px] font-semibold uppercase leading-none tracking-[0.08em] text-clay-dark">
+                    <span className="rounded-[2px] border border-clay bg-clay-soft px-2 py-1 font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.08em] text-clay shadow-[2px_2px_0_0_rgb(var(--tl-clay))]">
                       Demo account
                     </span>
                   )}
@@ -354,11 +354,11 @@ export function ProfilePage() {
                   )
                 )}
                 {profile.interests.length > 0 && (
-                  <div className="mt-3.5 flex flex-wrap gap-1.5">
+                  <div className="mt-3.5 flex flex-wrap gap-2">
                     {profile.interests.map((interest) => (
                       <span
                         key={interest}
-                        className="rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-semibold leading-none text-ink-soft"
+                        className="rounded-[2px] border border-line-strong bg-paper px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.05em] text-ink-soft shadow-[2px_2px_0_0_rgb(var(--tl-line-strong))]"
                       >
                         {interest}
                       </span>

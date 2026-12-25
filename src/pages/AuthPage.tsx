@@ -186,7 +186,7 @@ export function AuthPage() {
       <section className="flex min-h-dvh flex-col">
         <header className="flex items-center justify-between px-5 pb-2 pt-5 sm:px-10 lg:hidden">
           <Brand to="" size="md" />
-          <span className="rounded-full border border-line bg-surface px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+          <span className="rounded-[2px] border border-line-strong bg-surface px-2 py-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.1em] text-muted shadow-[2px_2px_0_0_rgb(var(--tl-line-strong))]">
             Local prototype
           </span>
         </header>

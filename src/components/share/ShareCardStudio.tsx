@@ -216,7 +216,7 @@ export function ShareCardStudio({ open, onClose, initialType, initialSessionId }
                 </div>
               )}
               {rendering && data.hasData && (
-                <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full bg-ink/80 px-2.5 py-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-surface">
+                <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-[2px] border border-surface/25 bg-ink/85 px-2 py-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.08em] text-surface">
                   <Loader2 size={11} className="animate-spin" aria-hidden />
                   Drawing
                 </span>

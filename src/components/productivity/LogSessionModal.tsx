@@ -297,7 +297,7 @@ export function LogSessionModal({ open, onClose, onLogged }: LogSessionModalProp
                     onClick={() => setDurationMin(String(mins))}
                     aria-pressed={active}
                     className={cn(
-                      'h-8 rounded-full border px-3 font-mono text-[10.5px] font-semibold leading-none transition-colors',
+                      'h-8 rounded-[2px] border px-3 font-mono text-[10.5px] font-bold leading-none transition-all',
                       active
                         ? 'border-ink bg-ink text-surface'
                         : 'border-line bg-surface text-ink-soft hover:border-ink hover:text-ink',

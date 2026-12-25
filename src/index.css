@@ -172,11 +172,11 @@
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[12px] font-semibold leading-none text-ink-soft transition-all duration-150 hover:-translate-y-px hover:border-line-strong;
+    @apply inline-flex items-center gap-1.5 rounded-[2px] border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-[10.5px] font-bold uppercase leading-none tracking-[0.05em] text-ink-soft shadow-[2px_2px_0_0_rgb(var(--tl-line-strong))] transition-all duration-150 hover:-translate-y-px hover:border-ink hover:text-ink hover:shadow-[2px_2px_0_0_rgb(var(--tl-ink))];
   }
 
   .chip-active {
-    @apply border-ink bg-ink text-surface hover:border-ink;
+    @apply border-ink bg-ink text-surface shadow-[2px_2px_0_0_rgb(var(--tl-clay))] hover:border-ink hover:text-surface hover:shadow-[2px_2px_0_0_rgb(var(--tl-clay))];
   }
 
   .link-quiet {
@@ -280,7 +280,7 @@
 
   /* HUD / camera-app typography */
   .hud-pill {
-    @apply inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-3 py-1.5 font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.1em] text-white/85 backdrop-blur-md;
+    @apply inline-flex items-center gap-2 rounded-[2px] border border-white/25 bg-black/70 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase leading-none tracking-[0.1em] text-white/90 backdrop-blur-md;
   }
 }
 

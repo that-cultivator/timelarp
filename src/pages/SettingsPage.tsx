@@ -351,12 +351,11 @@ export function SettingsPage() {
           description="This is what people see on your timelapses, comments and profile. You can change everything here whenever you like."
           aside={
             dirty ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-butter/60 bg-butter-soft px-2.5 py-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-[#8A6A1F]">
-                <span className="h-1.5 w-1.5 rounded-full bg-butter" aria-hidden />
+              <span className="inline-flex items-center rounded-[2px] border border-butter bg-butter-soft px-2 py-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.08em] text-[#8A6A1F] shadow-[2px_2px_0_0_rgb(var(--tl-butter))]">
                 Unsaved changes
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-muted">
+              <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-line-strong bg-paper px-2 py-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.08em] text-muted shadow-[2px_2px_0_0_rgb(var(--tl-line-strong))]">
                 <Check size={11} aria-hidden />
                 Up to date
               </span>
@@ -586,7 +585,7 @@ export function SettingsPage() {
           title="Your defaults"
           description="These pre-fill the Recording Studio and editor so you can start faster. You can always override them for a single session."
           aside={
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-moss/25 bg-moss-soft px-2.5 py-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-moss-dark">
+            <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-moss bg-moss-soft px-2 py-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.08em] text-moss-dark shadow-[2px_2px_0_0_rgb(var(--tl-moss))]">
               <Check size={11} aria-hidden />
               Saved automatically
             </span>

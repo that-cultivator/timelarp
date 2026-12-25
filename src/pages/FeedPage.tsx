@@ -202,8 +202,10 @@ export function FeedPage() {
               </div>
               <span
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 font-mono text-[9.5px] font-semibold uppercase leading-none tracking-[0.06em]',
-                  stats.currentStreak > 0 ? 'bg-clay-soft text-clay-dark' : 'bg-surface-2 text-muted',
+                  'inline-flex items-center gap-1 rounded-[2px] border px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.06em]',
+                  stats.currentStreak > 0
+                    ? 'border-clay bg-clay-soft text-clay shadow-[2px_2px_0_0_rgb(var(--tl-clay))]'
+                    : 'border-line-strong bg-surface-2 text-muted',
                 )}
               >
                 <Flame size={11} aria-hidden />
@@ -289,18 +291,23 @@ export function FeedPage() {
 
           <section className="card p-4">
             <p className="eyebrow text-ink-soft">Subjects people are locking into</p>
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className="mt-3 flex flex-wrap gap-2">
               {trendingSubjects.map(([subject, count]) => {
                 const meta = getSubjectMeta(subject);
                 return (
                   <Link
                     key={subject}
                     to={`/explore?subject=${encodeURIComponent(subject)}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1.5 text-[11px] font-semibold leading-none text-ink-soft transition-colors hover:border-ink hover:text-ink"
+                    className="inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.05em] transition-transform duration-150 hover:-translate-y-px"
+                    style={{
+                      backgroundColor: meta.soft,
+                      borderColor: meta.color,
+                      color: meta.color,
+                      boxShadow: `2px 2px 0 0 ${meta.color}`,
+                    }}
                   >
-                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: meta.color }} aria-hidden />
                     {subject}
-                    <span className="font-mono text-[9px] text-muted">{count}</span>
+                    <span className="opacity-60">{count}</span>
                   </Link>
                 );
               })}

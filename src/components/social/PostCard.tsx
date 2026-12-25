@@ -60,7 +60,7 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
               {author.displayName}
             </Link>
             {isOwn && (
-              <span className="shrink-0 rounded-full border border-line bg-paper px-2 py-0.5 font-mono text-[8.5px] font-semibold uppercase tracking-[0.08em] text-muted">
+              <span className="shrink-0 rounded-[2px] border border-line-strong bg-paper px-2 py-0.5 font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.08em] text-ink-soft shadow-[2px_2px_0_0_rgb(var(--tl-line-strong))]">
                 You
               </span>
             )}
@@ -101,7 +101,7 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
       <div className="px-2 sm:px-3">
         <div className="relative overflow-hidden rounded-[13px] border border-ink/10 bg-ink">
           <FeedVideo recordingId={post.recordingId} alt={`${post.title} — study timelapse by ${author.displayName}`} />
-          <div className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-ink/75 px-2.5 py-1.5 font-mono text-[9.5px] font-semibold uppercase leading-none tracking-[0.08em] text-surface">
+          <div className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[2px] border border-surface/25 bg-ink/85 px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.08em] text-surface">
             <Timer size={11} aria-hidden />
             {formatCompactDuration(post.focusDurationSec)} focus
           </div>
