@@ -1,4 +1,4 @@
-import { useMemo, useState, type MouseEvent } from 'react';
+import { useMemo, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Timer } from 'lucide-react';
 import type { Post } from '../../types';
@@ -10,7 +10,6 @@ import { PixelBanner } from '../ui/PixelBanner';
 import { FollowButton } from './FollowButton';
 import { UserHoverCard } from './UserHoverCard';
 import { FeedVideo } from '../video/FeedVideo';
-import { CommentsDrawer } from './CommentsDrawer';
 import { cn, formatCompactDuration, formatRelativePostTime } from '../../lib/utils';
 
 interface PostCardProps {
@@ -84,7 +83,6 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
   const comments = useAppStore((s) => s.comments);
   const toggleLike = useAppStore((s) => s.toggleLike);
   const toggleSave = useAppStore((s) => s.toggleSave);
-  const [commentsOpen, setCommentsOpen] = useState(false);
 
   const author = users.find((u) => u.id === post.userId);
 
@@ -244,8 +242,18 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
         <div className="flex flex-1 items-center gap-6 sm:gap-12">
           <button
             type="button"
-            onClick={() => setCommentsOpen(true)}
-            aria-label={`Open comments (${commentCount})`}
+            onClick={() => {
+              if (isDetail) {
+                const input = document.getElementById('reply-input') as HTMLTextAreaElement | null;
+                if (input) {
+                  input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  input.focus();
+                }
+              } else {
+                navigate(`/post/${post.id}#comments`);
+              }
+            }}
+            aria-label={`View replies (${commentCount})`}
             className="group inline-flex items-center gap-1 text-[13px] font-medium text-muted transition-colors hover:text-[#1D9BF0]"
           >
             <span className="-ml-2 flex h-[34px] w-[34px] items-center justify-center rounded-full transition-colors group-hover:bg-[#1D9BF0]/10">
@@ -312,8 +320,6 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
           </button>
         </div>
       </footer>
-
-      <CommentsDrawer open={commentsOpen} onClose={() => setCommentsOpen(false)} postId={post.id} />
     </article>
   );
 }

@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useMemo } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, GraduationCap, SearchX, UserRound } from 'lucide-react';
 import { Avatar } from '../components/ui/Avatar';
 import { buttonStyles } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PostCard } from '../components/social/PostCard';
+import { PostComments } from '../components/social/PostComments';
 import { FollowButton } from '../components/social/FollowButton';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useAppStore } from '../store/useAppStore';
@@ -13,6 +14,7 @@ import { formatCompactDuration } from '../lib/utils';
 
 export function PostDetailPage() {
   const { postId } = useParams<{ postId: string }>();
+  const { hash } = useLocation();
   const users = useAppStore((s) => s.users);
   const currentUserId = useAppStore((s) => s.currentUserId);
   const posts = useAppStore((s) => s.posts);
@@ -23,6 +25,15 @@ export function PostDetailPage() {
   const author = useMemo(() => users.find((u) => u.id === post?.userId), [users, post?.userId]);
 
   usePageTitle(post ? post.title : 'Post not found');
+
+  useEffect(() => {
+    if (hash !== '#comments' || !post) return;
+    const timer = window.setTimeout(() => {
+      document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      (document.getElementById('reply-input') as HTMLTextAreaElement | null)?.focus();
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [hash, post]);
 
   const stats = useMemo(
     () => calculateFocusStats(sessions, author?.id ?? '', new Date()),
@@ -80,6 +91,7 @@ export function PostDetailPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_312px] lg:items-start">
         <div className="min-w-0">
           <PostCard post={post} variant="detail" />
+          <PostComments postId={post.id} />
         </div>
 
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
