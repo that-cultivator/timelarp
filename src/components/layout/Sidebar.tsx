@@ -279,11 +279,11 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
               aria-label={collapsed ? 'Record' : undefined}
               className={({ isActive }) =>
                 cn(
-                  'group relative flex h-[46px] items-center overflow-hidden rounded-[14px] border border-rose-200/35 pl-3.5 pr-3.5 text-[14px] tracking-[-0.015em] text-white backdrop-blur-xl backdrop-saturate-[1.8] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]',
+                  'group relative flex h-[46px] items-center overflow-hidden rounded-[14px] border border-white/25 pl-3.5 pr-3.5 text-[14px] tracking-[-0.015em] text-white backdrop-blur-xl backdrop-saturate-150 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]',
                   collapsed ? 'gap-0' : 'gap-3',
                   isActive
-                    ? 'bg-gradient-to-b from-[#C80E33]/96 via-[#9E0726]/95 to-[#670217]/97 font-bold shadow-[inset_0_1px_0_rgba(255,228,232,0.45),inset_0_-10px_16px_-8px_rgba(255,56,92,0.38),0_12px_28px_-8px_rgba(165,8,40,0.72),0_4px_10px_-4px_rgba(103,2,23,0.45)]'
-                    : 'bg-gradient-to-b from-[#E5163B]/92 via-[#BC0A2D]/91 to-[#73031B]/95 font-semibold shadow-[inset_0_1px_0_rgba(255,232,236,0.48),inset_0_-10px_16px_-8px_rgba(255,64,100,0.44),0_10px_24px_-7px_rgba(190,10,45,0.62),0_4px_10px_-4px_rgba(115,3,27,0.38)] hover:from-[#F01E44]/95 hover:via-[#CC0D33]/93 hover:to-[#690218]/96 hover:shadow-[inset_0_1px_0_rgba(255,240,242,0.58),inset_0_-10px_18px_-7px_rgba(255,78,112,0.52),0_14px_32px_-7px_rgba(204,13,51,0.75),0_5px_12px_-4px_rgba(115,3,27,0.45)]',
+                    ? 'bg-gradient-to-b from-[#C80E33] via-[#9E0726] to-[#670217] font-bold shadow-[inset_0_1px_0_rgba(255,228,232,0.45),inset_0_-10px_16px_-8px_rgba(255,56,92,0.38),0_12px_28px_-8px_rgba(165,8,40,0.72),0_4px_10px_-4px_rgba(103,2,23,0.45)]'
+                    : 'bg-gradient-to-b from-[#E5163B]/[0.92] via-[#BC0A2D]/[0.92] to-[#73031B]/[0.96] font-semibold shadow-[inset_0_1px_0_rgba(255,232,236,0.5),inset_0_-10px_16px_-8px_rgba(255,64,100,0.42),0_10px_24px_-7px_rgba(190,10,45,0.65),0_4px_10px_-4px_rgba(115,3,27,0.4)] hover:from-[#F01E44]/[0.96] hover:via-[#CC0D33]/[0.94] hover:to-[#690218]/[0.98] hover:shadow-[inset_0_1px_0_rgba(255,240,242,0.6),inset_0_-10px_18px_-7px_rgba(255,78,112,0.5),0_14px_32px_-7px_rgba(204,13,51,0.78),0_5px_12px_-4px_rgba(115,3,27,0.48)]',
                 )
               }
             >
@@ -292,17 +292,17 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
                   {/* Thin crimson-glass top specular edge */}
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-[1px] top-0 h-[42%] rounded-t-[13px] bg-gradient-to-b from-white/18 via-white/5 to-transparent"
+                    className="pointer-events-none absolute inset-x-[1px] top-0 h-[40%] rounded-t-[13px] bg-gradient-to-b from-white/20 via-white/5 to-transparent"
                   />
                   {/* Bottom internal ruby refraction */}
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[35%] bg-gradient-to-t from-[#FF3B61]/25 to-transparent"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[32%] bg-gradient-to-t from-[#FF3B61]/25 to-transparent"
                   />
                   {/* Hover gloss sweep */}
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/22 to-transparent transition-transform duration-500 ease-out group-hover:translate-x-full"
+                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-500 ease-out group-hover:translate-x-full"
                   />
                   <span className="relative flex shrink-0 items-center justify-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]">
                     <NavIcon name="record" active={isActive} prominent />
