@@ -10,17 +10,10 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
-  Camera,
-  Check,
-  Database,
   LogOut,
   Monitor,
   Moon,
-  Palette,
   RefreshCw,
-  Save,
-  ShieldCheck,
-  SlidersHorizontal,
   Sun,
   Trash2,
   Upload,
@@ -28,9 +21,7 @@ import {
 } from 'lucide-react';
 import { useTheme, type ThemePreference } from '../hooks/useTheme';
 import { PageHeader } from '../components/layout/PageHeader';
-import { PixelBanner } from '../components/ui/PixelBanner';
 import { Avatar } from '../components/ui/Avatar';
-import { PixelArrow } from '../components/ui/PixelArrow';
 import { Button, buttonStyles } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Select } from '../components/ui/Select';
@@ -62,41 +53,24 @@ interface FormErrors {
   username?: string;
 }
 
-function SettingsCard({
+function Section({
   id,
-  icon,
-  eyebrow,
   title,
-  description,
   aside,
   children,
 }: {
   id: string;
-  icon: ReactNode;
-  eyebrow: string;
   title: string;
-  description?: string;
   aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="card scroll-mt-24 p-5 sm:p-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-paper text-ink-soft">
-            {icon}
-          </span>
-          <div className="min-w-0">
-            <p className="eyebrow text-clay">{eyebrow}</p>
-            <h2 className="mt-1 font-serif text-[27px] leading-none tracking-[-0.01em] text-ink">{title}</h2>
-            {description && (
-              <p className="mt-2 max-w-[530px] text-[12.5px] leading-relaxed text-ink-soft">{description}</p>
-            )}
-          </div>
-        </div>
-        {aside && <div className="shrink-0 sm:pt-1">{aside}</div>}
+    <section id={id} className="scroll-mt-24 border-t border-line py-7 first:border-t-0 first:pt-2">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-muted">{title}</h2>
+        {aside}
       </div>
-      <div className="mt-5">{children}</div>
+      {children}
     </section>
   );
 }
@@ -116,7 +90,7 @@ function Segmented<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className="grid gap-1 rounded-[11px] border border-line bg-paper p-1"
+      className="grid gap-1 rounded-[10px] border border-line bg-surface-2/50 p-1"
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((option) => {
@@ -128,8 +102,8 @@ function Segmented<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              'h-9 rounded-[8px] px-2 text-[12px] font-semibold leading-none transition-colors',
-              active ? 'bg-ink text-surface' : 'text-ink-soft hover:bg-surface hover:text-ink',
+              'h-8 rounded-[7px] px-2 text-[12px] font-semibold leading-none transition-colors',
+              active ? 'bg-ink text-surface' : 'text-ink-soft hover:text-ink',
             )}
           >
             {option.label}
@@ -174,7 +148,6 @@ export function SettingsPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync the form whenever a different local account becomes active.
   useEffect(() => {
     if (!currentUser) return;
     setDisplayName(currentUser.displayName);
@@ -218,7 +191,7 @@ export function SettingsPage() {
     event.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Pick an image file — PNG, JPG, WebP or SVG.');
+      toast.error('Pick an image file (PNG, JPG, WebP, or SVG).');
       return;
     }
     if (file.size > 750 * 1024) {
@@ -232,7 +205,7 @@ export function SettingsPage() {
         setAvatarConfig(null);
       }
     };
-    reader.onerror = () => toast.error('That image couldn’t be read. Try another file.');
+    reader.onerror = () => toast.error('Could not read that image.');
     reader.readAsDataURL(file);
   };
 
@@ -257,13 +230,13 @@ export function SettingsPage() {
     const name = displayName.trim();
     const handle = normalizeUsername(username);
 
-    if (name.length < 2) nextErrors.displayName = 'Use at least 2 characters so people know who you are.';
-    else if (name.length > 48) nextErrors.displayName = 'Keep your display name under 48 characters.';
+    if (name.length < 2) nextErrors.displayName = 'At least 2 characters.';
+    else if (name.length > 48) nextErrors.displayName = 'Max 48 characters.';
 
     if (!isValidUsername(handle)) {
-      nextErrors.username = 'Usernames need 3–20 characters: letters, numbers, dots or underscores.';
+      nextErrors.username = '3–20 chars: letters, numbers, dots, underscores.';
     } else if (users.some((u) => u.id !== currentUser.id && u.username.toLowerCase() === handle)) {
-      nextErrors.username = 'That username is already taken in this browser. Try another.';
+      nextErrors.username = 'Username already taken.';
     }
 
     setErrors(nextErrors);
@@ -281,10 +254,8 @@ export function SettingsPage() {
     setDisplayName(name);
     setUsername(handle);
     setInterests(savedInterests.join(', '));
-    toast.success('Profile saved.');
+    toast.success('Saved.');
   };
-
-  /* ------------------------------ Preferences ------------------------------ */
 
   const setPref = (patch: Partial<UserPreferences>) => updatePreferences(patch);
 
@@ -298,11 +269,11 @@ export function SettingsPage() {
     try {
       await resetAppData();
       setConfirmOpen(false);
-      toast.success('Local data reset — the demo desk is fresh again.');
+      toast.success('Local data reset.');
       navigate('/auth', { replace: true });
     } catch (error) {
       console.error('Reset failed:', error);
-      toast.error('Local data could not be reset. Please try again.');
+      toast.error('Could not reset data.');
     } finally {
       setResetting(false);
     }
@@ -310,11 +281,9 @@ export function SettingsPage() {
 
   const handleLogout = () => {
     logout();
-    toast.info('Logged out.');
     navigate('/auth', { replace: true });
   };
 
-  // Scroll to the requested section when arriving with a hash (e.g. /settings#profile).
   useEffect(() => {
     if (!location.hash) return;
     const id = location.hash.replace('#', '');
@@ -332,586 +301,424 @@ export function SettingsPage() {
   const yourDrafts = drafts.filter((d) => d.userId === currentUser.id).length;
 
   return (
-    <div className="mx-auto w-full max-w-[860px]">
+    <div className="mx-auto w-full max-w-[680px]">
       <PageHeader
-        title={
-          <>
-            Make it <em>yours.</em>
-          </>
-        }
+        title="Settings"
         actions={
-          <Link to="/profile" className={buttonStyles({ variant: 'secondary', size: 'md' })}>
-            <UserRound size={15} aria-hidden />
-            View profile
+          <Link to="/profile" className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
+            <UserRound size={14} aria-hidden />
+            Profile
           </Link>
         }
       />
 
-      <div className="space-y-5">
-        {/* ------------------------------- Profile ------------------------------ */}
-        <SettingsCard
-          id="profile"
-          icon={<UserRound size={16} aria-hidden />}
-          eyebrow="Profile"
-          title="How you show up"
-          aside={
-            dirty ? (
-              <PixelBanner
-                variant="chamfer"
-                size="sm"
-                fill="#FAEDD2"
-                stroke="#8A6A1F"
-                textColor="#6F5312"
-                rivet="#E0A12A"
-              >
-                Unsaved changes
-              </PixelBanner>
-            ) : (
-              <PixelBanner
-                variant="ticket"
-                size="sm"
-                fill="#D2F2EE"
-                stroke="#0F766E"
-                textColor="#006A63"
-                rivet="#0F766E"
-              >
-                <Check size={11} aria-hidden />
-                Up to date
-              </PixelBanner>
-            )
-          }
-        >
-          <form onSubmit={handleSaveProfile} noValidate className="space-y-5">
-            <div className="flex flex-col gap-4 rounded-[13px] border border-line bg-paper p-4 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-3.5">
-                <span className="rounded-full border-2 border-surface bg-surface shadow-card">
-                  <Avatar
-                    src={avatar}
-                    config={avatarConfig}
-                    name={displayName.trim() || currentUser.displayName}
-                    size={76}
-                  />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[13px] font-bold text-ink">Avatar</p>
-                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                    Build a character from hats, hair, outfits and accessories — or upload a photo up to 750 KB.
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-                <input
-                  ref={avatarInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
-                  className="sr-only"
-                  onChange={handleAvatarFile}
-                  aria-label="Upload profile photo"
-                />
-                <Button
-                  variant="primary"
-                  size="sm"
-                  icon={<Palette size={14} aria-hidden />}
-                  onClick={() => setBuilderOpen(true)}
-                >
-                  Build avatar
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<Upload size={14} aria-hidden />}
-                  onClick={() => avatarInputRef.current?.click()}
-                >
-                  Upload photo
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={<Camera size={14} aria-hidden />}
-                  onClick={handleUseInitials}
-                >
-                  Use initials
-                </Button>
-              </div>
-            </div>
-            <p className="-mt-2 px-1 text-[11px] leading-relaxed text-muted">
-              Photo changes appear in the preview right away — press <span className="font-semibold text-ink-soft">Save profile</span> to keep them.
-            </p>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="set-name" className="field-label">
-                  Display name
-                </label>
-                <input
-                  id="set-name"
-                  type="text"
-                  autoComplete="name"
-                  maxLength={48}
-                  value={displayName}
-                  onChange={(event) => {
-                    setDisplayName(event.target.value);
-                    if (errors.displayName) setErrors((prev) => ({ ...prev, displayName: undefined }));
-                  }}
-                  aria-invalid={Boolean(errors.displayName)}
-                  className={cn('field-input text-[14px]', errors.displayName && 'border-danger')}
-                  placeholder="Alex Morgan"
-                />
-                {errors.displayName && (
-                  <p role="alert" className="mt-1.5 text-[11.5px] font-medium leading-relaxed text-danger">
-                    {errors.displayName}
-                  </p>
+      {/* ------------------------------- Appearance ---------------------------- */}
+      <Section id="appearance" title="Appearance">
+        <div className="grid grid-cols-3 gap-2">
+          {(
+            [
+              { id: 'light', label: 'Light', icon: Sun },
+              { id: 'dark', label: 'Dark', icon: Moon },
+              { id: 'system', label: 'System', icon: Monitor },
+            ] as Array<{ id: ThemePreference; label: string; icon: typeof Sun }>
+          ).map(({ id, label, icon: Icon }) => {
+            const active = themePreference === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setTheme(id)}
+                className={cn(
+                  'flex h-10 items-center justify-center gap-2 rounded-[10px] border text-[13px] font-semibold transition-colors',
+                  active
+                    ? 'border-ink bg-ink text-surface'
+                    : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink',
                 )}
-              </div>
-              <div>
-                <label htmlFor="set-username" className="field-label">
-                  Username
-                </label>
-                <div className="relative">
-                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13.5px] font-semibold text-muted">
-                    @
-                  </span>
-                  <input
-                    id="set-username"
-                    type="text"
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    maxLength={20}
-                    value={username}
-                    onChange={(event) => {
-                      setUsername(event.target.value);
-                      if (errors.username) setErrors((prev) => ({ ...prev, username: undefined }));
-                    }}
-                    aria-invalid={Boolean(errors.username)}
-                    className={cn('field-input pl-8 text-[14px]', errors.username && 'border-danger')}
-                    placeholder="alexstudies"
-                  />
-                </div>
-                {errors.username ? (
-                  <p role="alert" className="mt-1.5 text-[11.5px] font-medium leading-relaxed text-danger">
-                    {errors.username}
-                  </p>
-                ) : (
-                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                    3–20 characters · letters, numbers, dots or underscores.
-                  </p>
-                )}
-              </div>
+              >
+                <Icon size={14} aria-hidden />
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </Section>
 
-              <div>
-                <label htmlFor="set-school" className="field-label">
-                  School or course <span className="font-normal text-muted">(optional)</span>
-                </label>
-                <input
-                  id="set-school"
-                  type="text"
-                  autoComplete="organization"
-                  maxLength={80}
-                  value={school}
-                  onChange={(event) => setSchool(event.target.value)}
-                  className="field-input text-[14px]"
-                  placeholder="University of Leeds · Computer Science"
-                />
-              </div>
-              <div>
-                <label htmlFor="set-email" className="field-label">
-                  Email
-                </label>
-                <input
-                  id="set-email"
-                  type="email"
-                  value={currentUser.email}
-                  readOnly
-                  disabled
-                  className="field-input cursor-not-allowed text-[14px] opacity-65"
-                />
-                <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                  Can’t be changed after registering.
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label htmlFor="set-bio" className="text-[12.5px] font-semibold text-ink-soft">
-                  Bio
-                </label>
-                <span className="font-mono text-[10px] text-muted">{bio.length}/240</span>
-              </div>
-              <textarea
-                id="set-bio"
-                rows={3}
-                maxLength={240}
-                value={bio}
-                onChange={(event) => setBio(event.target.value)}
-                placeholder="What are you studying? What are you working towards? A line or two is plenty."
-                className="field-textarea text-[13.5px]"
+      {/* -------------------------------- Profile ------------------------------ */}
+      <Section
+        id="profile"
+        title="Profile"
+        aside={
+          dirty ? (
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-clay">
+              Unsaved
+            </span>
+          ) : null
+        }
+      >
+        <form onSubmit={handleSaveProfile} noValidate className="space-y-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <Avatar
+              src={avatar}
+              config={avatarConfig}
+              name={displayName.trim() || currentUser.displayName}
+              size={60}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
+                className="sr-only"
+                onChange={handleAvatarFile}
+                aria-label="Upload profile photo"
               />
+              <Button variant="secondary" size="sm" onClick={() => setBuilderOpen(true)}>
+                Customize
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Upload size={13} aria-hidden />}
+                onClick={() => avatarInputRef.current?.click()}
+              >
+                Upload
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleUseInitials}>
+                Initials
+              </Button>
             </div>
+          </div>
 
+          <div className="grid gap-3.5 sm:grid-cols-2">
             <div>
-              <label htmlFor="set-interests" className="field-label">
-                Interests
+              <label htmlFor="set-name" className="field-label">
+                Name
               </label>
               <input
-                id="set-interests"
+                id="set-name"
                 type="text"
-                value={interests}
-                onChange={(event) => setInterests(event.target.value)}
-                className="field-input text-[14px]"
-                placeholder="TypeScript, Victorian novels, Organic chemistry"
+                autoComplete="name"
+                maxLength={48}
+                value={displayName}
+                onChange={(event) => {
+                  setDisplayName(event.target.value);
+                  if (errors.displayName) setErrors((prev) => ({ ...prev, displayName: undefined }));
+                }}
+                aria-invalid={Boolean(errors.displayName)}
+                className={cn('field-input', errors.displayName && 'border-danger')}
               />
-              <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                Separate with commas · up to 8 tags. {parsedInterests.length > 8 && 'Only the first 8 will be saved.'}
-              </p>
-              {savedInterests.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {savedInterests.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-semibold leading-none text-ink-soft"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+              {errors.displayName && (
+                <p role="alert" className="mt-1 text-[11.5px] font-medium text-danger">
+                  {errors.displayName}
+                </p>
               )}
             </div>
 
-            <div className="flex flex-col-reverse gap-2.5 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[11.5px] leading-relaxed text-muted">
-                Changes apply to your existing posts and comments straight away.
-              </p>
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                icon={<Save size={15} aria-hidden />}
-                disabled={!dirty}
-              >
-                Save profile
-              </Button>
-            </div>
-          </form>
-        </SettingsCard>
-
-        {/* ----------------------------- Appearance ---------------------------- */}
-        <SettingsCard
-          id="appearance"
-          icon={<Moon size={16} aria-hidden />}
-          eyebrow="Theme"
-          title="Appearance"
-        >
-          <div className="grid grid-cols-3 gap-2.5">
-            {(
-              [
-                { id: 'light', label: 'Light', icon: Sun },
-                { id: 'dark', label: 'Dark', icon: Moon },
-                { id: 'system', label: 'System', icon: Monitor },
-              ] as Array<{ id: ThemePreference; label: string; icon: typeof Sun }>
-            ).map(({ id, label, icon: Icon }) => {
-              const active = themePreference === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setTheme(id)}
-                  className={cn(
-                    'flex h-11 items-center justify-center gap-2 rounded-control border text-[13px] font-semibold transition-all',
-                    active
-                      ? 'border-ink bg-ink text-surface shadow-sm'
-                      : 'border-line bg-paper text-ink-soft hover:border-line-strong hover:text-ink',
-                  )}
-                >
-                  <Icon size={15} aria-hidden />
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        </SettingsCard>
-
-        {/* ----------------------------- Preferences ---------------------------- */}
-        <SettingsCard
-          id="preferences"
-          icon={<SlidersHorizontal size={16} aria-hidden />}
-          eyebrow="Recording & feed"
-          title="Your defaults"
-          aside={
-            <PixelBanner
-              variant="ticket"
-              size="sm"
-              fill="#D2F2EE"
-              stroke="#0F766E"
-              textColor="#006A63"
-              rivet="#0F766E"
-            >
-              <Check size={11} aria-hidden />
-              Saved automatically
-            </PixelBanner>
-          }
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="pref-subject" className="field-label">
-                Default subject
+              <label htmlFor="set-username" className="field-label">
+                Username
               </label>
-              <Select
-                id="pref-subject"
-                ariaLabel="Default subject"
-                value={SUBJECT_NAMES.includes(preferences.defaultSubject) ? preferences.defaultSubject : SUBJECT_NAMES[0]}
-                onChange={(value) => setPref({ defaultSubject: value })}
-                options={SUBJECT_NAMES.map((name) => ({ value: name, label: name }))}
-              />
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13.5px] font-semibold text-muted">
+                  @
+                </span>
+                <input
+                  id="set-username"
+                  type="text"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={20}
+                  value={username}
+                  onChange={(event) => {
+                    setUsername(event.target.value);
+                    if (errors.username) setErrors((prev) => ({ ...prev, username: undefined }));
+                  }}
+                  aria-invalid={Boolean(errors.username)}
+                  className={cn('field-input pl-8', errors.username && 'border-danger')}
+                />
+              </div>
+              {errors.username && (
+                <p role="alert" className="mt-1 text-[11.5px] font-medium text-danger">
+                  {errors.username}
+                </p>
+              )}
             </div>
+
             <div>
-              <label htmlFor="pref-activity" className="field-label">
-                Default activity
+              <label htmlFor="set-school" className="field-label">
+                School
               </label>
-              <Select
-                id="pref-activity"
-                ariaLabel="Default activity"
-                value={ACTIVITIES.includes(preferences.defaultActivity) ? preferences.defaultActivity : ACTIVITIES[0]}
-                onChange={(value) => setPref({ defaultActivity: value })}
-                options={ACTIVITIES.map((name) => ({ value: name, label: name }))}
+              <input
+                id="set-school"
+                type="text"
+                autoComplete="organization"
+                maxLength={80}
+                value={school}
+                onChange={(event) => setSchool(event.target.value)}
+                className="field-input"
+                placeholder="Optional"
               />
             </div>
 
             <div>
-              <label htmlFor="pref-interval" className="field-label">
-                Timelapse speed
+              <label htmlFor="set-email" className="field-label">
+                Email
               </label>
-              <Select
-                id="pref-interval"
-                ariaLabel="Default timelapse speed"
-                value={
-                  CAPTURE_INTERVALS.some((option) => option.value === preferences.defaultCaptureInterval)
-                    ? preferences.defaultCaptureInterval
-                    : 10
-                }
-                onChange={(value) => setPref({ defaultCaptureInterval: Number(value) })}
-                options={CAPTURE_INTERVALS.map((option) => ({ value: option.value, label: option.label }))}
-              />
-              <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                10× turns 10s of real time into 1s of video (max 100×).
-              </p>
-            </div>
-            <div>
-              <p className="field-label">Output frame rate</p>
-              <div className="flex h-[42px] items-center rounded-control border border-line bg-surface-2/60 px-3.5 font-mono text-[13px] font-bold text-ink">
-                {LOCKED_OUTPUT_FPS} fps (locked)
-              </div>
-            </div>
-
-            <div>
-              <p className="field-label">Capture quality</p>
-              <Segmented<CaptureResolution>
-                ariaLabel="Default capture quality"
-                value={preferences.defaultCaptureResolution}
-                onChange={(value) => setPref({ defaultCaptureResolution: value })}
-                options={(Object.keys(CAPTURE_RESOLUTIONS) as CaptureResolution[]).map((key) => ({
-                  value: key,
-                  label: CAPTURE_RESOLUTIONS[key].label,
-                }))}
-              />
-              <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                {CAPTURE_RESOLUTIONS[preferences.defaultCaptureResolution]?.hint}.
-              </p>
-            </div>
-            <div>
-              <p className="field-label">Export quality</p>
-              <Segmented<ExportQuality>
-                ariaLabel="Default export quality"
-                value={preferences.defaultExportQuality}
-                onChange={(value) => setPref({ defaultExportQuality: value })}
-                options={EXPORT_QUALITIES.map((option) => ({ value: option.id, label: option.label }))}
-              />
-              <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                Used for the watermarked video in the editor.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 space-y-3 border-t border-line pt-5">
-            <div className="rounded-[11px] border border-line bg-paper px-3.5 py-3">
-              <Toggle
-                checked={preferences.mirrorCamera}
-                onChange={(checked) => setPref({ mirrorCamera: checked })}
-                label="Mirror camera by default"
-                description="Flips the preview and captured frames horizontally, like a mirror. You can still toggle it in the studio."
-              />
-            </div>
-            <div className="rounded-[11px] border border-line bg-paper px-3.5 py-3">
-              <Toggle
-                checked={preferences.autoplayFeed}
-                onChange={(checked) => setPref({ autoplayFeed: checked })}
-                label="Autoplay timelapses in feeds"
-                description="Muted videos play as you scroll past them. Turn this off for calmer browsing — click any video to play it."
+              <input
+                id="set-email"
+                type="email"
+                value={currentUser.email}
+                readOnly
+                disabled
+                className="field-input opacity-60"
               />
             </div>
           </div>
-        </SettingsCard>
 
-        {/* ------------------------------- Data --------------------------------- */}
-        <SettingsCard
-          id="data"
-          icon={<Database size={16} aria-hidden />}
-          eyebrow="Data & storage"
-          title="Storage"
-        >
-          {storageError && (
-            <div
-              role="alert"
-              className="mb-4 flex items-start gap-2.5 rounded-[11px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[12.5px] leading-relaxed text-danger"
-            >
-              <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden />
-              <span>
-                Local storage reported an error in this tab: <span className="font-semibold">{storageError}</span>.
-                Changes may not survive a refresh.
-              </span>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label htmlFor="set-bio" className="text-[12.5px] font-semibold text-ink-soft">
+                Bio
+              </label>
+              <span className="font-mono text-[10px] text-muted tabular-nums">{bio.length}/240</span>
             </div>
-          )}
-
-          <div className="grid grid-cols-3 gap-px overflow-hidden rounded-[12px] border border-line bg-line">
-            {[
-              { label: 'Your sessions', value: String(yourSessions) },
-              { label: 'Video files kept', value: String(storedVideos.length), hint: formatBytes(storedBytes) },
-              { label: 'Open drafts', value: String(yourDrafts) },
-            ].map((cell) => (
-              <div key={cell.label} className="bg-surface px-3 py-3.5 sm:px-4">
-                <p className="font-mono text-[8.5px] font-semibold uppercase leading-relaxed tracking-[0.1em] text-muted">
-                  {cell.label}
-                </p>
-                <p className="mt-1.5 text-[20px] font-extrabold leading-none tabular-nums tracking-[-0.02em] text-ink">
-                  {cell.value}
-                  {cell.hint && (
-                    <span className="ml-1.5 font-mono text-[9.5px] font-medium tracking-normal text-muted">
-                      {cell.hint}
-                    </span>
-                  )}
-                </p>
-              </div>
-            ))}
+            <textarea
+              id="set-bio"
+              rows={2}
+              maxLength={240}
+              value={bio}
+              onChange={(event) => setBio(event.target.value)}
+              placeholder="A line about what you study"
+              className="field-textarea text-[13.5px]"
+            />
           </div>
 
-          <ul className="mt-4 space-y-2.5 text-[12.5px] leading-relaxed text-ink-soft">
-            <li className="flex items-start gap-2.5">
-              <PixelArrow size={13} className="mt-[4px]" />
-              <span>
-                <span className="font-semibold text-ink">Account & app state</span> — users, posts, sessions,
-                likes, saves, follows and preferences live in IndexedDB under the <span className="font-mono text-[11px]">kv</span>{' '}
-                store.
-              </span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <PixelArrow size={13} className="mt-[4px]" />
-              <span>
-                <span className="font-semibold text-ink">Recordings</span> — raw studio takes and watermarked
-                exports are stored as Blobs in IndexedDB. The feed reads them back and creates fresh object URLs.
-              </span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <PixelArrow size={13} className="mt-[4px]" />
-              <span>
-                <span className="font-semibold text-ink">Clearing browser data</span> — deleting site data or
-                using private windows wipes everything, including accounts and videos. Download exports you want
-                to keep.
-              </span>
-            </li>
-          </ul>
-
-          <div className="mt-5 flex flex-col gap-3 rounded-[12px] border border-danger/25 bg-danger-soft/50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-2.5">
-              <Trash2 size={16} className="mt-0.5 shrink-0 text-danger" aria-hidden />
-              <div>
-                <p className="text-[13px] font-bold text-ink">Reset local app data</p>
-                <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-soft">
-                  Deletes local accounts, sessions, recordings, drafts and posts, then restores the seeded demo.
-                </p>
+          <div>
+            <label htmlFor="set-interests" className="field-label">
+              Interests
+            </label>
+            <input
+              id="set-interests"
+              type="text"
+              value={interests}
+              onChange={(event) => setInterests(event.target.value)}
+              className="field-input"
+              placeholder="Comma-separated (max 8)"
+            />
+            {savedInterests.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {savedInterests.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full border border-line bg-surface-2/60 px-2.5 py-0.5 text-[11px] font-medium text-ink-soft"
+                  >
+                    {tag}
+                  </span>
+                ))}
               </div>
-            </div>
-            <Button
-              variant="danger"
-              size="md"
-              icon={<RefreshCw size={15} aria-hidden />}
-              onClick={() => setConfirmOpen(true)}
-              className="shrink-0"
-            >
-              Reset data…
+            )}
+          </div>
+
+          <div className="flex justify-end pt-1">
+            <Button type="submit" variant="primary" size="sm" disabled={!dirty}>
+              Save changes
             </Button>
           </div>
-        </SettingsCard>
+        </form>
+      </Section>
 
-        {/* ------------------------------ Account ------------------------------- */}
-        <SettingsCard
-          id="account"
-          icon={<ShieldCheck size={16} aria-hidden />}
-          eyebrow="Account"
-          title="Signed-in account"
-        >
-          <div className="flex flex-col gap-4 rounded-[12px] border border-line bg-paper px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-3">
-              <Avatar src={currentUser.avatar} config={currentUser.avatarConfig} name={currentUser.displayName} size={44} />
-              <div className="min-w-0">
-                <p className="truncate text-[13.5px] font-bold text-ink">{currentUser.displayName}</p>
-                <p className="truncate text-[11.5px] text-muted">
-                  @{currentUser.username} · {currentUser.email}
-                </p>
-              </div>
-            </div>
-            <Button
-              variant="secondary"
-              size="md"
-              icon={<LogOut size={15} aria-hidden />}
-              onClick={handleLogout}
-              className="shrink-0"
-            >
-              Log out
-            </Button>
+      {/* ------------------------------- Defaults ------------------------------ */}
+      <Section id="preferences" title="Defaults">
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <div>
+            <label htmlFor="pref-subject" className="field-label">
+              Subject
+            </label>
+            <Select
+              id="pref-subject"
+              ariaLabel="Default subject"
+              value={SUBJECT_NAMES.includes(preferences.defaultSubject) ? preferences.defaultSubject : SUBJECT_NAMES[0]}
+              onChange={(value) => setPref({ defaultSubject: value })}
+              options={SUBJECT_NAMES.map((name) => ({ value: name, label: name }))}
+            />
           </div>
-        </SettingsCard>
-      </div>
+          <div>
+            <label htmlFor="pref-activity" className="field-label">
+              Activity
+            </label>
+            <Select
+              id="pref-activity"
+              ariaLabel="Default activity"
+              value={ACTIVITIES.includes(preferences.defaultActivity) ? preferences.defaultActivity : ACTIVITIES[0]}
+              onChange={(value) => setPref({ defaultActivity: value })}
+              options={ACTIVITIES.map((name) => ({ value: name, label: name }))}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="pref-interval" className="field-label">
+              Timelapse speed
+            </label>
+            <Select
+              id="pref-interval"
+              ariaLabel="Default timelapse speed"
+              value={
+                CAPTURE_INTERVALS.some((option) => option.value === preferences.defaultCaptureInterval)
+                  ? preferences.defaultCaptureInterval
+                  : 10
+              }
+              onChange={(value) => setPref({ defaultCaptureInterval: Number(value) })}
+              options={CAPTURE_INTERVALS.map((option) => ({ value: option.value, label: option.label }))}
+            />
+          </div>
+          <div>
+            <p className="field-label">Output FPS</p>
+            <div className="flex h-[42px] items-center rounded-control border border-line bg-surface-2/40 px-3.5 font-mono text-[12.5px] font-semibold text-muted">
+              {LOCKED_OUTPUT_FPS} fps (locked)
+            </div>
+          </div>
+
+          <div>
+            <p className="field-label">Capture quality</p>
+            <Segmented<CaptureResolution>
+              ariaLabel="Default capture quality"
+              value={preferences.defaultCaptureResolution}
+              onChange={(value) => setPref({ defaultCaptureResolution: value })}
+              options={(Object.keys(CAPTURE_RESOLUTIONS) as CaptureResolution[]).map((key) => ({
+                value: key,
+                label: CAPTURE_RESOLUTIONS[key].short,
+              }))}
+            />
+          </div>
+          <div>
+            <p className="field-label">Export quality</p>
+            <Segmented<ExportQuality>
+              ariaLabel="Default export quality"
+              value={preferences.defaultExportQuality}
+              onChange={(value) => setPref({ defaultExportQuality: value })}
+              options={EXPORT_QUALITIES.map((option) => ({ value: option.id, label: option.label }))}
+            />
+          </div>
+        </div>
+
+        <div className="mt-5 divide-y divide-line border-t border-line">
+          <div className="py-3.5">
+            <Toggle
+              checked={preferences.mirrorCamera}
+              onChange={(checked) => setPref({ mirrorCamera: checked })}
+              label="Mirror camera"
+              description="Flip studio preview horizontally"
+            />
+          </div>
+          <div className="pt-3.5">
+            <Toggle
+              checked={preferences.autoplayFeed}
+              onChange={(checked) => setPref({ autoplayFeed: checked })}
+              label="Autoplay in feed"
+              description="Muted videos play while scrolling"
+            />
+          </div>
+        </div>
+      </Section>
+
+      {/* -------------------------------- Storage ------------------------------ */}
+      <Section id="data" title="Storage">
+        {storageError && (
+          <div
+            role="alert"
+            className="mb-4 flex items-center gap-2 rounded-[10px] border border-danger/25 bg-danger-soft px-3 py-2.5 text-[12.5px] text-danger"
+          >
+            <AlertTriangle size={15} className="shrink-0" aria-hidden />
+            <span>{storageError}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-3 gap-4 pb-5">
+          {[
+            { label: 'Sessions', value: String(yourSessions) },
+            { label: 'Videos', value: String(storedVideos.length), sub: formatBytes(storedBytes) },
+            { label: 'Drafts', value: String(yourDrafts) },
+          ].map((stat) => (
+            <div key={stat.label}>
+              <p className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted">{stat.label}</p>
+              <p className="mt-1 text-[22px] font-bold leading-none tabular-nums tracking-[-0.02em] text-ink">
+                {stat.value}
+                {stat.sub && (
+                  <span className="ml-1.5 font-mono text-[10px] font-medium text-muted">{stat.sub}</span>
+                )}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+          <p className="text-[13px] font-medium text-ink-soft">Reset local data and restore demo</p>
+          <Button
+            variant="danger"
+            size="sm"
+            icon={<RefreshCw size={13} aria-hidden />}
+            onClick={() => setConfirmOpen(true)}
+          >
+            Reset data
+          </Button>
+        </div>
+      </Section>
+
+      {/* -------------------------------- Account ------------------------------ */}
+      <Section id="account" title="Account">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <Avatar src={currentUser.avatar} config={currentUser.avatarConfig} name={currentUser.displayName} size={40} />
+            <div className="min-w-0">
+              <p className="truncate text-[13.5px] font-bold text-ink">{currentUser.displayName}</p>
+              <p className="truncate text-[12px] text-muted">
+                @{currentUser.username} · {currentUser.email}
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<LogOut size={14} aria-hidden />}
+            onClick={handleLogout}
+          >
+            Log out
+          </Button>
+        </div>
+      </Section>
 
       <Modal
         open={confirmOpen}
         onClose={() => {
           if (!resetting) setConfirmOpen(false);
         }}
-        eyebrow="Danger zone"
-        title="Reset all local data?"
+        title="Reset local data?"
         maxWidth="sm"
       >
         <div className="space-y-4">
           <p className="text-[13px] leading-relaxed text-ink-soft">
-            This permanently deletes all local accounts,
-            sessions, statistics, drafts, published posts, comments, follows and every recorded video blob —
-            and restores the seeded demo desk.
+            Deletes all local accounts, sessions, videos, drafts, and posts, then restores the demo. This can’t be undone.
           </p>
-          <ul className="space-y-1.5 rounded-[11px] border border-line bg-paper px-3.5 py-3 text-[12px] leading-relaxed text-ink-soft">
-            <li>· Local accounts and profile edits are removed</li>
-            <li>· Recorded and exported videos in IndexedDB are deleted</li>
-            <li>· You’ll be signed out and returned to the welcome screen</li>
-            <li>· This can’t be undone</li>
-          </ul>
-          <div className="flex flex-col-reverse gap-2.5 border-t border-line pt-4 sm:flex-row sm:justify-end">
-            <Button variant="ghost" size="md" disabled={resetting} onClick={() => setConfirmOpen(false)}>
-              Keep my data
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
+            <Button variant="ghost" size="sm" disabled={resetting} onClick={() => setConfirmOpen(false)}>
+              Cancel
             </Button>
             <Button
               variant="danger"
-              size="md"
-              icon={<Trash2 size={15} aria-hidden />}
+              size="sm"
+              icon={<Trash2 size={14} aria-hidden />}
               loading={resetting}
               onClick={() => void handleResetData()}
             >
-              {resetting ? 'Resetting…' : 'Delete everything'}
+              {resetting ? 'Resetting…' : 'Reset'}
             </Button>
           </div>
         </div>
       </Modal>
-      {builderOpen && currentUser && (
+
+      {builderOpen && (
         <AvatarBuilder
           open={builderOpen}
           onClose={() => setBuilderOpen(false)}
