@@ -69,7 +69,7 @@ function ProfilePostTile({ post }: { post: Post }) {
   return (
     <article className="card overflow-hidden">
       <div className="relative bg-ink">
-        <FeedVideo recordingId={post.recordingId} alt={`${post.title} — study timelapse`} />
+        <FeedVideo recordingId={post.recordingId} autoPlay={false} alt={`${post.title} — study timelapse`} />
         <div className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[2px] border border-surface/25 bg-ink/85 px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.08em] text-surface">
           <Timer size={11} aria-hidden />
           {formatCompactDuration(post.focusDurationSec)} focus
@@ -557,7 +557,7 @@ export function ProfilePage() {
               ) : (
                 <div className="-mt-4 divide-y divide-line border-x border-b border-line bg-paper">
                   {userPosts.map((post) => (
-                    <PostCard key={post.id} post={post} />
+                    <PostCard key={post.id} post={post} autoPlay={false} />
                   ))}
                 </div>
               )}

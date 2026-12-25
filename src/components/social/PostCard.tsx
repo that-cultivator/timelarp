@@ -17,6 +17,7 @@ import { cn, formatCompactDuration, formatRelativePostTime } from '../../lib/uti
 interface PostCardProps {
   post: Post;
   variant?: 'feed' | 'detail';
+  autoPlay?: boolean;
   className?: string;
 }
 
@@ -75,7 +76,7 @@ const XShareIcon = () => (
   </svg>
 );
 
-export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
+export function PostCard({ post, variant = 'feed', autoPlay, className }: PostCardProps) {
   const navigate = useNavigate();
   const toast = useToast();
   const users = useAppStore((s) => s.users);
@@ -248,7 +249,11 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
           onClick={(event) => event.stopPropagation()}
           className="relative cursor-default overflow-hidden rounded-[13px] bg-ink"
         >
-          <FeedVideo recordingId={post.recordingId} alt={`${post.title} — study timelapse by ${author.displayName}`} />
+          <FeedVideo
+            recordingId={post.recordingId}
+            autoPlay={autoPlay}
+            alt={`${post.title} — study timelapse by ${author.displayName}`}
+          />
           <div className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[2px] border border-surface/25 bg-ink/85 px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.08em] text-surface">
             <Timer size={11} aria-hidden />
             {formatCompactDuration(post.focusDurationSec)} focus

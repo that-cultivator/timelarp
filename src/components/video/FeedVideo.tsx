@@ -24,25 +24,27 @@ export function FeedVideo({ recordingId, className, autoPlay, showControls = tru
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const userPausedRef = useRef(false);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
 
   useEffect(() => {
+    userPausedRef.current = false;
     setLoaded(false);
     setFailed(false);
     setPlaying(false);
   }, [url]);
 
-  // Play only while visible in the viewport.
+  // Play only while visible in the viewport (and never override an explicit pause).
   useEffect(() => {
     const video = videoRef.current;
     const wrapper = wrapperRef.current;
     if (!video || !wrapper || !url) return;
 
     const tryPlay = () => {
-      if (!shouldAutoplay || document.visibilityState !== 'visible') return;
+      if (!shouldAutoplay || userPausedRef.current || document.visibilityState !== 'visible') return;
       video.muted = muted;
       void video.play().catch(() => {
         setPlaying(false);
@@ -85,9 +87,11 @@ export function FeedVideo({ recordingId, className, autoPlay, showControls = tru
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
+      userPausedRef.current = false;
       video.muted = muted;
       void video.play().catch(() => setPlaying(false));
     } else {
+      userPausedRef.current = true;
       video.pause();
     }
   };
@@ -165,7 +169,14 @@ export function FeedVideo({ recordingId, className, autoPlay, showControls = tru
       )}
 
       {showControls && url && !failed && loaded && (
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-3 opacity-100 transition-opacity duration-200 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+        <div
+          className={cn(
+            'absolute inset-x-0 bottom-0 flex items-end justify-between p-3 transition-opacity duration-200',
+            playing
+              ? 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100'
+              : 'opacity-100',
+          )}
+        >
           <button
             type="button"
             onClick={(event) => {

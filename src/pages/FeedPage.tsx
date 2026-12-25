@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, BarChart3, Flame, Plus, Users, Video } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { getSubjectBannerVariant, PixelBanner } from '../components/ui/PixelBanner';
-import { Tabs } from '../components/ui/Tabs';
 import { buttonStyles } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -97,7 +96,47 @@ export function FeedPage() {
   return (
     <>
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_348px] xl:items-start">
-        <div className="min-h-dvh w-full max-w-[760px] px-0 pt-6 sm:border-x sm:border-line lg:border-l-0 lg:pt-9 xl:max-w-none">
+        <div className="min-h-dvh w-full max-w-[760px] px-0 sm:border-x sm:border-line lg:border-l-0 xl:max-w-none">
+          {/* Sticky top X-style feed tabs */}
+          <div
+            role="tablist"
+            aria-label="Feed filter"
+            className="sticky top-[56px] z-20 grid grid-cols-2 border-b border-line bg-paper/90 backdrop-blur-md lg:top-0"
+          >
+            {(
+              [
+                { id: 'for-you', label: 'For you', count: sortedPosts.length },
+                { id: 'following', label: 'Following', count: followingPosts.length },
+              ] as const
+            ).map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(item.id)}
+                  className={cn(
+                    'relative flex h-[52px] items-center justify-center gap-1.5 text-[14.5px] transition-colors hover:bg-surface-2/60',
+                    active ? 'font-bold text-ink' : 'font-medium text-muted hover:text-ink',
+                  )}
+                >
+                  <span>{item.label}</span>
+                  <span className={cn('text-[11px] tabular-nums', active ? 'text-clay' : 'text-muted/70')}>
+                    {item.count}
+                  </span>
+                  {active && (
+                    <span
+                      aria-hidden
+                      className="absolute bottom-0 left-1/2 h-[3px] w-16 -translate-x-1/2 rounded-t-full bg-clay"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
           <PageHeader
             title={
               <>
@@ -131,21 +170,8 @@ export function FeedPage() {
                 />
               </button>
             }
-            className="mb-5 px-4 sm:px-6"
+            className="mb-0 border-b border-line px-4 pb-5 pt-6 sm:mb-0 sm:px-6"
           />
-
-          <div className="flex items-end justify-between gap-4 border-t border-line px-4 sm:px-6">
-            <Tabs<FeedTab>
-              ariaLabel="Feed filter"
-              items={[
-                { id: 'for-you', label: 'For you', count: sortedPosts.length },
-                { id: 'following', label: 'Following', count: followingPosts.length },
-              ]}
-              value={tab}
-              onChange={setTab}
-              className="flex-1"
-            />
-          </div>
 
           {visiblePosts.length === 0 ? (
             <EmptyState
