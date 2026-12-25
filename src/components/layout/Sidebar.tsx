@@ -279,22 +279,32 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
               aria-label={collapsed ? 'Record' : undefined}
               className={({ isActive }) =>
                 cn(
-                  'group relative flex h-[44px] items-center rounded-[12px] pl-3.5 pr-3.5 text-[14px] tracking-[-0.015em] shadow-vermilion transition-[background-color,color,box-shadow,transform,gap] duration-150 active:scale-[0.98]',
+                  'group relative flex h-[46px] items-center overflow-hidden rounded-[14px] border border-white/30 pl-3.5 pr-3.5 text-[14px] tracking-[-0.015em] text-white backdrop-blur-xl backdrop-saturate-150 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]',
                   collapsed ? 'gap-0' : 'gap-3',
                   isActive
-                    ? 'bg-clay-dark font-bold text-surface'
-                    : 'bg-clay font-semibold text-surface hover:bg-clay-dark',
+                    ? 'bg-gradient-to-b from-[#B51D04]/95 to-[#7F1604]/95 font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.42),inset_0_-1px_0_rgba(0,0,0,0.2),0_12px_28px_-8px_rgba(181,29,4,0.68)]'
+                    : 'bg-gradient-to-b from-[#D43318]/85 via-[#B51D04]/85 to-[#8E1703]/90 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.42),inset_0_-1px_0_rgba(0,0,0,0.18),0_10px_24px_-8px_rgba(181,29,4,0.55)] hover:from-[#DC3A1E]/90 hover:to-[#7F1604]/95 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.5),inset_0_-1px_0_rgba(0,0,0,0.2),0_14px_30px_-8px_rgba(181,29,4,0.72)]',
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <span className="relative flex shrink-0 items-center justify-center">
+                  {/* Top liquid-glass specular sheen */}
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[48%] bg-gradient-to-b from-white/25 to-transparent"
+                  />
+                  {/* Hover gloss sweep */}
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-500 ease-out group-hover:translate-x-full"
+                  />
+                  <span className="relative flex shrink-0 items-center justify-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]">
                     <NavIcon name="record" active={isActive} prominent />
                   </span>
                   <span
                     className={cn(
-                      'flex-1 overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform]',
+                      'relative flex-1 overflow-hidden whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-[max-width,opacity,transform]',
                       EASE,
                       collapsed
                         ? 'max-w-0 -translate-x-2 opacity-0 pointer-events-none'
