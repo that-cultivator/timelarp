@@ -7,6 +7,7 @@ interface BrandProps {
   tone?: 'light' | 'dark';
   size?: 'sm' | 'md' | 'lg';
   markOnly?: boolean;
+  collapsed?: boolean;
   className?: string;
   onClick?: () => void;
 }
@@ -32,7 +33,7 @@ function BrandMark({ size, tone }: { size: number; tone: 'light' | 'dark' }) {
   );
 }
 
-export function Brand({ to = '/', tone = 'light', size = 'md', markOnly = false, className, onClick }: BrandProps) {
+export function Brand({ to = '/', tone = 'light', size = 'md', markOnly = false, collapsed = false, className, onClick }: BrandProps) {
   const metrics = SIZES[size];
   const wordmarkSrc = tone === 'dark' ? branding.wordmarkDarkUrl : branding.wordmarkUrl;
 
@@ -41,17 +42,31 @@ export function Brand({ to = '/', tone = 'light', size = 'md', markOnly = false,
   ) : (
     <>
       <BrandMark size={metrics.mark} tone={tone} />
-      <img
-        src={wordmarkSrc}
-        alt={branding.name}
-        draggable={false}
-        className="w-auto shrink-0 translate-y-[0.5px] select-none object-contain"
-        style={{ height: metrics.wordmark }}
-      />
+      <span
+        className={cn(
+          'inline-flex overflow-hidden transition-[max-width,opacity,transform,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+          collapsed
+            ? 'ml-0 max-w-0 -translate-x-2 opacity-0 pointer-events-none'
+            : 'max-w-[160px] translate-x-0 opacity-100',
+        )}
+        aria-hidden={collapsed || undefined}
+      >
+        <img
+          src={wordmarkSrc}
+          alt={branding.name}
+          draggable={false}
+          className="w-auto max-w-none shrink-0 translate-y-[0.5px] select-none object-contain"
+          style={{ height: metrics.wordmark }}
+        />
+      </span>
     </>
   );
 
-  const classes = cn('inline-flex items-center leading-none', metrics.gap, className);
+  const classes = cn(
+    'inline-flex items-center leading-none transition-[gap] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+    collapsed ? 'gap-0' : metrics.gap,
+    className,
+  );
 
   if (!to) {
     return <span className={classes}>{content}</span>;

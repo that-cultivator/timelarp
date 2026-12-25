@@ -1,12 +1,57 @@
+import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { MobileNav } from './MobileNav';
 import { MobileTopBar } from './MobileTopBar';
 import { useAppStore } from '../../store/useAppStore';
+import { cn } from '../../lib/utils';
+
+const STORAGE_KEY = 'timelarp:sidebar-collapsed';
+
+function readInitialCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function AppShell() {
   const storageError = useAppStore((s) => s.storageError);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialCollapsed);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // ignore storage restrictions
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'b') return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      toggleSidebar();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   return (
     <div className="min-h-dvh bg-paper">
@@ -16,8 +61,13 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <Sidebar />
-      <div className="lg:pl-[256px]">
+      <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
+      <div
+        className={cn(
+          'transition-[padding-left] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+          sidebarCollapsed ? 'lg:pl-[74px]' : 'lg:pl-[256px]',
+        )}
+      >
         <MobileTopBar />
         <main
           id="main-content"
