@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { Brand } from '../brand/Brand';
 import { Avatar } from '../ui/Avatar';
-import { branding } from '../../config/branding';
 import { useAppStore, getUnreadNotifications } from '../../store/useAppStore';
 import { calculateFocusStats } from '../../lib/stats';
 import { cn, formatCompactDuration } from '../../lib/utils';
@@ -121,9 +120,6 @@ export function Sidebar() {
             </span>
           </NavLink>
         )}
-        <p className="mt-3 px-2 font-mono text-[8.5px] uppercase tracking-[0.14em] text-muted/80">
-          {branding.name} · Local prototype
-        </p>
       </div>
     </aside>
   );
