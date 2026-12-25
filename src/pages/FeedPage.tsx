@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, BarChart3, Flame, Plus, Users, Video } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
-import { CATEGORY_BANNER_VARIANT, PixelBanner } from '../components/ui/PixelBanner';
+import { getSubjectBannerVariant, PixelBanner } from '../components/ui/PixelBanner';
 import { Tabs } from '../components/ui/Tabs';
 import { buttonStyles } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
@@ -305,7 +305,7 @@ export function FeedPage() {
                     className="inline-flex transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0"
                   >
                     <PixelBanner
-                      variant={CATEGORY_BANNER_VARIANT[meta.category]}
+                      variant={getSubjectBannerVariant(subject, meta.category)}
                       size="sm"
                       fill={meta.soft}
                       stroke={meta.color}

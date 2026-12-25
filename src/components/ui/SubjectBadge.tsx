@@ -1,5 +1,5 @@
 import { getSubjectMeta } from '../../constants';
-import { CATEGORY_BANNER_VARIANT, PixelBanner } from './PixelBanner';
+import { getSubjectBannerVariant, PixelBanner } from './PixelBanner';
 
 interface SubjectBadgeProps {
   subject: string;
@@ -11,7 +11,7 @@ interface SubjectBadgeProps {
 
 export function SubjectBadge({ subject, activity, size = 'sm', className, solid = false }: SubjectBadgeProps) {
   const meta = getSubjectMeta(subject);
-  const variant = CATEGORY_BANNER_VARIANT[meta.category];
+  const variant = getSubjectBannerVariant(subject, meta.category);
 
   return (
     <PixelBanner
