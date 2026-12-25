@@ -26,6 +26,7 @@ import {
 import { PageHeader } from '../components/layout/PageHeader';
 import { PixelBanner } from '../components/ui/PixelBanner';
 import { Avatar } from '../components/ui/Avatar';
+import { PixelArrow } from '../components/ui/PixelArrow';
 import { Button, buttonStyles } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Select } from '../components/ui/Select';
@@ -768,7 +769,7 @@ export function SettingsPage() {
 
           <ul className="mt-4 space-y-2.5 text-[12.5px] leading-relaxed text-ink-soft">
             <li className="flex items-start gap-2.5">
-              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-clay" aria-hidden />
+              <PixelArrow size={13} className="mt-[4px]" />
               <span>
                 <span className="font-semibold text-ink">Account & app state</span> — users, posts, sessions,
                 likes, saves, follows and preferences live in IndexedDB under the <span className="font-mono text-[11px]">kv</span>{' '}
@@ -776,14 +777,14 @@ export function SettingsPage() {
               </span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-clay" aria-hidden />
+              <PixelArrow size={13} className="mt-[4px]" />
               <span>
                 <span className="font-semibold text-ink">Recordings</span> — raw studio takes and watermarked
                 exports are stored as Blobs in IndexedDB. The feed reads them back and creates fresh object URLs.
               </span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-clay" aria-hidden />
+              <PixelArrow size={13} className="mt-[4px]" />
               <span>
                 <span className="font-semibold text-ink">Clearing browser data</span> — deleting site data or
                 using private windows wipes everything, including accounts and videos. Download exports you want
