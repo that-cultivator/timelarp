@@ -144,8 +144,8 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
         collapsed
           ? 'w-[74px]'
           : stretchOnFeed
-            ? 'w-[256px] xl:w-[max(256px,calc((100vw-1028px)/2))]'
-            : 'w-[256px]',
+            ? 'w-[308px] xl:w-[max(308px,calc((100vw-1028px)/2))]'
+            : 'w-[308px]',
       )}
     >
       {/* Floating collapse / expand toggle */}
@@ -173,7 +173,7 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
       <div
         className={cn(
           'flex h-full w-full flex-col',
-          !collapsed && stretchOnFeed && 'xl:ml-auto xl:w-[256px]',
+          !collapsed && stretchOnFeed && 'xl:ml-auto xl:w-[308px]',
         )}
       >
         {/* Brand */}

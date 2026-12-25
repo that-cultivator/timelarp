@@ -70,8 +70,8 @@ export function AppShell() {
           sidebarCollapsed
             ? 'lg:pl-[74px]'
             : isFeed
-              ? 'lg:pl-[256px] xl:pl-[max(256px,calc((100vw-1028px)/2))]'
-              : 'lg:pl-[256px]',
+              ? 'lg:pl-[308px] xl:pl-[max(308px,calc((100vw-1028px)/2))]'
+              : 'lg:pl-[308px]',
         )}
       >
         <MobileTopBar />
