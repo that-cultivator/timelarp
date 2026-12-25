@@ -97,7 +97,7 @@ export function FeedPage() {
   return (
     <>
       <div className="xl:mx-auto xl:grid xl:max-w-[1080px] xl:grid-cols-[minmax(0,680px)_300px] xl:items-start xl:justify-center xl:gap-10">
-        <div className="mx-auto w-full max-w-[680px] xl:mx-0">
+        <div className="mx-auto min-h-[calc(100dvh-1rem)] w-full max-w-[680px] sm:border-x sm:border-line xl:mx-0 xl:-mb-16 xl:-mt-9 xl:min-h-dvh xl:pb-16 xl:pt-9">
           <PageHeader
             title={
               <>
@@ -131,10 +131,10 @@ export function FeedPage() {
                 />
               </button>
             }
-            className="mb-5"
+            className="mb-5 sm:px-5"
           />
 
-          <div className="flex items-end justify-between gap-4">
+          <div className="flex items-end justify-between gap-4 border-t border-line sm:px-5">
             <Tabs<FeedTab>
               ariaLabel="Feed filter"
               items={[
