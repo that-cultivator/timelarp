@@ -95,8 +95,8 @@ export function FeedPage() {
 
   return (
     <>
-      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_348px] xl:items-start">
-        <div className="min-h-dvh w-full max-w-[760px] px-0 sm:border-x sm:border-line lg:border-l-0 xl:max-w-none">
+      <div className="xl:grid xl:grid-cols-[minmax(0,680px)_348px] xl:items-start">
+        <div className="min-h-dvh w-full max-w-[680px] px-0 sm:border-x sm:border-line lg:border-l-0">
           {/* Sticky top X-style feed tabs */}
           <div
             role="tablist"

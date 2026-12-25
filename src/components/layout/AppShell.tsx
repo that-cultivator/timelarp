@@ -63,11 +63,15 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
+      <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} stretchOnFeed={isFeed} />
       <div
         className={cn(
           'transition-[padding-left] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-          sidebarCollapsed ? 'lg:pl-[74px]' : 'lg:pl-[256px]',
+          sidebarCollapsed
+            ? 'lg:pl-[74px]'
+            : isFeed
+              ? 'lg:pl-[256px] xl:pl-[max(256px,calc((100vw-1028px)/2))]'
+              : 'lg:pl-[256px]',
         )}
       >
         <MobileTopBar />
