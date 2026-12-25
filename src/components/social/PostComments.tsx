@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { MoreHorizontal } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
 import { PixelBanner } from '../ui/PixelBanner';
 import { UserHoverCard } from './UserHoverCard';
+import { OwnerMenu } from './OwnerMenu';
 import { useToast } from '../ui/Toast';
 import { useAppStore } from '../../store/useAppStore';
 import { cn, formatRelativePostTime } from '../../lib/utils';
@@ -64,9 +64,13 @@ export function PostComments({ postId }: PostCommentsProps) {
   const currentUserId = useAppStore((s) => s.currentUserId);
   const allComments = useAppStore((s) => s.comments);
   const addComment = useAppStore((s) => s.addComment);
+  const updateComment = useAppStore((s) => s.updateComment);
+  const deleteComment = useAppStore((s) => s.deleteComment);
 
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editText, setEditText] = useState('');
   const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set());
   const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
   const inputRef = useRef<HTMLInputElement>(null);
@@ -239,19 +243,74 @@ export function PostComments({ postId }: PostCommentsProps) {
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => void shareReply()}
-                        aria-label="Copy link to replies"
-                        className="-mr-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-[#1D9BF0]/10 hover:text-[#1D9BF0]"
-                      >
-                        <MoreHorizontal size={16} aria-hidden />
-                      </button>
+                      {isOwn && (
+                        <OwnerMenu
+                          itemLabel="reply"
+                          onEdit={() => {
+                            setEditingId(comment.id);
+                            setEditText(comment.text);
+                          }}
+                          onDelete={() => {
+                            deleteComment(comment.id);
+                            toast.success('Reply deleted.');
+                          }}
+                          className="-mr-1.5"
+                        />
+                      )}
                     </div>
 
-                    <p className="mt-1 whitespace-pre-wrap break-words text-[14px] leading-[1.48] text-ink">
-                      {comment.text}
-                    </p>
+                    {editingId === comment.id ? (
+                      <form
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          const trimmed = editText.trim();
+                          if (!trimmed) return;
+                          updateComment(comment.id, trimmed);
+                          setEditingId(null);
+                          setEditText('');
+                          toast.success('Reply updated.');
+                        }}
+                        className="mt-2 space-y-2"
+                      >
+                        <input
+                          type="text"
+                          autoFocus
+                          maxLength={500}
+                          value={editText}
+                          onChange={(event) => setEditText(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Escape') {
+                              setEditingId(null);
+                              setEditText('');
+                            }
+                          }}
+                          className="field-input py-2 text-[13.5px]"
+                        />
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingId(null);
+                              setEditText('');
+                            }}
+                            className="inline-flex h-7 items-center rounded-full px-3 text-[12px] font-semibold text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={!editText.trim()}
+                            className="inline-flex h-7 items-center rounded-full bg-ink px-3.5 text-[12px] font-bold text-surface transition-colors hover:bg-clay disabled:opacity-40"
+                          >
+                            Save
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <p className="mt-1 whitespace-pre-wrap break-words text-[14px] leading-[1.48] text-ink">
+                        {comment.text}
+                      </p>
+                    )}
 
                     {/* X-style compact action row */}
                     <div className="mt-1.5 flex items-center justify-between gap-2">

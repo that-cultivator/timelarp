@@ -69,6 +69,10 @@ export interface AppStore extends PersistedState {
   toggleSave: (postId: string) => void;
   toggleFollow: (userId: string) => void;
   addComment: (postId: string, text: string) => void;
+  updateComment: (commentId: string, text: string) => void;
+  deleteComment: (commentId: string) => void;
+  updatePost: (postId: string, patch: Partial<Pick<Post, 'title' | 'caption'>>) => void;
+  deletePost: (postId: string) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   addSession: (input: AddSessionInput) => StudySession;
@@ -279,6 +283,52 @@ export const useAppStore = create<AppStore>((set, get) => ({
       createdAt: new Date().toISOString(),
     };
     set({ comments: [...comments, comment] });
+  },
+
+  updateComment: (commentId, text) => {
+    const { currentUserId, comments } = get();
+    const trimmed = text.trim();
+    if (!currentUserId || !trimmed || trimmed.length > 500) return;
+    set({
+      comments: comments.map((c) =>
+        c.id === commentId && c.userId === currentUserId ? { ...c, text: trimmed } : c,
+      ),
+    });
+  },
+
+  deleteComment: (commentId) => {
+    const { currentUserId, comments } = get();
+    if (!currentUserId) return;
+    set({
+      comments: comments.filter((c) => !(c.id === commentId && c.userId === currentUserId)),
+    });
+  },
+
+  updatePost: (postId, patch) => {
+    const { currentUserId, posts } = get();
+    if (!currentUserId) return;
+    set({
+      posts: posts.map((p) => {
+        if (p.id !== postId || p.userId !== currentUserId) return p;
+        const nextTitle = patch.title !== undefined ? patch.title.trim() : p.title;
+        const nextCaption = patch.caption !== undefined ? patch.caption.trim() : p.caption;
+        if (!nextTitle) return p;
+        return { ...p, title: nextTitle, caption: nextCaption };
+      }),
+    });
+  },
+
+  deletePost: (postId) => {
+    const { currentUserId, posts, comments, likes, saves } = get();
+    if (!currentUserId) return;
+    const target = posts.find((p) => p.id === postId && p.userId === currentUserId);
+    if (!target) return;
+    set({
+      posts: posts.filter((p) => p.id !== postId),
+      comments: comments.filter((c) => c.postId !== postId),
+      likes: likes.filter((l) => l.postId !== postId),
+      saves: saves.filter((s) => s.postId !== postId),
+    });
   },
 
   markNotificationRead: (id) => {

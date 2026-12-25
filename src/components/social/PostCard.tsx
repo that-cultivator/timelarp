@@ -1,13 +1,15 @@
-import { useMemo, type MouseEvent } from 'react';
+import { useMemo, useState, type FormEvent, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Timer } from 'lucide-react';
 import type { Post } from '../../types';
 import { useAppStore } from '../../store/useAppStore';
 import { useToast } from '../ui/Toast';
 import { Avatar } from '../ui/Avatar';
+import { Modal } from '../ui/Modal';
 import { SubjectBadge } from '../ui/SubjectBadge';
 import { PixelBanner } from '../ui/PixelBanner';
 import { FollowButton } from './FollowButton';
+import { OwnerMenu } from './OwnerMenu';
 import { UserHoverCard } from './UserHoverCard';
 import { FeedVideo } from '../video/FeedVideo';
 import { cn, formatCompactDuration, formatRelativePostTime } from '../../lib/utils';
@@ -83,6 +85,11 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
   const comments = useAppStore((s) => s.comments);
   const toggleLike = useAppStore((s) => s.toggleLike);
   const toggleSave = useAppStore((s) => s.toggleSave);
+  const updatePost = useAppStore((s) => s.updatePost);
+  const deletePost = useAppStore((s) => s.deletePost);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editTitle, setEditTitle] = useState(post.title);
+  const [editCaption, setEditCaption] = useState(post.caption);
 
   const author = users.find((u) => u.id === post.userId);
 
@@ -182,7 +189,24 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
                 </PixelBanner>
               )}
             </div>
-            {!isOwn && <FollowButton userId={author.id} stopPropagation className="shrink-0" />}
+            {!isOwn ? (
+              <FollowButton userId={author.id} stopPropagation className="shrink-0" />
+            ) : (
+              <OwnerMenu
+                itemLabel="post"
+                onEdit={() => {
+                  setEditTitle(post.title);
+                  setEditCaption(post.caption);
+                  setEditOpen(true);
+                }}
+                onDelete={() => {
+                  deletePost(post.id);
+                  toast.success('Post deleted.');
+                  if (isDetail) navigate('/');
+                }}
+                className="-mr-1.5"
+              />
+            )}
           </div>
         </div>
       </header>
@@ -320,6 +344,70 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
           </button>
         </div>
       </footer>
+
+      {isOwn && (
+        <Modal
+          open={editOpen}
+          onClose={() => setEditOpen(false)}
+          title="Edit post"
+          maxWidth="md"
+        >
+          <form
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              if (!editTitle.trim()) return;
+              updatePost(post.id, { title: editTitle, caption: editCaption });
+              setEditOpen(false);
+              toast.success('Post updated.');
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label htmlFor={`edit-title-${post.id}`} className="field-label">
+                Title
+              </label>
+              <input
+                id={`edit-title-${post.id}`}
+                type="text"
+                maxLength={120}
+                value={editTitle}
+                onChange={(event) => setEditTitle(event.target.value)}
+                className="field-input"
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor={`edit-caption-${post.id}`} className="field-label">
+                Caption
+              </label>
+              <textarea
+                id={`edit-caption-${post.id}`}
+                rows={4}
+                maxLength={800}
+                value={editCaption}
+                onChange={(event) => setEditCaption(event.target.value)}
+                className="field-textarea"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditOpen(false)}
+                className="inline-flex h-9 items-center rounded-control border border-line-strong bg-surface px-4 text-[13px] font-semibold text-ink-soft transition-colors hover:border-ink hover:text-ink"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!editTitle.trim()}
+                className="inline-flex h-9 items-center rounded-control bg-ink px-4 text-[13px] font-bold text-surface transition-colors hover:bg-clay disabled:opacity-45"
+              >
+                Save changes
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </article>
   );
 }
