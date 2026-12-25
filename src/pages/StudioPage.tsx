@@ -80,7 +80,7 @@ export function StudioPage() {
   const initialActivity = ACTIVITIES.includes(preferences.defaultActivity)
     ? preferences.defaultActivity
     : 'Deep work';
-  const initialInterval = CAPTURE_INTERVALS.some((i) => i.value === preferences.defaultCaptureInterval)
+  const initialSpeed = CAPTURE_INTERVALS.some((i) => i.value === preferences.defaultCaptureInterval)
     ? preferences.defaultCaptureInterval
     : 10;
 
@@ -89,8 +89,8 @@ export function StudioPage() {
   const [subject, setSubject] = useState(initialSubject);
   const [activity, setActivity] = useState(initialActivity);
 
-  // Capture settings (FPS locked at 30, minimum interval 10s, 480p/720p/1080p)
-  const [intervalSec, setIntervalSec] = useState(initialInterval);
+  // Capture settings (FPS locked at 30, timelapse speed 10×–100×, 480p/720p/1080p)
+  const [speedFactor, setSpeedFactor] = useState(initialSpeed);
   const [resolution, setResolution] = useState<CaptureResolution>(
     preferences.defaultCaptureResolution in CAPTURE_RESOLUTIONS
       ? preferences.defaultCaptureResolution
@@ -139,7 +139,7 @@ export function StudioPage() {
   const isComposing = status === 'composing';
   const isError = status === 'error';
   const streamOn = cameraState === 'live' && Boolean(stream);
-  const speedFactor = Math.round(intervalSec * outputFps);
+  const intervalSec = speedFactor / outputFps;
   const sessionFallbackTitle = `${activity} · ${subject}`;
 
   const pendingDrafts = useMemo(
@@ -327,7 +327,7 @@ export function StudioPage() {
       }
     };
     void tick();
-    const timer = window.setInterval(() => void tick(), Math.max(1000, intervalSec * 1000));
+    const timer = window.setInterval(() => void tick(), Math.max(100, Math.round(intervalSec * 1000)));
     return () => {
       cancelled = true;
       window.clearInterval(timer);
@@ -434,11 +434,11 @@ export function StudioPage() {
       source: 'recording',
     });
 
-    const speed = Math.round(intervalSec * outputFps);
+    const savedIntervalSec = Number(intervalSec.toFixed(3));
     const capture: DraftCapture = {
-      intervalSec,
+      intervalSec: savedIntervalSec,
       outputFps,
-      speedFactor: speed,
+      speedFactor,
       frameCount: composed.frameCount,
       mirrorCamera,
       resolution,
@@ -460,9 +460,9 @@ export function StudioPage() {
       sizeBytes: composed.blob.size,
       createdAt: nowIso,
       capture: {
-        intervalSec,
+        intervalSec: savedIntervalSec,
         outputFps,
-        speedFactor: speed,
+        speedFactor,
         frameCount: composed.frameCount,
         mirrorCamera,
       },
@@ -899,18 +899,19 @@ export function StudioPage() {
       {/* ---------------- Bottom iPhone-style frosted liquid glass dock ---------------- */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center px-4 pb-5 sm:pb-7">
         <div className="pointer-events-auto flex w-full max-w-[540px] flex-col items-center gap-3.5 rounded-[32px] border border-white/[0.24] bg-white/[0.11] px-5 py-4 backdrop-blur-3xl backdrop-saturate-[1.8] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.36),inset_0_-1px_0_0_rgba(255,255,255,0.08),0_28px_70px_-16px_rgba(0,0,0,0.72)]">
-          {/* Top capture options row: Interval (min 10s) | Quality (480p/720p/1080p) | Locked 30 FPS readout */}
+          {/* Top capture options row: Speed (10×–100×) | Quality (480p/720p/1080p) | Locked 30 FPS readout */}
           <div className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2">
-            {/* Capture interval */}
-            <div role="group" aria-label="Capture interval" className="inline-flex items-center rounded-full border border-white/[0.18] bg-white/[0.09] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
+            {/* Timelapse speed */}
+            <div role="group" aria-label="Timelapse speed" className="inline-flex items-center rounded-full border border-white/[0.18] bg-white/[0.09] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
               {CAPTURE_INTERVALS.map((opt) => {
-                const active = intervalSec === opt.value;
+                const active = speedFactor === opt.value;
                 return (
                   <button
                     key={opt.value}
                     type="button"
                     disabled={locked}
-                    onClick={() => setIntervalSec(opt.value)}
+                    onClick={() => setSpeedFactor(opt.value)}
+                    title={opt.hint}
                     className={cn(
                       'rounded-full px-2.5 py-1 font-mono text-[11px] font-bold leading-none transition-colors disabled:opacity-45',
                       active ? 'bg-white text-ink shadow-sm' : 'text-white/80 hover:text-white',

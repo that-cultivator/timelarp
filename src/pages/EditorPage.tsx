@@ -306,7 +306,7 @@ export function EditorPage() {
   const quality = getExportQuality(draft.exportQuality);
   const pct = Math.round(exportProgress * 100);
   const frameCount = draft.capture.frameCount;
-  const captureSummary = `${draft.capture.intervalSec}s capture · ${draft.capture.outputFps} fps output · ${draft.capture.width}×${draft.capture.height}`;
+  const captureSummary = `${draft.capture.speedFactor}× timelapse · ${draft.capture.outputFps} fps output · ${draft.capture.width}×${draft.capture.height}`;
 
   return (
     <>

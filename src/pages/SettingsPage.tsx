@@ -639,11 +639,11 @@ export function SettingsPage() {
 
             <div>
               <label htmlFor="pref-interval" className="field-label">
-                Capture a frame
+                Timelapse speed
               </label>
               <Select
                 id="pref-interval"
-                ariaLabel="Default capture interval"
+                ariaLabel="Default timelapse speed"
                 value={
                   CAPTURE_INTERVALS.some((option) => option.value === preferences.defaultCaptureInterval)
                     ? preferences.defaultCaptureInterval
@@ -653,7 +653,7 @@ export function SettingsPage() {
                 options={CAPTURE_INTERVALS.map((option) => ({ value: option.value, label: option.label }))}
               />
               <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                How often a frame is grabbed while recording.
+                10× turns 10s of real time into 1s of video (max 100×).
               </p>
             </div>
             <div>

@@ -64,10 +64,10 @@ export const ACTIVITIES = [
 ];
 
 export const CAPTURE_INTERVALS = [
-  { value: 10, label: 'Every 10s', short: '10s', hint: '300× timelapse speed at 30 fps' },
-  { value: 15, label: 'Every 15s', short: '15s', hint: '450× timelapse speed at 30 fps' },
-  { value: 30, label: 'Every 30s', short: '30s', hint: '900× timelapse speed at 30 fps' },
-  { value: 60, label: 'Every 60s', short: '60s', hint: '1800× timelapse speed at 30 fps' },
+  { value: 10, label: '10× (10s → 1s)', short: '10×', hint: '10 seconds of real time per 1s of video' },
+  { value: 25, label: '25× (25s → 1s)', short: '25×', hint: '25 seconds of real time per 1s of video' },
+  { value: 50, label: '50× (50s → 1s)', short: '50×', hint: '50 seconds of real time per 1s of video' },
+  { value: 100, label: '100× (100s → 1s)', short: '100×', hint: '100 seconds of real time per 1s of video' },
 ];
 
 export const LOCKED_OUTPUT_FPS = 30;
