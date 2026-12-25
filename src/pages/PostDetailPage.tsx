@@ -89,7 +89,7 @@ export function PostDetailPage() {
       </Link>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_312px] lg:items-start">
-        <div className="min-w-0">
+        <div className="min-w-0 divide-y divide-line border-y border-line">
           <PostCard post={post} variant="detail" />
           <PostComments postId={post.id} />
         </div>

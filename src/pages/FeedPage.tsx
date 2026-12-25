@@ -134,7 +134,7 @@ export function FeedPage() {
             className="mb-5"
           />
 
-          <div className="mb-5 flex items-end justify-between gap-4">
+          <div className="flex items-end justify-between gap-4">
             <Tabs<FeedTab>
               ariaLabel="Feed filter"
               items={[
@@ -165,7 +165,7 @@ export function FeedPage() {
               }
             />
           ) : (
-            <div className="space-y-5">
+            <div className="divide-y divide-line border-b border-line">
               {visiblePosts.map((post, index) => (
                 <div
                   key={post.id}

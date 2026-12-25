@@ -138,8 +138,8 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
     <article
       onClick={handleCardClick}
       className={cn(
-        'card overflow-hidden',
-        !isDetail && 'cursor-pointer transition-colors hover:border-line-strong',
+        'bg-transparent transition-colors',
+        !isDetail && 'cursor-pointer hover:bg-surface-2/40',
         className,
       )}
       data-post-id={post.id}

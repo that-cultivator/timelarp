@@ -488,7 +488,7 @@ export function PostComments({ postId }: PostCommentsProps) {
   };
 
   return (
-    <section id="comments" aria-label="Replies" className="card mt-3 overflow-hidden">
+    <section id="comments" aria-label="Replies" className="overflow-hidden">
       {/* Compact single-row X-style reply bar */}
       <div className="border-b border-line px-4 py-3 sm:px-5">
         {currentUser ? (
