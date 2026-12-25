@@ -568,62 +568,84 @@ export function StudioPage() {
         </div>
       )}
 
-      {/* Subtle edge vignette for crisp glass control legibility */}
+      {/* Subtle edge vignette + warm studio backdrop so frosted glass refracts even before camera starts */}
+      {!streamOn && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 68% 58% at 50% 44%, rgba(181, 29, 4, 0.22) 0%, rgba(120, 26, 14, 0.1) 36%, rgba(255, 255, 255, 0.03) 62%, #060505 100%)',
+          }}
+        />
+      )}
+      {!streamOn && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute bottom-[-140px] left-1/2 h-[340px] w-[720px] -translate-x-1/2 rounded-full blur-[90px]"
+          style={{
+            background:
+              'linear-gradient(90deg, rgba(255,255,255,0.14) 0%, rgba(181,29,4,0.34) 50%, rgba(255,255,255,0.14) 100%)',
+          }}
+        />
+      )}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_48%,rgba(0,0,0,0.58)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_48%,rgba(0,0,0,0.52)_100%)]"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/65 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/55 to-transparent"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/80 via-black/35 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/60 via-black/20 to-transparent"
       />
 
-      {/* Idle / Error / Starting center prompt */}
+      {/* Minimal boxless viewfinder center prompt when camera is off */}
       {!streamOn && !isComposing && !isError && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-          <div className="flex flex-col items-center rounded-[28px] border border-white/15 bg-white/[0.06] px-8 py-9 backdrop-blur-2xl shadow-[0_24px_80px_-24px_rgba(0,0,0,0.85)]">
-            <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-white/90">
-              {cameraState === 'starting' ? (
-                <Loader2 size={24} className="animate-spin" aria-hidden />
-              ) : (
-                <Camera size={24} strokeWidth={1.8} aria-hidden />
-              )}
-            </span>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+          {/* Subtle cinema viewfinder brackets around open center frame */}
+          <div className="pointer-events-none relative flex h-[min(52vh,380px)] w-[min(86vw,680px)] flex-col items-center justify-center">
+            <span className="absolute left-0 top-0 h-6 w-6 border-l-[1.5px] border-t-[1.5px] border-white/25" aria-hidden />
+            <span className="absolute right-0 top-0 h-6 w-6 border-r-[1.5px] border-t-[1.5px] border-white/25" aria-hidden />
+            <span className="absolute bottom-0 left-0 h-6 w-6 border-b-[1.5px] border-l-[1.5px] border-white/25" aria-hidden />
+            <span className="absolute bottom-0 right-0 h-6 w-6 border-b-[1.5px] border-r-[1.5px] border-white/25" aria-hidden />
 
-            {cameraState === 'error' ? (
-              <>
-                <p className="text-[18px] font-bold tracking-[-0.02em] text-white">Camera unavailable</p>
-                <p className="mt-1.5 max-w-[300px] text-[13px] leading-relaxed text-white/65">
-                  {cameraError}
-                </p>
+            <div className="pointer-events-auto flex flex-col items-center">
+              {cameraState === 'error' ? (
+                <>
+                  <p className="text-[19px] font-semibold tracking-[-0.02em] text-white/95">Camera unavailable</p>
+                  <p className="mt-1.5 max-w-[300px] text-[13px] leading-relaxed text-white/60">
+                    {cameraError}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void startCamera()}
+                    className="mt-5 inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/[0.14] px-6 text-[13.5px] font-semibold text-white backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] transition-all hover:bg-white/[0.22] active:scale-95"
+                  >
+                    <RefreshCw size={15} aria-hidden />
+                    Try again
+                  </button>
+                </>
+              ) : cameraState === 'starting' ? (
+                <div className="flex flex-col items-center gap-3">
+                  <Loader2 size={24} className="animate-spin text-white/80" aria-hidden />
+                  <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/60">
+                    Starting camera
+                  </p>
+                </div>
+              ) : (
                 <button
                   type="button"
                   onClick={() => void startCamera()}
-                  className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-clay px-6 text-[13.5px] font-bold text-white shadow-vermilion transition-transform hover:bg-clay-dark active:scale-95"
+                  className="group inline-flex h-12 items-center gap-2.5 rounded-full border border-white/25 bg-white/[0.12] px-7 text-[14px] font-semibold tracking-[-0.01em] text-white backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_12px_36px_-10px_rgba(0,0,0,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/[0.2] active:translate-y-0 active:scale-95"
                 >
-                  <RefreshCw size={15} aria-hidden />
-                  Try again
+                  <Camera size={17} strokeWidth={1.9} className="transition-transform duration-200 group-hover:scale-110" aria-hidden />
+                  Enable camera
                 </button>
-              </>
-            ) : cameraState === 'starting' ? (
-              <p className="text-[16px] font-semibold text-white/85">Starting camera…</p>
-            ) : (
-              <>
-                <p className="text-[19px] font-bold tracking-[-0.02em] text-white">Ready to record</p>
-                <button
-                  type="button"
-                  onClick={() => void startCamera()}
-                  className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-clay px-6 text-[13.5px] font-bold text-white shadow-vermilion transition-all hover:scale-[1.02] hover:bg-clay-dark active:scale-95"
-                >
-                  <Camera size={16} aria-hidden />
-                  Start camera
-                </button>
-              </>
-            )}
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -682,11 +704,11 @@ export function StudioPage() {
           <Link
             to="/"
             aria-label="Exit recorder"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white/85 backdrop-blur-xl transition-colors hover:bg-black/65 hover:text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.22] bg-white/[0.11] text-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-2xl backdrop-saturate-150 transition-colors hover:bg-white/[0.2]"
           >
             <X size={18} aria-hidden />
           </Link>
-          <span className="hidden rounded-full border border-white/15 bg-black/40 px-2.5 py-2 backdrop-blur-xl sm:inline-flex">
+          <span className="hidden rounded-full border border-white/[0.22] bg-white/[0.11] px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-2xl backdrop-saturate-150 sm:inline-flex">
             <Brand to="/" tone="dark" size="sm" markOnly />
           </span>
         </div>
@@ -695,10 +717,10 @@ export function StudioPage() {
         {(isRecording || isPaused) && (
           <div
             className={cn(
-              'inline-flex h-10 items-center gap-3 rounded-full border px-4 font-mono text-[13px] font-bold tracking-[0.06em] tabular-nums backdrop-blur-xl',
+              'inline-flex h-10 items-center gap-3 rounded-full border px-4 font-mono text-[13px] font-bold tracking-[0.06em] tabular-nums backdrop-blur-2xl backdrop-saturate-150',
               isRecording
-                ? 'border-clay/60 bg-clay/90 text-white shadow-vermilion'
-                : 'border-white/20 bg-black/55 text-white',
+                ? 'border-clay/70 bg-clay/85 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_10px_28px_-8px_rgba(181,29,4,0.75)]'
+                : 'border-white/[0.24] bg-white/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]',
             )}
           >
             <span>{formatClock(elapsedMs / 1000)}</span>
@@ -708,7 +730,7 @@ export function StudioPage() {
         )}
 
         {/* Right glass utility buttons */}
-        <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 p-1 backdrop-blur-xl">
+        <div className="flex items-center gap-1.5 rounded-full border border-white/[0.22] bg-white/[0.11] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-2xl backdrop-saturate-150">
           <button
             type="button"
             onClick={() => setShowGrid((prev) => !prev)}
@@ -874,13 +896,13 @@ export function StudioPage() {
         </div>
       )}
 
-      {/* ---------------- Bottom iPhone-style glassmorphic dock ---------------- */}
+      {/* ---------------- Bottom iPhone-style frosted liquid glass dock ---------------- */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center px-4 pb-5 sm:pb-7">
-        <div className="pointer-events-auto flex w-full max-w-[540px] flex-col items-center gap-3.5 rounded-[30px] border border-white/15 bg-black/45 px-5 py-4 backdrop-blur-2xl shadow-[0_24px_64px_-18px_rgba(0,0,0,0.9)]">
+        <div className="pointer-events-auto flex w-full max-w-[540px] flex-col items-center gap-3.5 rounded-[32px] border border-white/[0.24] bg-white/[0.11] px-5 py-4 backdrop-blur-3xl backdrop-saturate-[1.8] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.36),inset_0_-1px_0_0_rgba(255,255,255,0.08),0_28px_70px_-16px_rgba(0,0,0,0.72)]">
           {/* Top capture options row: Interval (min 10s) | Quality (480p/720p/1080p) | Locked 30 FPS readout */}
           <div className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2">
             {/* Capture interval */}
-            <div role="group" aria-label="Capture interval" className="inline-flex items-center rounded-full border border-white/12 bg-white/[0.06] p-0.5">
+            <div role="group" aria-label="Capture interval" className="inline-flex items-center rounded-full border border-white/[0.18] bg-white/[0.09] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
               {CAPTURE_INTERVALS.map((opt) => {
                 const active = intervalSec === opt.value;
                 return (
@@ -891,7 +913,7 @@ export function StudioPage() {
                     onClick={() => setIntervalSec(opt.value)}
                     className={cn(
                       'rounded-full px-2.5 py-1 font-mono text-[11px] font-bold leading-none transition-colors disabled:opacity-45',
-                      active ? 'bg-white text-ink' : 'text-white/75 hover:text-white',
+                      active ? 'bg-white text-ink shadow-sm' : 'text-white/80 hover:text-white',
                     )}
                   >
                     {opt.short}
@@ -900,10 +922,10 @@ export function StudioPage() {
               })}
             </div>
 
-            <span className="hidden h-4 w-px bg-white/15 sm:block" aria-hidden />
+            <span className="hidden h-4 w-px bg-white/20 sm:block" aria-hidden />
 
             {/* Resolution quality */}
-            <div role="group" aria-label="Capture quality" className="inline-flex items-center rounded-full border border-white/12 bg-white/[0.06] p-0.5">
+            <div role="group" aria-label="Capture quality" className="inline-flex items-center rounded-full border border-white/[0.18] bg-white/[0.09] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
               {(Object.keys(CAPTURE_RESOLUTIONS) as CaptureResolution[]).map((key) => {
                 const active = resolution === key;
                 return (
@@ -919,7 +941,7 @@ export function StudioPage() {
                     }}
                     className={cn(
                       'rounded-full px-2.5 py-1 font-mono text-[11px] font-bold leading-none transition-colors disabled:opacity-45',
-                      active ? 'bg-white text-ink' : 'text-white/75 hover:text-white',
+                      active ? 'bg-white text-ink shadow-sm' : 'text-white/80 hover:text-white',
                     )}
                   >
                     {CAPTURE_RESOLUTIONS[key].short}
@@ -928,10 +950,10 @@ export function StudioPage() {
               })}
             </div>
 
-            <span className="hidden h-4 w-px bg-white/15 sm:block" aria-hidden />
+            <span className="hidden h-4 w-px bg-white/20 sm:block" aria-hidden />
 
             {/* Locked 30 FPS & speed readout */}
-            <span className="font-mono text-[10.5px] font-bold uppercase leading-none tracking-[0.08em] text-white/65 tabular-nums">
+            <span className="font-mono text-[10.5px] font-bold uppercase leading-none tracking-[0.08em] text-white/80 tabular-nums">
               {outputFps} FPS | {speedFactor}×
             </span>
           </div>
