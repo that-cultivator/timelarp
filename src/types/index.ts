@@ -9,7 +9,7 @@ export type WidgetType =
   | 'stats'
   | 'date';
 
-export type WidgetStyle = 'solid' | 'paper' | 'accent' | 'outline' | 'ghost';
+export type WidgetStyle = 'solid' | 'paper' | 'glass' | 'accent' | 'outline' | 'ghost';
 
 export interface Widget {
   id: string;

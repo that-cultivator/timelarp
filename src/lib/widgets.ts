@@ -42,6 +42,7 @@ const DEFAULTS: Record<
 export const WIDGET_STYLE_OPTIONS: Array<{ id: WidgetStyle; label: string; hint: string }> = [
   { id: 'solid', label: 'Solid', hint: 'Dark card, cream type' },
   { id: 'paper', label: 'Paper', hint: 'Cream card, ink type' },
+  { id: 'glass', label: 'Liquid glass', hint: 'Frosted translucent sheen' },
   { id: 'accent', label: 'Vermilion', hint: 'Signature vermilion, cream type' },
   { id: 'outline', label: 'Outline', hint: 'Cut-out frame' },
   { id: 'ghost', label: 'Ghost', hint: 'Text only, soft shadow' },
@@ -181,6 +182,7 @@ export interface WidgetTheme {
 const STYLE_THEMES: Record<WidgetStyle, Omit<WidgetTheme, 'label'>> = {
   solid: { bg: colors.ink, text: colors.cream, border: null, shadow: false },
   paper: { bg: colors.surface, text: colors.ink, border: 'rgba(24,20,18,0.14)', shadow: false },
+  glass: { bg: 'rgba(255,255,255,0.14)', text: '#FFFFFF', border: 'rgba(255,255,255,0.34)', shadow: true },
   accent: { bg: colors.clay, text: colors.cream, border: null, shadow: false },
   outline: { bg: 'rgba(24,20,18,0.34)', text: colors.cream, border: 'rgba(255,251,245,0.92)', shadow: false },
   ghost: { bg: 'rgba(24,20,18,0)', text: colors.cream, border: null, shadow: true },
@@ -190,14 +192,14 @@ export function resolveWidgetTheme(widget: Widget): WidgetTheme {
   const base = STYLE_THEMES[widget.style] ?? STYLE_THEMES.solid;
   const bg = widget.bgColor ?? base.bg;
   const text = widget.textColor ?? base.text;
-  let label = hexToRgba(text, 0.68);
-  if (!text.startsWith('#')) label = text;
+  let label = widget.style === 'glass' ? 'rgba(255,255,255,0.78)' : hexToRgba(text, 0.68);
+  if (!text.startsWith('#') && widget.style !== 'glass') label = text;
   return {
     bg,
     text,
     border: widget.bgColor ? null : base.border,
     label,
-    shadow: widget.style === 'ghost' && !widget.bgColor,
+    shadow: (widget.style === 'ghost' || widget.style === 'glass') && !widget.bgColor,
   };
 }
 
@@ -418,10 +420,28 @@ export function drawWidget(
   ctx.translate(widget.x * scale, widget.y * scale);
   ctx.scale(scale, scale);
 
+  const isGlass = widget.style === 'glass' && !widget.bgColor;
+  const radius = isGlass ? 18 : 10;
   const hasBg = theme.bg !== 'rgba(24,20,18,0)' && theme.bg !== 'transparent';
   if (hasBg || theme.border) {
-    roundedRectPath(ctx, 0, 0, w, h, 10);
-    if (hasBg) {
+    roundedRectPath(ctx, 0, 0, w, h, radius);
+    if (isGlass) {
+      const grad = ctx.createLinearGradient(0, 0, w * 0.4, h);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+      grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.10)');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0.05)');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      // Subtle top specular inner rim
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(radius, 0.75);
+      ctx.lineTo(w - radius, 0.75);
+      ctx.stroke();
+      ctx.restore();
+    } else if (hasBg) {
       ctx.fillStyle = theme.bg;
       ctx.fill();
     }
@@ -433,7 +453,7 @@ export function drawWidget(
   }
 
   // Clip text inside the card.
-  roundedRectPath(ctx, 0, 0, w, h, 10);
+  roundedRectPath(ctx, 0, 0, w, h, radius);
   ctx.clip();
 
   if (theme.shadow) {

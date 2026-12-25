@@ -61,7 +61,7 @@ export function LiquidGlass({
       <span aria-hidden className="liquid-glass-rim pointer-events-none absolute inset-x-0 top-0 h-px" />
       {/* Cursor-reactive refractive sheen */}
       {specular && <span aria-hidden className="liquid-glass-sheen pointer-events-none absolute inset-0" />}
-      <div className="relative z-[1]">{children}</div>
+      <div className="relative z-[1] min-w-0">{children}</div>
     </div>
   );
 }

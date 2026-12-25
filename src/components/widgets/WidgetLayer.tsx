@@ -94,42 +94,72 @@ export function WidgetLayer({
         originH: widget.h,
       };
 
-      const onMove = (ev: PointerEvent) => {
+      const el = containerRef.current?.querySelector<HTMLElement>(`[data-widget-id="${widget.id}"]`);
+      const startList = widgetsRef.current;
+      const startTarget = startList.find((item) => item.id === session.widgetId);
+      if (!startTarget) return;
+
+      let latestNext: Widget = startTarget;
+      let rafId = 0;
+      let pendingEv: PointerEvent | null = null;
+
+      const applyFrame = () => {
+        rafId = 0;
+        const ev = pendingEv;
+        if (!ev) return;
         const deltaDesignX = ((ev.clientX - session.startX) / startWidth) * DESIGN_W;
         const deltaDesignY = ((ev.clientY - session.startY) / startWidth) * DESIGN_W;
-        const list = widgetsRef.current;
-        const target = list.find((item) => item.id === session.widgetId);
-        if (!target) return;
-        let next: Widget;
+        const scale = startWidth / DESIGN_W;
         if (session.mode === 'move') {
-          next = {
-            ...target,
-            x: Math.round(clamp(session.originX + deltaDesignX, 0, DESIGN_W - target.w)),
-            y: Math.round(clamp(session.originY + deltaDesignY, 0, DESIGN_H - target.h)),
-          };
+          const x = Math.round(clamp(session.originX + deltaDesignX, 0, DESIGN_W - startTarget.w));
+          const y = Math.round(clamp(session.originY + deltaDesignY, 0, DESIGN_H - startTarget.h));
+          latestNext = { ...startTarget, x, y };
+          if (el) {
+            el.style.left = `${x * scale}px`;
+            el.style.top = `${y * scale}px`;
+          }
         } else {
-          const x = target.x;
-          const y = target.y;
-          next = {
-            ...target,
-            w: Math.round(
-              clamp(session.originW + deltaDesignX, Math.min(MIN_W, DESIGN_W - x), DESIGN_W - x),
-            ),
-            h: Math.round(
-              clamp(session.originH + deltaDesignY, Math.min(MIN_H, DESIGN_H - y), DESIGN_H - y),
-            ),
-          };
+          const w = Math.round(
+            clamp(session.originW + deltaDesignX, Math.min(MIN_W, DESIGN_W - startTarget.x), DESIGN_W - startTarget.x),
+          );
+          const h = Math.round(
+            clamp(session.originH + deltaDesignY, Math.min(MIN_H, DESIGN_H - startTarget.y), DESIGN_H - startTarget.y),
+          );
+          latestNext = { ...startTarget, w, h };
+          if (el) {
+            el.style.width = `${w * scale}px`;
+            el.style.height = `${h * scale}px`;
+          }
         }
-        onChangeRef.current?.(list.map((item) => (item.id === session.widgetId ? next : item)));
+      };
+
+      const onMove = (ev: PointerEvent) => {
+        pendingEv = ev;
+        if (!rafId) rafId = requestAnimationFrame(applyFrame);
       };
 
       const onEnd = () => {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          applyFrame();
+        }
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onEnd);
         window.removeEventListener('pointercancel', onEnd);
         document.body.style.userSelect = '';
+        if (el) el.style.willChange = '';
+        if (
+          latestNext.x !== startTarget.x ||
+          latestNext.y !== startTarget.y ||
+          latestNext.w !== startTarget.w ||
+          latestNext.h !== startTarget.h
+        ) {
+          const current = widgetsRef.current;
+          onChangeRef.current?.(current.map((item) => (item.id === session.widgetId ? latestNext : item)));
+        }
       };
 
+      if (el) el.style.willChange = 'left, top, width, height';
       document.body.style.userSelect = 'none';
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onEnd);
@@ -155,6 +185,7 @@ export function WidgetLayer({
           const model = getWidgetRenderModel(widget, runtime);
           const { theme } = model;
           const isSelected = editable && widget.id === selectedId;
+          const isGlass = widget.style === 'glass' && !widget.bgColor;
           const widgetStyle: CSSProperties = {
             position: 'absolute',
             left: widget.x * u,
@@ -163,10 +194,17 @@ export function WidgetLayer({
             height: widget.h * u,
             boxSizing: 'border-box',
             padding: `${model.padY * u}px ${model.padX * u}px`,
-            backgroundColor: theme.bg,
+            background: isGlass
+              ? 'linear-gradient(145deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.09) 55%, rgba(255,255,255,0.05) 100%)'
+              : theme.bg,
             color: theme.text,
             border: theme.border ? `${Math.max(0.75, 1.5 * u)}px solid ${theme.border}` : undefined,
-            borderRadius: 8 * u,
+            borderRadius: (isGlass ? 18 : 8) * u,
+            backdropFilter: isGlass ? 'blur(16px) saturate(165%)' : undefined,
+            WebkitBackdropFilter: isGlass ? 'blur(16px) saturate(165%)' : undefined,
+            boxShadow: isGlass
+              ? 'inset 0 1px 0 rgba(255,255,255,0.52), 0 8px 22px -10px rgba(0,0,0,0.45)'
+              : undefined,
             opacity: widget.opacity / 100,
             pointerEvents: editable ? 'auto' : 'none',
             touchAction: editable ? 'none' : undefined,

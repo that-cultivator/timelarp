@@ -21,15 +21,26 @@ export function AppShell() {
   const storageError = useAppStore((s) => s.storageError);
   const { pathname } = useLocation();
   const isFeed = pathname === '/';
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialCollapsed);
+  const isEditor = pathname.startsWith('/editor');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
+    isEditor ? true : readInitialCollapsed(),
+  );
+
+  // Auto-collapse sidebar whenever entering the video editor for maximum canvas width;
+  // restore the user's saved sidebar preference when leaving the editor.
+  useEffect(() => {
+    setSidebarCollapsed(isEditor ? true : readInitialCollapsed());
+  }, [isEditor]);
 
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
-      try {
-        window.localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
-      } catch {
-        // ignore storage restrictions
+      if (!isEditor) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
+        } catch {
+          // ignore storage restrictions
+        }
       }
       return next;
     });
@@ -56,7 +67,7 @@ export function AppShell() {
   }, []);
 
   return (
-    <div className="min-h-dvh bg-paper">
+    <div className="min-h-dvh overflow-x-clip bg-paper">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-control focus:bg-ink focus:px-4 focus:py-2.5 focus:text-[13px] focus:font-semibold focus:text-surface"

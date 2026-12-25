@@ -245,7 +245,7 @@ export function ExplorePage() {
         }
       />
 
-      <LiquidGlass interactive={false} className="mb-8 p-3 sm:p-3.5">
+      <LiquidGlass interactive={false} className="mb-8 min-w-0 max-w-full p-3 sm:p-3.5">
         <div className="space-y-3">
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <div className="relative flex-1">
@@ -293,8 +293,8 @@ export function ExplorePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="no-scrollbar -mx-1 flex flex-1 gap-2 overflow-x-auto px-1 py-0.5" role="group" aria-label="Filter by category">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="no-scrollbar -mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 py-0.5" role="group" aria-label="Filter by category">
               {CATEGORY_FILTERS.map((item) => {
                 const active = category === item;
                 return (
@@ -424,7 +424,7 @@ export function ExplorePage() {
             </div>
 
             {trending[0] && (
-              <div className="grid gap-4 lg:grid-cols-[1.12fr_1fr]">
+              <div className="grid min-w-0 gap-4 lg:grid-cols-[1.12fr_1fr]">
                 {(() => {
                   const post = trending[0];
                   const author = userById.get(post.userId);
@@ -434,7 +434,7 @@ export function ExplorePage() {
                     <article
                       data-own-post={post.userId === currentUserId ? 'true' : undefined}
                       className={cn(
-                        'liquid-glass liquid-glass-obsidian liquid-glass-interactive flex flex-col overflow-hidden text-[#F7F2ED]',
+                        'liquid-glass liquid-glass-obsidian liquid-glass-interactive flex min-w-0 flex-col overflow-hidden text-[#F7F2ED]',
                         post.userId === currentUserId && 'ring-2 ring-clay ring-offset-2 ring-offset-paper',
                       )}
                     >
@@ -500,7 +500,7 @@ export function ExplorePage() {
                   );
                 })()}
 
-                <div className="flex flex-col gap-4">
+                <div className="flex min-w-0 flex-col gap-4">
                   {trending.slice(1).map((post, index) => {
                     const author = userById.get(post.userId);
                     const metrics = metricsByPost.get(post.id);
@@ -510,19 +510,19 @@ export function ExplorePage() {
                         key={post.id}
                         data-own-post={post.userId === currentUserId ? 'true' : undefined}
                         className={cn(
-                          'card flex min-h-[178px] flex-1 overflow-hidden transition-all duration-200 hover:border-line-strong hover:shadow-lift',
+                          'card flex min-h-[168px] min-w-0 flex-1 overflow-hidden transition-all duration-200 hover:border-line-strong hover:shadow-lift',
                           post.userId === currentUserId && 'border-clay/60 ring-2 ring-clay/30 shadow-lift',
                         )}
                       >
-                        <div className="w-[41%] shrink-0 self-stretch bg-[#121010] sm:w-[44%]">
+                        <div className="w-[38%] shrink-0 self-stretch bg-[#121010] sm:w-[44%]">
                           <FeedVideo
                             recordingId={post.recordingId}
                             autoPlay={false}
                             alt={`${post.title} by ${author.displayName}`}
-                            className="h-full min-h-[178px]"
+                            className="h-full min-h-[168px]"
                           />
                         </div>
-                        <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
+                        <div className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-5">
                           <div className="flex items-center gap-2">
                             <span className="font-mono text-[10px] font-bold text-clay">0{index + 2}</span>
                             <span className="h-px w-3 bg-line-strong" aria-hidden />
@@ -542,7 +542,7 @@ export function ExplorePage() {
                               <Timer size={11} aria-hidden /> {formatCompactDuration(post.focusDurationSec)}
                             </span>
                           </div>
-                          <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+                          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
                             <SubjectBadge subject={post.subject} size="sm" />
                             <div className="flex shrink-0 items-center gap-2.5 font-mono text-[10px] font-medium text-muted">
                               <span className="inline-flex items-center gap-1">

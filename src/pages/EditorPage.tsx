@@ -572,20 +572,38 @@ export function EditorPage() {
             </div>
           </section>
 
-          {/* ----------------------------- Post copy ----------------------------- */}
+          {/* ----------------------------- Overlay editor ----------------------------- */}
+          <section className="card p-4 sm:p-5" aria-label="Overlay editor">
+            <WidgetPanel
+              widgets={draft.widgets}
+              runtime={runtime}
+              onChange={handleWidgetsChange}
+              selectedId={selectedWidgetId}
+              onSelect={setSelectedWidgetId}
+              disabled={published}
+              showTitle={false}
+            />
+            {published && (
+              <p className="mt-4 rounded-[10px] border border-line bg-paper px-3 py-2.5 text-[11.5px] leading-relaxed text-ink-soft">
+                Overlays are locked because this session is published.
+              </p>
+            )}
+          </section>
+        </div>
+
+        {/* ----------------------------- Right sticky rail ----------------------------- */}
+        <aside className="min-w-0 space-y-5 xl:sticky xl:top-6">
+          {/* Post copy */}
           <section className="card p-4 sm:p-5" aria-label="Post copy">
-            <div className="mb-4 flex items-center gap-2.5">
+            <div className="mb-3.5 flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-paper text-ink-soft">
                 <Layers size={15} aria-hidden />
               </span>
-              <div>
-                <p className="eyebrow text-clay">Post copy</p>
-                <h2 className="text-[16px] font-bold leading-tight tracking-[-0.02em] text-ink">
-                  Title &amp; caption
-                </h2>
-              </div>
+              <h2 className="text-[15px] font-bold leading-tight tracking-[-0.02em] text-ink">
+                Title &amp; caption
+              </h2>
             </div>
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
                   <label htmlFor="editor-title" className="text-[12.5px] font-semibold text-ink-soft">
@@ -612,25 +630,17 @@ export function EditorPage() {
                 </div>
                 <textarea
                   id="editor-caption"
-                  rows={4}
+                  rows={3}
                   maxLength={500}
                   value={draft.caption}
                   onChange={(event) => updateDraft(draft.id, { caption: event.target.value })}
-                  placeholder="What were you working on? What got you unstuck? What would you tell the you from the start of the session?"
+                  placeholder="What did you work on?"
                   className="field-textarea text-[13.5px]"
                 />
-                <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                  {published
-                    ? 'This session is live — edits here update your published post straight away.'
-                    : 'You can keep editing this after exporting. It appears on the post when you publish.'}
-                </p>
               </div>
             </div>
           </section>
-        </div>
 
-        {/* ----------------------------- Sidebar ----------------------------- */}
-        <aside className="min-w-0 space-y-5">
           <section className="card p-4 sm:p-5" aria-label="Export and publish">
             <div className="mb-4 flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-paper text-ink-soft">
@@ -788,24 +798,6 @@ export function EditorPage() {
                 </p>
               )}
             </div>
-          </section>
-
-          <section className="card p-4 sm:p-5" aria-label="Overlay editor">
-            <WidgetPanel
-              widgets={draft.widgets}
-              runtime={runtime}
-              onChange={handleWidgetsChange}
-              selectedId={selectedWidgetId}
-              onSelect={setSelectedWidgetId}
-              disabled={published}
-              showTitle={false}
-            />
-            {published && (
-              <p className="mt-4 rounded-[10px] border border-line bg-paper px-3 py-2.5 text-[11.5px] leading-relaxed text-ink-soft">
-                Overlays are locked because this session is published. Copy edits in the title and caption still
-                update the post.
-              </p>
-            )}
           </section>
 
           <p className="px-1 font-mono text-[9px] uppercase leading-relaxed tracking-[0.1em] text-muted">

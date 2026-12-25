@@ -48,6 +48,7 @@ const STYLE_SWATCH: Record<
 > = {
   solid: { bg: '#181412', border: 'transparent', label: 'rgba(255,251,245,0.55)', value: '#FFFBF5' },
   paper: { bg: '#FFFDFA', border: '#E4BEB6', label: 'rgba(24,20,18,0.45)', value: '#181412' },
+  glass: { bg: 'linear-gradient(145deg, rgba(160,175,185,0.55), rgba(45,42,48,0.6))', border: 'rgba(255,255,255,0.65)', label: 'rgba(255,255,255,0.78)', value: '#FFFFFF' },
   accent: { bg: '#B51D04', border: 'transparent', label: 'rgba(255,251,245,0.65)', value: '#FFFBF5' },
   outline: { bg: '#3B322E', border: '#FFFBF5', label: 'rgba(255,251,245,0.65)', value: '#FFFBF5' },
   ghost: { bg: '#241E1B', border: 'transparent', label: 'rgba(255,251,245,0.5)', value: '#FFFBF5' },
@@ -294,7 +295,7 @@ export function WidgetPanel({
                   >
                     <span
                       className="flex h-7 w-full flex-col items-center justify-center gap-[3px] rounded-[5px] border"
-                      style={{ backgroundColor: swatch.bg, borderColor: swatch.border }}
+                      style={{ background: swatch.bg, borderColor: swatch.border }}
                       aria-hidden
                     >
                       <span className="h-[2px] w-4 rounded-full" style={{ backgroundColor: swatch.label }} />
