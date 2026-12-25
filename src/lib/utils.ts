@@ -111,6 +111,18 @@ export function formatMessageTime(iso: string): string {
   return format(date, 'd MMM yy');
 }
 
+/** X-style post timestamp: "now", "12 min", "3 h", or "Dec 24" when ≥ 1 day old. */
+export function formatRelativePostTime(iso: string): string {
+  const date = new Date(iso);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  if (diffMs < 60_000) return 'now';
+  if (diffMs < 3_600_000) return `${Math.floor(diffMs / 60_000)} min`;
+  if (diffMs < 86_400_000) return `${Math.floor(diffMs / 3_600_000)} h`;
+  if (isSameYear(date, now)) return format(date, 'MMM d');
+  return format(date, 'MMM d, yyyy');
+}
+
 export function pluralize(count: number, singular: string, plural?: string): string {
   return `${count} ${count === 1 ? singular : plural ?? `${singular}s`}`;
 }

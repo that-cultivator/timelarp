@@ -8,9 +8,10 @@ import { Avatar } from '../ui/Avatar';
 import { SubjectBadge } from '../ui/SubjectBadge';
 import { PixelBanner } from '../ui/PixelBanner';
 import { FollowButton } from './FollowButton';
+import { UserHoverCard } from './UserHoverCard';
 import { FeedVideo } from '../video/FeedVideo';
 import { CommentsDrawer } from './CommentsDrawer';
-import { cn, formatCompactDuration, formatPostDate } from '../../lib/utils';
+import { cn, formatCompactDuration, formatRelativePostTime } from '../../lib/utils';
 
 interface PostCardProps {
   post: Post;
@@ -139,40 +140,61 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
       data-post-id={post.id}
       aria-labelledby={`post-title-${post.id}`}
     >
-      <header className="flex items-center gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
-        <Link to={`/profile/${author.id}`} aria-label={`${author.displayName}’s profile`} className="shrink-0">
-          <Avatar src={author.avatar} config={author.avatarConfig} name={author.displayName} size={42} />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <Link
-              to={`/profile/${author.id}`}
-              className="truncate text-[13.5px] font-bold leading-tight tracking-[-0.01em] text-ink hover:underline hover:decoration-line-strong hover:underline-offset-2"
-            >
-              {author.displayName}
-            </Link>
-            {isOwn && (
-              <PixelBanner
-                variant="ticket"
-                size="sm"
-                fill="#FFFBF5"
-                stroke="#5B403B"
-                textColor="#5B403B"
-                rivet="#8A7773"
-                className="shrink-0"
+      <header className="flex items-start gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
+        <UserHoverCard userId={author.id} className="shrink-0">
+          <Link to={`/profile/${author.id}`} aria-label={`${author.displayName}’s profile`} className="block shrink-0">
+            <Avatar src={author.avatar} config={author.avatarConfig} name={author.displayName} size={42} />
+          </Link>
+        </UserHoverCard>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <UserHoverCard userId={author.id} className="inline-flex min-w-0 max-w-full items-center">
+                <Link
+                  to={`/profile/${author.id}`}
+                  className="truncate text-[14px] font-bold leading-tight tracking-[-0.015em] text-ink hover:underline hover:decoration-line-strong hover:underline-offset-2"
+                >
+                  {author.displayName}
+                </Link>
+              </UserHoverCard>
+              <span className="truncate text-[13px] font-normal leading-tight text-muted">
+                @{author.username}
+              </span>
+              <span className="text-[12px] leading-none text-muted/70" aria-hidden>
+                ·
+              </span>
+              <time
+                dateTime={post.createdAt}
+                title={new Date(post.createdAt).toLocaleString()}
+                className="shrink-0 text-[13px] font-normal leading-tight text-muted"
               >
-                You
-              </PixelBanner>
-            )}
+                {formatRelativePostTime(post.createdAt)}
+              </time>
+              {isOwn && (
+                <PixelBanner
+                  variant="ticket"
+                  size="sm"
+                  fill="#FFFBF5"
+                  stroke="#5B403B"
+                  textColor="#5B403B"
+                  rivet="#8A7773"
+                  className="ml-0.5 shrink-0"
+                >
+                  You
+                </PixelBanner>
+              )}
+            </div>
+            {!isOwn && <FollowButton userId={author.id} stopPropagation className="shrink-0" />}
           </div>
-          <p className="mt-1 truncate text-[11.5px] leading-none text-muted">
-            @{author.username} <span className="px-0.5 opacity-60">·</span> {formatPostDate(post.createdAt)}
-          </p>
         </div>
-        {!isOwn && <FollowButton userId={author.id} stopPropagation />}
       </header>
 
-      <div className="px-4 pb-3.5 pt-3.5 sm:px-5">
+      <div
+        className={cn(
+          'pb-3.5 pr-4 pt-1 sm:pr-5',
+          isDetail ? 'pl-4 pt-3.5 sm:pl-5' : 'pl-[70px] sm:pl-[74px]',
+        )}
+      >
         <SubjectBadge subject={post.subject} activity={post.activity} size="sm" />
         {isDetail ? (
           <h1
@@ -184,7 +206,7 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
         ) : (
           <h2
             id={`post-title-${post.id}`}
-            className="mt-2.5 text-balance font-serif text-[27px] leading-[1.04] tracking-[-0.01em] text-ink sm:text-[30px]"
+            className="mt-2 text-balance font-serif text-[23px] leading-[1.08] tracking-[-0.01em] text-ink sm:text-[26px]"
           >
             <Link to={`/post/${post.id}`} className="transition-colors hover:text-clay-dark">
               {post.title}
@@ -192,13 +214,13 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
           </h2>
         )}
         {post.caption && (
-          <p className="mt-2 whitespace-pre-line text-pretty text-[13.5px] leading-[1.62] text-ink-soft">
+          <p className="mt-1.5 whitespace-pre-line text-pretty text-[13.5px] leading-[1.6] text-ink-soft">
             {post.caption}
           </p>
         )}
       </div>
 
-      <div className="px-2 sm:px-3">
+      <div className={cn(isDetail ? 'px-2 sm:px-3' : 'pl-[70px] pr-4 sm:pl-[74px] sm:pr-5')}>
         <div
           data-video-area
           onClick={(event) => event.stopPropagation()}
@@ -214,7 +236,10 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
 
       <footer
         onClick={(event) => event.stopPropagation()}
-        className="flex cursor-default items-center justify-between gap-2 px-3 pb-2.5 pt-2 sm:px-4"
+        className={cn(
+          'flex cursor-default items-center justify-between gap-2 pb-2.5 pt-2',
+          isDetail ? 'px-3 sm:px-4' : 'pl-[70px] pr-3 sm:pl-[74px] sm:pr-4',
+        )}
       >
         <div className="flex flex-1 items-center gap-6 sm:gap-12">
           <button

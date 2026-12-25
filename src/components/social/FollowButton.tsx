@@ -13,14 +13,27 @@ interface FollowButtonProps {
   className?: string;
   fullWidth?: boolean;
   stopPropagation?: boolean;
+  onConfirmOpenChange?: (open: boolean) => void;
 }
 
-export function FollowButton({ userId, size = 'sm', className, fullWidth, stopPropagation }: FollowButtonProps) {
+export function FollowButton({
+  userId,
+  size = 'sm',
+  className,
+  fullWidth,
+  stopPropagation,
+  onConfirmOpenChange,
+}: FollowButtonProps) {
   const currentUserId = useAppStore((s) => s.currentUserId);
   const targetUser = useAppStore((s) => s.users.find((u) => u.id === userId));
   const follows = useAppStore((s) => s.follows);
   const toggleFollow = useAppStore((s) => s.toggleFollow);
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmOpen, setConfirmOpenState] = useState(false);
+
+  const setConfirmOpen = (open: boolean) => {
+    setConfirmOpenState(open);
+    onConfirmOpenChange?.(open);
+  };
 
   useEffect(() => {
     if (!confirmOpen) return;
