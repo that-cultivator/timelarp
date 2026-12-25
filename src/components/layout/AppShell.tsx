@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { MobileNav } from './MobileNav';
@@ -19,6 +19,8 @@ function readInitialCollapsed(): boolean {
 
 export function AppShell() {
   const storageError = useAppStore((s) => s.storageError);
+  const { pathname } = useLocation();
+  const isFeed = pathname === '/';
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialCollapsed);
 
   const toggleSidebar = () => {
@@ -71,7 +73,12 @@ export function AppShell() {
         <MobileTopBar />
         <main
           id="main-content"
-          className="mx-auto w-full max-w-[1360px] px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-9"
+          className={cn(
+            'w-full pb-28 lg:pb-16',
+            isFeed
+              ? 'px-0 pt-0'
+              : 'mx-auto max-w-[1360px] px-4 pt-6 sm:px-6 lg:px-10 lg:pt-9',
+          )}
         >
           {storageError && (
             <div

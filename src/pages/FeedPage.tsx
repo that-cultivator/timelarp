@@ -96,8 +96,8 @@ export function FeedPage() {
 
   return (
     <>
-      <div className="xl:mx-auto xl:grid xl:max-w-[1080px] xl:grid-cols-[minmax(0,680px)_300px] xl:items-start xl:justify-center xl:gap-10">
-        <div className="mx-auto min-h-[calc(100dvh-1rem)] w-full max-w-[680px] sm:border-x sm:border-line xl:mx-0 xl:-mb-16 xl:-mt-9 xl:min-h-dvh xl:pb-16 xl:pt-9">
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_348px] xl:items-start">
+        <div className="min-h-dvh w-full max-w-[760px] px-0 pt-6 sm:border-x sm:border-line lg:border-l-0 lg:pt-9 xl:max-w-none">
           <PageHeader
             title={
               <>
@@ -131,10 +131,10 @@ export function FeedPage() {
                 />
               </button>
             }
-            className="mb-5 sm:px-5"
+            className="mb-5 px-4 sm:px-6"
           />
 
-          <div className="flex items-end justify-between gap-4 border-t border-line sm:px-5">
+          <div className="flex items-end justify-between gap-4 border-t border-line px-4 sm:px-6">
             <Tabs<FeedTab>
               ariaLabel="Feed filter"
               items={[
@@ -181,7 +181,7 @@ export function FeedPage() {
         </div>
 
         {/* Right rail — desktop wide only */}
-        <aside className="hidden xl:sticky xl:top-8 xl:flex xl:flex-col xl:gap-4">
+        <aside className="hidden xl:sticky xl:top-0 xl:flex xl:flex-col xl:gap-4 xl:px-6 xl:py-8">
           <section className="card p-4">
             <div className="flex items-center justify-between">
               <p className="eyebrow text-clay">Today at your desk</p>
