@@ -109,10 +109,9 @@ function NavIcon({ name, active, prominent }: { name: NavKey; active: boolean; p
   );
 }
 
-const NAV_ITEMS: Array<{ to: string; key: NavKey; label: string; end?: boolean; prominent?: boolean; badge?: 'notifications' }> = [
+const NAV_ITEMS: Array<{ to: string; key: NavKey; label: string; end?: boolean; badge?: 'notifications' }> = [
   { to: '/', key: 'home', label: 'Home', end: true },
   { to: '/explore', key: 'explore', label: 'Explore' },
-  { to: '/studio', key: 'record', label: 'Record', prominent: true },
   { to: '/statistics', key: 'statistics', label: 'Statistics' },
   { to: '/notifications', key: 'notifications', label: 'Notifications', badge: 'notifications' },
   { to: '/profile', key: 'profile', label: 'Profile' },
@@ -190,7 +189,10 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
         {/* Primary navigation */}
         <nav
           aria-label="Primary"
-          className={cn('flex-1 px-3.5', collapsed ? 'overflow-visible' : 'overflow-y-auto overflow-x-hidden')}
+          className={cn(
+            'flex flex-1 flex-col px-3.5 pb-4',
+            collapsed ? 'overflow-visible' : 'overflow-y-auto overflow-x-hidden',
+          )}
         >
           <ul className="space-y-1">
             {NAV_ITEMS.map((item) => (
@@ -203,13 +205,9 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
                     cn(
                       'group relative flex h-[42px] items-center rounded-[11px] pl-3.5 pr-3.5 text-[14px] tracking-[-0.015em] transition-[background-color,color,box-shadow,transform,gap] duration-150 active:scale-[0.98]',
                       collapsed ? 'gap-0' : 'gap-3.5',
-                      item.prominent
-                        ? isActive
-                          ? 'bg-clay-dark font-bold text-surface shadow-vermilion'
-                          : 'bg-clay font-semibold text-surface shadow-vermilion hover:bg-clay-dark'
-                        : isActive
-                          ? 'font-extrabold text-ink hover:bg-surface/65'
-                          : 'font-medium text-ink-soft hover:bg-surface/65 hover:text-ink',
+                      isActive
+                        ? 'font-extrabold text-ink hover:bg-surface/65'
+                        : 'font-medium text-ink-soft hover:bg-surface/65 hover:text-ink',
                     )
                   }
                 >
@@ -218,10 +216,10 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
                       <span
                         className={cn(
                           'relative flex shrink-0 items-center justify-center',
-                          !item.prominent && (isActive ? 'text-ink' : 'text-ink-soft group-hover:text-ink'),
+                          isActive ? 'text-ink' : 'text-ink-soft group-hover:text-ink',
                         )}
                       >
-                        <NavIcon name={item.key} active={isActive} prominent={item.prominent} />
+                        <NavIcon name={item.key} active={isActive} />
                         {item.badge === 'notifications' && unread > 0 && collapsed && (
                           <span
                             aria-hidden
@@ -273,16 +271,60 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
               </li>
             ))}
           </ul>
+
+          {/* Dedicated Record CTA pushed down with generous gap above bottom stats */}
+          <div className="mt-auto pt-8">
+            <NavLink
+              to="/studio"
+              aria-label={collapsed ? 'Record' : undefined}
+              className={({ isActive }) =>
+                cn(
+                  'group relative flex h-[44px] items-center rounded-[12px] pl-3.5 pr-3.5 text-[14px] tracking-[-0.015em] shadow-vermilion transition-[background-color,color,box-shadow,transform,gap] duration-150 active:scale-[0.98]',
+                  collapsed ? 'gap-0' : 'gap-3',
+                  isActive
+                    ? 'bg-clay-dark font-bold text-surface'
+                    : 'bg-clay font-semibold text-surface hover:bg-clay-dark',
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span className="relative flex shrink-0 items-center justify-center">
+                    <NavIcon name="record" active={isActive} prominent />
+                  </span>
+                  <span
+                    className={cn(
+                      'flex-1 overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform]',
+                      EASE,
+                      collapsed
+                        ? 'max-w-0 -translate-x-2 opacity-0 pointer-events-none'
+                        : 'max-w-[160px] translate-x-0 opacity-100',
+                    )}
+                  >
+                    Record
+                  </span>
+                  {collapsed && (
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute left-[calc(100%+14px)] top-1/2 z-[60] -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[8px] bg-ink px-2.5 py-1.5 text-[12px] font-semibold leading-none text-surface opacity-0 shadow-[0_8px_22px_-6px_rgba(24,20,18,0.45)] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+                    >
+                      Record
+                    </span>
+                  )}
+                </>
+              )}
+            </NavLink>
+          </div>
         </nav>
 
-        {/* Bottom focus summary + profile */}
-        <div className="border-t border-line px-3.5 pb-5 pt-3.5">
+        {/* Bottom compact streak stat + profile */}
+        <div className="border-t border-line px-3.5 pb-4 pt-2.5">
           {currentUser && stats && (
             <div
               className={cn(
                 'grid overflow-hidden transition-[grid-template-rows,opacity,margin]',
                 EASE,
-                collapsed ? 'mb-0 grid-rows-[0fr] opacity-0 pointer-events-none' : 'mb-2 grid-rows-[1fr] opacity-100',
+                collapsed ? 'mb-0 grid-rows-[0fr] opacity-0 pointer-events-none' : 'mb-1.5 grid-rows-[1fr] opacity-100',
               )}
               aria-hidden={collapsed || undefined}
             >
@@ -291,30 +333,33 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
                   to="/statistics"
                   tabIndex={collapsed ? -1 : undefined}
                   className={cn(
-                    'group block rounded-[11px] px-3.5 py-2.5 transition-[background-color,transform] hover:bg-surface/75',
+                    'group block rounded-[10px] px-3.5 py-1.5 transition-[background-color,transform] hover:bg-surface/75',
                     EASE,
                     collapsed ? 'scale-95' : 'scale-100',
                   )}
                 >
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="whitespace-nowrap font-display text-[20px] font-bold leading-none tracking-[-0.035em] text-ink tabular-nums">
-                      {formatCompactDuration(stats.todayFocusSec)}
-                    </span>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="whitespace-nowrap font-display text-[14.5px] font-bold leading-none tracking-[-0.03em] text-ink tabular-nums">
+                        {formatCompactDuration(stats.todayFocusSec)}
+                      </span>
+                      <span className="text-[10px] font-medium leading-none text-muted">today</span>
+                    </div>
                     {stats.currentStreak > 0 && (
-                      <span className="whitespace-nowrap text-[11px] font-semibold leading-none text-clay tabular-nums">
+                      <span className="whitespace-nowrap text-[10.5px] font-semibold leading-none text-clay tabular-nums">
                         {stats.currentStreak}d streak
                       </span>
                     )}
                   </div>
 
-                  <div className="mt-2.5 flex h-[18px] items-end gap-[5px]" aria-hidden>
+                  <div className="mt-1.5 flex h-[10px] items-end gap-[3px]" aria-hidden>
                     {last7.map((day) => {
-                      const pct = day.seconds > 0 ? Math.max(22, Math.round((day.seconds / maxDaySec) * 100)) : 14;
+                      const pct = day.seconds > 0 ? Math.max(25, Math.round((day.seconds / maxDaySec) * 100)) : 18;
                       return (
                         <span
                           key={day.key}
                           className={cn(
-                            'flex-1 rounded-[2px] transition-colors',
+                            'flex-1 rounded-[1.5px] transition-colors',
                             day.isToday
                               ? 'bg-clay'
                               : day.seconds > 0
@@ -325,11 +370,6 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
                         />
                       );
                     })}
-                  </div>
-
-                  <div className="mt-2 flex items-center justify-between whitespace-nowrap text-[11px] font-medium leading-none text-muted tabular-nums">
-                    <span>Today</span>
-                    <span>{stats.totalSessions} sessions</span>
                   </div>
                 </NavLink>
               </div>
