@@ -4,13 +4,14 @@ import { cn } from '../../lib/utils';
 interface PageHeaderProps {
   eyebrow?: string;
   title: ReactNode;
+  titleClassName?: string;
   description?: ReactNode;
   actions?: ReactNode;
   className?: string;
   align?: 'between' | 'start';
 }
 
-export function PageHeader({ eyebrow, title, description, actions, className, align = 'between' }: PageHeaderProps) {
+export function PageHeader({ eyebrow, title, titleClassName, description, actions, className, align = 'between' }: PageHeaderProps) {
   return (
     <header
       className={cn(
@@ -26,7 +27,7 @@ export function PageHeader({ eyebrow, title, description, actions, className, al
             <p className="eyebrow text-ink-soft">{eyebrow}</p>
           </div>
         )}
-        <h1 className="display-title text-balance">{title}</h1>
+        <h1 className={cn('display-title text-balance', titleClassName)}>{title}</h1>
         {description && (
           <p className="mt-3 max-w-[560px] text-pretty text-[14px] leading-relaxed text-ink-soft sm:text-[14.5px]">
             {description}

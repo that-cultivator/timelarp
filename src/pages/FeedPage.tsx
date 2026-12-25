@@ -103,6 +103,7 @@ export function FeedPage() {
                 {greetingFor(now)}, <em>{firstName}.</em>
               </>
             }
+            titleClassName="leading-[1.22]"
             description="See what campus is shipping today."
             actions={
               <button
