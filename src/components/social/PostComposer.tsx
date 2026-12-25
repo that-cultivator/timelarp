@@ -4,7 +4,6 @@ import { ArrowRight, CheckCircle2, Clapperboard, Film, Send, Video } from 'lucid
 import { Modal } from '../ui/Modal';
 import { Button, buttonStyles } from '../ui/Button';
 import { SubjectBadge } from '../ui/SubjectBadge';
-import { EmptyState } from '../ui/EmptyState';
 import { useToast } from '../ui/Toast';
 import { useAppStore } from '../../store/useAppStore';
 import { cn, formatCompactDuration, formatShortDate } from '../../lib/utils';
@@ -18,7 +17,6 @@ interface PostComposerProps {
 export function PostComposer({ open, onClose, onPublished }: PostComposerProps) {
   const currentUserId = useAppStore((s) => s.currentUserId);
   const drafts = useAppStore((s) => s.drafts);
-  const posts = useAppStore((s) => s.posts);
   const updateDraft = useAppStore((s) => s.updateDraft);
   const publishDraft = useAppStore((s) => s.publishDraft);
   const toast = useToast();
@@ -32,7 +30,6 @@ export function PostComposer({ open, onClose, onPublished }: PostComposerProps) 
   );
   const ready = useMemo(() => userDrafts.filter((d) => !d.publishedPostId && d.exportedRecordingId), [userDrafts]);
   const pending = useMemo(() => userDrafts.filter((d) => !d.publishedPostId && !d.exportedRecordingId), [userDrafts]);
-  const publishedCount = posts.filter((p) => p.userId === currentUserId).length;
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [caption, setCaption] = useState('');
@@ -80,44 +77,37 @@ export function PostComposer({ open, onClose, onPublished }: PostComposerProps) 
       onClose={() => {
         if (!submitting) onClose();
       }}
-      eyebrow="New post"
       title="Share a session"
-      maxWidth="md"
+      maxWidth="sm"
     >
       {ready.length === 0 && pending.length === 0 ? (
-        <EmptyState
-          compact
-          icon={<Clapperboard size={20} />}
-          eyebrow="Nothing waiting"
-          title="Your first timelapse starts in the studio"
-          description="Record a focus session, add a few overlays, export it with the TimeLarp watermark, then share it right here."
-          action={
-            <>
-              <Link to="/studio" onClick={onClose} className={buttonStyles({ variant: 'primary', size: 'md' })}>
-                <Video size={15} aria-hidden />
-                Open Recording Studio
-              </Link>
-              {publishedCount > 0 && (
-                <span className="text-[12px] text-muted">You’ve already shared {publishedCount}.</span>
-              )}
-            </>
-          }
-        />
+        <div className="flex flex-col items-center px-2 py-8 text-center">
+          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-ink">
+            <Clapperboard size={20} strokeWidth={1.9} aria-hidden />
+          </span>
+          <p className="text-[16px] font-bold tracking-[-0.015em] text-ink">No drafts yet</p>
+          <p className="mt-1 text-[13.5px] text-muted">Record a session to share it.</p>
+          <Link
+            to="/studio"
+            onClick={onClose}
+            className={buttonStyles({ variant: 'primary', size: 'md', className: 'mt-5 rounded-full px-5' })}
+          >
+            <Video size={15} aria-hidden />
+            Open Studio
+          </Link>
+        </div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {ready.length === 0 && pending.length > 0 && (
-            <div className="rounded-[12px] border border-butter/60 bg-butter-soft px-4 py-3.5">
-              <p className="text-[13px] font-bold text-ink">Your take is nearly ready.</p>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-ink-soft">
-                Open it in the editor, check your overlays, and export the watermarked video to publish it here.
-              </p>
-            </div>
+            <p className="rounded-[12px] border border-butter/60 bg-butter-soft px-3.5 py-2.5 text-[13px] font-medium text-ink">
+              Export a draft in the editor to publish it.
+            </p>
           )}
 
           {ready.length > 0 && (
             <>
               <div>
-                <p className="field-label">Choose an exported session</p>
+                <p className="field-label">Select session</p>
                 <div className="space-y-2">
                   {ready.map((draft) => {
                     const active = selected?.id === draft.id;
@@ -136,19 +126,19 @@ export function PostComposer({ open, onClose, onPublished }: PostComposerProps) 
                       >
                         <span
                           className={cn(
-                            'flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px]',
+                            'flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]',
                             active ? 'bg-ink text-surface' : 'bg-surface-2 text-ink-soft',
                           )}
                         >
-                          <Film size={19} strokeWidth={1.8} aria-hidden />
+                          <Film size={18} strokeWidth={1.8} aria-hidden />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-bold text-ink">
+                          <span className="block truncate text-[13.5px] font-bold text-ink">
                             {draft.title || 'Untitled session'}
                           </span>
                           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
                             <SubjectBadge subject={draft.subject} size="sm" />
-                            <span>{formatCompactDuration(draft.durationSec)} focus</span>
+                            <span>{formatCompactDuration(draft.durationSec)}</span>
                             <span className="opacity-50">·</span>
                             <span>{formatShortDate(draft.updatedAt)}</span>
                           </span>
@@ -165,7 +155,7 @@ export function PostComposer({ open, onClose, onPublished }: PostComposerProps) 
                   <label htmlFor="composer-caption" className="text-[12.5px] font-semibold text-ink-soft">
                     Caption
                   </label>
-                  <span className="font-mono text-[10px] text-muted">{caption.length}/500</span>
+                  <span className="font-mono text-[10px] text-muted tabular-nums">{caption.length}/500</span>
                 </div>
                 <textarea
                   id="composer-caption"
@@ -173,16 +163,16 @@ export function PostComposer({ open, onClose, onPublished }: PostComposerProps) 
                   maxLength={500}
                   value={caption}
                   onChange={(event) => setCaption(event.target.value)}
-                  placeholder="What did you work on? What almost broke? What clicked?"
-                  className="field-textarea text-[13.5px]"
+                  placeholder="Add a caption…"
+                  className="field-textarea text-[14px]"
                 />
-                <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                  Your exported video already carries the TimeLarp watermark. Your session length ({selected ? formatCompactDuration(selected.durationSec) : '—'}) will appear on the post.
-                </p>
               </div>
 
-              <div className="flex flex-col-reverse gap-2.5 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-3">
+              <div className="flex items-center justify-between gap-2.5 border-t border-line pt-4">
+                <Link to="/studio" onClick={onClose} className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-ink-soft hover:text-ink">
+                  Record new <ArrowRight size={13} aria-hidden />
+                </Link>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={onClose}
@@ -190,38 +180,36 @@ export function PostComposer({ open, onClose, onPublished }: PostComposerProps) 
                   >
                     Cancel
                   </button>
-                  <Link to="/studio" onClick={onClose} className="link-quiet inline-flex items-center gap-1 text-[12px]">
-                    Record a new one <ArrowRight size={12} aria-hidden />
-                  </Link>
+                  <Button
+                    variant="primary"
+                    onClick={handlePublish}
+                    loading={submitting}
+                    disabled={!selected}
+                    icon={<Send size={14} aria-hidden />}
+                    className="rounded-full px-5"
+                  >
+                    Publish
+                  </Button>
                 </div>
-                <Button
-                  variant="primary"
-                  onClick={handlePublish}
-                  loading={submitting}
-                  disabled={!selected}
-                  icon={<Send size={14} aria-hidden />}
-                >
-                  Publish to feed
-                </Button>
               </div>
             </>
           )}
 
           {pending.length > 0 && (
-            <div className={cn('rounded-[12px] border border-line bg-paper px-3.5 py-3', ready.length > 0 && 'mt-1')}>
-              <p className="eyebrow mb-2 text-[9px] text-muted">Waiting for export</p>
+            <div className="rounded-[12px] border border-line bg-paper px-3.5 py-3">
+              <p className="mb-2 text-[11.5px] font-semibold text-muted">Not exported</p>
               <ul className="space-y-1.5">
                 {pending.map((draft) => (
                   <li key={draft.id} className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 truncate text-[12.5px] font-semibold text-ink">
+                    <span className="min-w-0 truncate text-[13px] font-semibold text-ink">
                       {draft.title || 'Untitled session'}
                     </span>
                     <Link
                       to={`/editor/${draft.id}`}
                       onClick={onClose}
-                      className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-semibold text-clay-dark hover:underline hover:underline-offset-2"
+                      className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-clay hover:underline hover:underline-offset-2"
                     >
-                      Finish in editor <ArrowRight size={12} aria-hidden />
+                      Edit <ArrowRight size={12} aria-hidden />
                     </Link>
                   </li>
                 ))}
