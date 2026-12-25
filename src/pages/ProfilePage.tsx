@@ -713,6 +713,7 @@ export function ProfilePage() {
       {isOwn && profile && (
         <EditProfileModal
           open={editProfileOpen}
+          suspended={avatarBuilderOpen}
           onClose={() => setEditProfileOpen(false)}
           user={profile}
           followersCount={followersCount}

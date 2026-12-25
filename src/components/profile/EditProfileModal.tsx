@@ -11,6 +11,7 @@ import { cn } from '../../lib/utils';
 
 interface EditProfileModalProps {
   open: boolean;
+  suspended?: boolean;
   onClose: () => void;
   user: User;
   followersCount: number;
@@ -48,6 +49,7 @@ function normalizeUrl(value: string): string {
 
 export function EditProfileModal({
   open,
+  suspended = false,
   onClose,
   user,
   followersCount,
@@ -57,6 +59,7 @@ export function EditProfileModal({
 }: EditProfileModalProps) {
   const toast = useToast();
   const bannerInputRef = useRef<HTMLInputElement>(null);
+  const wasOpenRef = useRef(false);
 
   const [preview, setPreview] = useState(false);
   const [displayName, setDisplayName] = useState(user.displayName);
@@ -69,20 +72,22 @@ export function EditProfileModal({
   const [interests, setInterests] = useState<string[]>(user.interests);
 
   useEffect(() => {
-    if (!open) return;
-    setPreview(false);
-    setDisplayName(user.displayName);
-    setBio(user.bio);
-    setSchool(user.school);
-    setLocation(user.location ?? '');
-    setWebsite(user.website ?? '');
-    setBirthDate(user.birthDate ?? '');
-    setBanner(user.banner ?? '');
-    setInterests(user.interests);
+    if (open && !wasOpenRef.current) {
+      setPreview(false);
+      setDisplayName(user.displayName);
+      setBio(user.bio);
+      setSchool(user.school);
+      setLocation(user.location ?? '');
+      setWebsite(user.website ?? '');
+      setBirthDate(user.birthDate ?? '');
+      setBanner(user.banner ?? '');
+      setInterests(user.interests);
+    }
+    wasOpenRef.current = open;
   }, [open, user]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || suspended) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
@@ -93,9 +98,9 @@ export function EditProfileModal({
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', onKey);
     };
-  }, [open, onClose]);
+  }, [open, suspended, onClose]);
 
-  if (!open) return null;
+  if (!open || suspended) return null;
 
   const handleBannerFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
