@@ -11,8 +11,11 @@ interface BrandProps {
   onClick?: () => void;
 }
 
-const LOCKUP_HEIGHTS = { sm: 26, md: 34, lg: 44 };
-const MARK_SIZES = { sm: 30, md: 36, lg: 46 };
+const SIZES = {
+  sm: { mark: 26, wordmark: 17, gap: 'gap-2' },
+  md: { mark: 32, wordmark: 21, gap: 'gap-2.5' },
+  lg: { mark: 42, wordmark: 28, gap: 'gap-3' },
+};
 
 function BrandMark({ size, tone }: { size: number; tone: 'light' | 'dark' }) {
   const src = tone === 'dark' ? branding.logoMarkDarkUrl : branding.logoMarkUrl;
@@ -22,27 +25,36 @@ function BrandMark({ size, tone }: { size: number; tone: 'light' | 'dark' }) {
       alt=""
       width={size}
       height={size}
-      className="shrink-0 rounded-[10px] object-cover"
+      draggable={false}
+      className="shrink-0 select-none object-contain"
       style={{ width: size, height: size }}
     />
   );
 }
 
 export function Brand({ to = '/', tone = 'light', size = 'md', markOnly = false, className, onClick }: BrandProps) {
+  const metrics = SIZES[size];
+  const wordmarkSrc = tone === 'dark' ? branding.wordmarkDarkUrl : branding.wordmarkUrl;
+
   const content = markOnly ? (
-    <BrandMark size={MARK_SIZES[size]} tone={tone} />
+    <BrandMark size={metrics.mark} tone={tone} />
   ) : (
-    <img
-      src={tone === 'dark' ? branding.logoDarkUrl : branding.logoLightUrl}
-      alt={`${branding.name} — ${branding.tagline}`}
-      draggable={false}
-      className="w-auto select-none"
-      style={{ height: LOCKUP_HEIGHTS[size] }}
-    />
+    <>
+      <BrandMark size={metrics.mark} tone={tone} />
+      <img
+        src={wordmarkSrc}
+        alt={branding.name}
+        draggable={false}
+        className="w-auto shrink-0 translate-y-[0.5px] select-none object-contain"
+        style={{ height: metrics.wordmark }}
+      />
+    </>
   );
 
+  const classes = cn('inline-flex items-center leading-none', metrics.gap, className);
+
   if (!to) {
-    return <span className={cn('inline-flex items-center gap-2.5', className)}>{content}</span>;
+    return <span className={classes}>{content}</span>;
   }
 
   return (
@@ -50,7 +62,7 @@ export function Brand({ to = '/', tone = 'light', size = 'md', markOnly = false,
       to={to}
       onClick={onClick}
       aria-label={`${branding.name} home`}
-      className={cn('inline-flex items-center gap-2.5 rounded-[10px] transition-transform duration-150 active:scale-[0.98]', className)}
+      className={cn(classes, 'rounded-[6px] transition-transform duration-150 active:scale-[0.98]')}
     >
       {content}
     </Link>

@@ -34,13 +34,8 @@ export function Sidebar() {
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-[256px] flex-col border-r border-line bg-[#FBF2EE] lg:flex">
-      <div className="px-6 pb-6 pt-7">
+      <div className="px-7 pb-6 pt-7">
         <Brand to="/" size="md" />
-        <p className="mt-4 font-mono text-[9px] font-medium uppercase leading-[1.7] tracking-[0.19em] text-muted">
-          Proof of focus,
-          <br />
-          sped up.
-        </p>
       </div>
 
       <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3.5">

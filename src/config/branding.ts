@@ -18,9 +18,14 @@ export const branding = {
   logoDarkUrl: '/brand/timelarp-lockup-white.png',
   /** Back-compat alias used by older code paths. */
   logoUrl: '/brand/timelarp-lockup-black.png',
-  /** Cropped square mark on cream. */
-  logoMarkUrl: '/brand/timelarp-mark.png',
-  logoMarkDarkUrl: '/brand/timelarp-mark-dark.png',
+  /** Tight, transparent square mark for light surfaces. */
+  logoMarkUrl: '/brand/timelarp-mark-transparent-ink.png',
+  /** Tight, transparent square mark for dark surfaces. */
+  logoMarkDarkUrl: '/brand/timelarp-mark-transparent-cream.png',
+  /** Tight, transparent wordmark for light surfaces. */
+  wordmarkUrl: '/brand/timelarp-wordmark-transparent-ink.png',
+  /** Tight, transparent wordmark for dark surfaces. */
+  wordmarkDarkUrl: '/brand/timelarp-wordmark-transparent-cream.png',
   year: new Date().getFullYear(),
   demoEmail: 'maya@timelarp.app',
   demoPassword: 'focus123',
