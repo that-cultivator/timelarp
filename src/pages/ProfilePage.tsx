@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import {
+  ArrowLeft,
   Award,
   Bookmark,
+  CalendarDays,
   Clapperboard,
   Flame,
   GraduationCap,
@@ -13,7 +15,6 @@ import {
   Lock,
   MessageCircle,
   Palette,
-  Pencil,
   Send,
   Share2,
   Timer,
@@ -26,9 +27,9 @@ import { Button, buttonStyles } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SubjectBadge } from '../components/ui/SubjectBadge';
 import { PixelBanner } from '../components/ui/PixelBanner';
-import { Tabs } from '../components/ui/Tabs';
 import { FeedVideo } from '../components/video/FeedVideo';
 import { FollowButton } from '../components/social/FollowButton';
+import { PostCard } from '../components/social/PostCard';
 import { ShareCardStudio } from '../components/share/ShareCardStudio';
 import { useToast } from '../components/ui/Toast';
 import { makeAvatarConfig } from '../lib/avatarConfig';
@@ -45,7 +46,7 @@ import {
 } from '../lib/utils';
 import type { AvatarConfig, Post, User } from '../types';
 
-type ProfileTab = 'timelapses' | 'saved' | 'achievements';
+type ProfileTab = 'posts' | 'media' | 'saved' | 'achievements';
 
 function formatCount(value: number): string {
   if (value >= 100_000) return `${Math.round(value / 1000)}k`;
@@ -106,7 +107,8 @@ function ProfilePostTile({ post }: { post: Post }) {
 }
 
 export function ProfilePage() {
-  const { userId } = useParams<{ userId: string }>();
+  const navigate = useNavigate();
+  const { userId } = useParams<{ userId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const users = useAppStore((s) => s.users);
@@ -126,7 +128,7 @@ export function ProfilePage() {
   const isOwn = Boolean(profile && profile.id === currentUserId);
   usePageTitle(profile ? `${profile.displayName} (@${profile.username})` : 'Student not found');
 
-  const [tab, setTab] = useState<ProfileTab>('timelapses');
+  const [tab, setTab] = useState<ProfileTab>('posts');
   const [shareOpen, setShareOpen] = useState(searchParams.get('share') === '1');
   const [avatarBuilderOpen, setAvatarBuilderOpen] = useState(false);
 
@@ -135,7 +137,7 @@ export function ProfilePage() {
   }, [searchParams]);
 
   useEffect(() => {
-    setTab('timelapses');
+    setTab('posts');
   }, [profile?.id]);
 
   const closeShare = () => {
@@ -246,19 +248,12 @@ export function ProfilePage() {
   );
   const totalAchievements = achievementGroups.reduce((sum, group) => sum + group.items.length, 0);
 
-  const activeTab: ProfileTab = tab === 'saved' && !isOwn ? 'timelapses' : tab;
+  const activeTab: ProfileTab = tab === 'saved' && !isOwn ? 'posts' : tab;
   const tabItems: Array<{ id: ProfileTab; label: string; count?: number }> = [
-    { id: 'timelapses', label: 'Timelapses', count: userPosts.length },
+    { id: 'posts', label: 'Posts', count: userPosts.length },
+    { id: 'media', label: 'Media', count: userPosts.length },
     ...(isOwn ? [{ id: 'saved' as ProfileTab, label: 'Saved', count: savedPosts.length }] : []),
-    { id: 'achievements', label: 'Achievements', count: earnedCount },
-  ];
-
-  const statCells = [
-    { label: 'Followers', value: formatCount(followersCount) },
-    { label: 'Following', value: formatCount(followingCount) },
-    { label: 'Total focus', value: formatFocusTime(stats.totalFocusSec) },
-    { label: 'Sessions', value: String(stats.totalSessions) },
-    { label: 'Current streak', value: `${stats.currentStreak} ${stats.currentStreak === 1 ? 'day' : 'days'}` },
+    { id: 'achievements', label: 'Badges', count: earnedCount },
   ];
 
   const handleAvatarSave = (config: AvatarConfig, dataUrl: string) => {
@@ -269,185 +264,272 @@ export function ProfilePage() {
 
   return (
     <>
-      <div className="mx-auto w-full max-w-[1040px]">
+      <div className="mx-auto w-full max-w-[760px]">
         <section className="card overflow-hidden" aria-label={`${profile.displayName}’s profile`}>
-          <div className="relative h-28 overflow-hidden bg-ink sm:h-36">
-            <div className="pointer-events-none absolute inset-0 surface-grid" aria-hidden />
-            <div
-              className="pointer-events-none absolute -right-10 -top-24 h-[260px] w-[260px] rounded-full border border-surface/10"
-              aria-hidden
-            />
-            <div
-              className="pointer-events-none absolute right-16 -top-6 h-[150px] w-[150px] rounded-full border border-clay/40"
-              aria-hidden
-            />
-            <p className="absolute left-5 top-5 font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-surface/45 sm:left-7">
-              Profile · @{profile.username}
-            </p>
-            <p className="absolute bottom-4 right-5 hidden font-serif text-[22px] italic leading-none text-surface/70 sm:block">
-              The work is the content.
-            </p>
+          {/* Top compact header bar */}
+          <div className="flex items-center gap-4 border-b border-line bg-surface px-4 py-2.5 sm:px-5">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              aria-label="Go back"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-surface-2"
+            >
+              <ArrowLeft size={18} aria-hidden />
+            </button>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-display text-[17px] font-bold leading-tight tracking-[-0.025em] text-ink">
+                {profile.displayName}
+              </p>
+              <p className="mt-0.5 text-[12px] leading-none text-muted tabular-nums">
+                {pluralize(userPosts.length, 'post')}
+              </p>
+            </div>
+            {isOwn && (
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShareOpen(true)}
+                  aria-label="Share activity card"
+                  title="Share activity card"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
+                >
+                  <Share2 size={16} aria-hidden />
+                </button>
+                <Link
+                  to="/studio"
+                  aria-label="Record session"
+                  title="Record session"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-clay text-surface shadow-vermilion transition-colors hover:bg-clay-dark"
+                >
+                  <Video size={16} aria-hidden />
+                </Link>
+              </div>
+            )}
           </div>
 
-          <div className="px-5 pb-5 sm:px-7 sm:pb-7">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0">
-                <div className="-mt-12 sm:-mt-14">
-                  <span className="relative inline-flex rounded-full border-4 border-surface bg-surface leading-none shadow-card">
-                    <Avatar
-                      src={profile.avatar}
-                      config={profile.avatarConfig}
-                      name={profile.displayName}
-                      size={96}
-                    />
-                    {isOwn && (
-                      <button
-                        type="button"
-                        onClick={() => setAvatarBuilderOpen(true)}
-                        aria-label="Open avatar studio"
-                        title="Customise avatar"
-                        className="pressable absolute -bottom-0.5 -right-0.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-surface bg-clay text-surface shadow-vermilion transition-colors hover:bg-clay-dark"
-                      >
-                        <Palette size={14} aria-hidden />
-                      </button>
-                    )}
-                  </span>
-                </div>
-                <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                  <h1 className="font-serif text-[36px] leading-[0.98] tracking-[-0.015em] text-ink sm:text-[42px]">
-                    {profile.displayName}
-                  </h1>
+          {/* Banner */}
+          <div className="relative h-36 overflow-hidden bg-ink sm:h-44">
+            <div className="pointer-events-none absolute inset-0 surface-grid" aria-hidden />
+            <div
+              className="pointer-events-none absolute -right-12 -top-24 h-[280px] w-[280px] rounded-full border border-surface/10"
+              aria-hidden
+            />
+            <div
+              className="pointer-events-none absolute -bottom-20 right-14 h-[200px] w-[200px] rounded-full border border-clay/45"
+              aria-hidden
+            />
+          </div>
+
+          {/* Avatar + right-aligned action + identity */}
+          <div className="px-4 pb-5 sm:px-6">
+            <div className="flex items-end justify-between gap-3">
+              <div className="-mt-11 sm:-mt-14">
+                <span className="relative inline-flex rounded-full border-4 border-surface bg-surface leading-none shadow-card">
+                  <Avatar
+                    src={profile.avatar}
+                    config={profile.avatarConfig}
+                    name={profile.displayName}
+                    size={104}
+                  />
                   {isOwn && (
-                    <PixelBanner
-                      variant="ticket"
-                      size="sm"
-                      fill="#FFFBF5"
-                      stroke="#5B403B"
-                      textColor="#5B403B"
-                      rivet="#8A7773"
+                    <button
+                      type="button"
+                      onClick={() => setAvatarBuilderOpen(true)}
+                      aria-label="Customise avatar"
+                      title="Customise avatar"
+                      className="pressable absolute -bottom-0.5 -right-0.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-surface bg-clay text-surface shadow-vermilion transition-colors hover:bg-clay-dark"
                     >
-                      You
-                    </PixelBanner>
+                      <Palette size={14} aria-hidden />
+                    </button>
                   )}
-                  {profile.isDemo && (
-                    <PixelBanner
-                      variant="ribbon"
-                      size="sm"
-                      fill="#F9DDD8"
-                      stroke="#B51D04"
-                      textColor="#8E1703"
-                      rivet="#B51D04"
-                    >
-                      Demo account
-                    </PixelBanner>
-                  )}
-                </div>
-                <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted">
-                  <span className="font-semibold text-ink-soft">@{profile.username}</span>
-                  <span className="opacity-60">·</span>
-                  <span>Joined {format(new Date(profile.createdAt), 'MMMM yyyy')}</span>
-                </p>
-                {profile.school && (
-                  <p className="mt-2 flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft">
-                    <GraduationCap size={15} className="shrink-0 text-muted" aria-hidden />
-                    {profile.school}
-                  </p>
-                )}
-                {profile.bio ? (
-                  <p className="mt-3 max-w-[580px] whitespace-pre-line text-pretty text-[13.5px] leading-relaxed text-ink-soft">
-                    {profile.bio}
-                  </p>
-                ) : (
-                  isOwn && (
-                    <p className="mt-3 text-[13px] text-muted">
-                      No bio yet —{' '}
-                      <Link to="/settings#profile" className="font-semibold text-clay-dark hover:underline hover:underline-offset-2">
-                        add a line about what you study
-                      </Link>
-                      .
-                    </p>
-                  )
-                )}
-                {profile.interests.length > 0 && (
-                  <div className="mt-3.5 flex flex-wrap gap-2">
-                    {profile.interests.map((interest) => (
-                      <PixelBanner
-                        key={interest}
-                        variant="scroll"
-                        size="sm"
-                        fill="#FFF8E8"
-                        stroke="#5B403B"
-                        textColor="#5B403B"
-                        rivet="#8A7773"
-                      >
-                        {interest}
-                      </PixelBanner>
-                    ))}
-                  </div>
-                )}
+                </span>
               </div>
 
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2 pb-1">
                 {isOwn ? (
-                  <>
-                    <Link to="/studio" className={buttonStyles({ variant: 'primary', size: 'md' })}>
-                      <Video size={15} aria-hidden />
-                      Record session
-                    </Link>
-                    <Button
-                      variant="secondary"
-                      size="md"
-                      icon={<Palette size={15} aria-hidden />}
-                      onClick={() => setAvatarBuilderOpen(true)}
-                    >
-                      Customise avatar
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="md"
-                      icon={<Share2 size={15} aria-hidden />}
-                      onClick={() => setShareOpen(true)}
-                    >
-                      Share activity card
-                    </Button>
-                    <Link to="/settings#profile" className={buttonStyles({ variant: 'ghost', size: 'md' })}>
-                      <Pencil size={14} aria-hidden />
-                      Edit profile
-                    </Link>
-                  </>
+                  <Link
+                    to="/settings#profile"
+                    className="inline-flex h-9 items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[13.5px] font-bold leading-none text-ink transition-colors hover:border-ink hover:bg-surface-2/60"
+                  >
+                    Edit profile
+                  </Link>
                 ) : (
                   <FollowButton userId={profile.id} size="md" />
                 )}
               </div>
             </div>
 
-            <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-[13px] border border-line bg-line sm:grid-cols-5">
-              {statCells.map((cell) => (
-                <div key={cell.label} className="bg-surface px-4 py-3">
-                  <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">
-                    {cell.label}
-                  </p>
-                  <p className="mt-1.5 text-[19px] font-extrabold leading-none tabular-nums tracking-[-0.025em] text-ink">
-                    {cell.value}
-                  </p>
+            <div className="mt-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-display text-[22px] font-bold leading-tight tracking-[-0.025em] text-ink sm:text-[25px]">
+                  {profile.displayName}
+                </h1>
+                {isOwn && (
+                  <PixelBanner
+                    variant="ticket"
+                    size="sm"
+                    fill="#FFFBF5"
+                    stroke="#5B403B"
+                    textColor="#5B403B"
+                    rivet="#8A7773"
+                  >
+                    You
+                  </PixelBanner>
+                )}
+                {profile.isDemo && (
+                  <PixelBanner
+                    variant="ribbon"
+                    size="sm"
+                    fill="#F9DDD8"
+                    stroke="#B51D04"
+                    textColor="#8E1703"
+                    rivet="#B51D04"
+                  >
+                    Demo
+                  </PixelBanner>
+                )}
+              </div>
+              <p className="mt-0.5 text-[13.5px] text-muted">@{profile.username}</p>
+
+              {profile.bio && (
+                <p className="mt-2.5 max-w-[600px] whitespace-pre-line text-pretty text-[14px] leading-relaxed text-ink">
+                  {profile.bio}
+                </p>
+              )}
+
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-muted">
+                {profile.school && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <GraduationCap size={14} className="shrink-0" aria-hidden />
+                    {profile.school.split(' · ')[0]}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarDays size={14} className="shrink-0" aria-hidden />
+                  Joined {format(new Date(profile.createdAt), 'MMMM yyyy')}
+                </span>
+              </div>
+
+              {profile.interests.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {profile.interests.map((interest) => (
+                    <PixelBanner
+                      key={interest}
+                      variant="scroll"
+                      size="sm"
+                      fill="#FFF8E8"
+                      stroke="#5B403B"
+                      textColor="#5B403B"
+                      rivet="#8A7773"
+                    >
+                      {interest}
+                    </PixelBanner>
+                  ))}
                 </div>
-              ))}
+              )}
+
+              {/* Inline X-rhythm stats customized for TimeLarp focus */}
+              <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13.5px]">
+                <span>
+                  <strong className="font-bold text-ink tabular-nums">{formatCount(followingCount)}</strong>{' '}
+                  <span className="text-muted">Following</span>
+                </span>
+                <span>
+                  <strong className="font-bold text-ink tabular-nums">{formatCount(followersCount)}</strong>{' '}
+                  <span className="text-muted">Followers</span>
+                </span>
+                <span>
+                  <strong className="font-bold text-ink tabular-nums">{formatFocusTime(stats.totalFocusSec)}</strong>{' '}
+                  <span className="text-muted">Focus</span>
+                </span>
+                {stats.currentStreak > 0 && (
+                  <span>
+                    <strong className="font-bold text-clay tabular-nums">{stats.currentStreak}d</strong>{' '}
+                    <span className="text-muted">Streak</span>
+                  </span>
+                )}
+              </div>
             </div>
+          </div>
+
+          {/* Crisp full-width tab strip (no Reposts / Replies) */}
+          <div
+            role="tablist"
+            aria-label="Profile sections"
+            className="grid border-t border-line"
+            style={{ gridTemplateColumns: `repeat(${tabItems.length}, minmax(0, 1fr))` }}
+          >
+            {tabItems.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(item.id)}
+                  className={cn(
+                    'relative flex h-12 items-center justify-center gap-1.5 text-[13.5px] transition-colors hover:bg-surface-2/60',
+                    active ? 'font-bold text-ink' : 'font-medium text-muted hover:text-ink',
+                  )}
+                >
+                  <span>{item.label}</span>
+                  {item.count !== undefined && (
+                    <span className={cn('text-[11px] tabular-nums', active ? 'text-clay' : 'text-muted/70')}>
+                      {item.count}
+                    </span>
+                  )}
+                  {active && (
+                    <span
+                      aria-hidden
+                      className="absolute bottom-0 left-1/2 h-[3px] w-14 -translate-x-1/2 rounded-t-full bg-clay"
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
         </section>
 
-        <div className="no-scrollbar mt-6 overflow-x-auto">
-          <Tabs<ProfileTab>
-            ariaLabel="Profile sections"
-            items={tabItems}
-            value={activeTab}
-            onChange={setTab}
-            className="min-w-max"
-          />
-        </div>
+        <div className="mt-4">
+          {activeTab === 'posts' && (
+            <>
+              {userPosts.length === 0 ? (
+                isOwn ? (
+                  <EmptyState
+                    icon={<Clapperboard size={21} />}
+                    title="No posts yet"
+                    description="Record a focus session and share it to your profile."
+                    action={
+                      <Link to="/studio" className={buttonStyles({ variant: 'primary', size: 'md' })}>
+                        <Video size={15} aria-hidden />
+                        Record a session
+                      </Link>
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    compact
+                    icon={<Clapperboard size={20} />}
+                    title={`${profile.displayName.split(/\s+/)[0]} hasn’t posted yet`}
+                    action={
+                      <Link to="/explore" className={buttonStyles({ variant: 'secondary', size: 'md' })}>
+                        Explore students
+                      </Link>
+                    }
+                  />
+                )
+              ) : (
+                <div className="space-y-4">
+                  {userPosts.map((post) => (
+                    <PostCard key={post.id} post={post} />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
 
-        <div className="mt-5">
-          {activeTab === 'timelapses' && (
+          {activeTab === 'media' && (
             <>
               {userPosts.length === 0 ? (
                 isOwn ? (
