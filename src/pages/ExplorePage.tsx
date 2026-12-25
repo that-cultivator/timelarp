@@ -237,13 +237,11 @@ export function ExplorePage() {
   return (
     <div className="mx-auto max-w-[1240px]">
       <PageHeader
-        eyebrow="Explore · The whole campus"
         title={
           <>
             Find your people. <em>Steal their focus.</em>
           </>
         }
-        description="Trending timelapses, fresh sessions and students who make studying feel a little less solo."
       />
 
       <div className="mb-8 space-y-3">

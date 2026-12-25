@@ -236,13 +236,11 @@ export function StatisticsPage() {
 
   const header = (
     <PageHeader
-      eyebrow="Statistics · The honest numbers"
       title={
         <>
           Proof that you <em>showed up.</em>
         </>
       }
-      description="Every figure here is calculated live from the sessions saved in this browser. Record a timelapse or log a session by hand and the charts move with you."
       actions={
         <>
           <Button variant="secondary" size="md" icon={<Plus size={15} aria-hidden />} onClick={() => setLogOpen(true)}>

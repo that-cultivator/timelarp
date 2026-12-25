@@ -92,13 +92,11 @@ export function NotificationsPage() {
   return (
     <div className="mx-auto w-full max-w-[780px]">
       <PageHeader
-        eyebrow="Notifications · What you missed"
         title={
           <>
             While you were <em>in flow.</em>
           </>
         }
-        description="Likes, comments, new followers and milestone cheers from your corner of campus. Opening a notification marks it as read."
         actions={
           <Button
             variant="secondary"
@@ -250,10 +248,6 @@ export function NotificationsPage() {
               </ul>
             </section>
           )}
-
-          <p className="mt-5 text-center font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted">
-            {mine.length - unreadCount} read · {unreadCount} unread · stored locally
-          </p>
         </>
       )}
     </div>

@@ -10,12 +10,10 @@ import {
   GraduationCap,
   LayoutGrid,
   Play,
-  ShieldCheck,
   UserRound,
   Video,
 } from 'lucide-react';
 import { Brand } from '../components/brand/Brand';
-import { PixelBanner } from '../components/ui/PixelBanner';
 import { Button } from '../components/ui/Button';
 import { branding } from '../config/branding';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -187,16 +185,6 @@ export function AuthPage() {
       <section className="flex min-h-dvh flex-col">
         <header className="flex items-center justify-between px-5 pb-2 pt-5 sm:px-10 lg:hidden">
           <Brand to="" size="md" />
-          <PixelBanner
-            variant="scroll"
-            size="sm"
-            fill="#FFF8E8"
-            stroke="#5B403B"
-            textColor="#5B403B"
-            rivet="#8A7773"
-          >
-            Local prototype
-          </PixelBanner>
         </header>
 
         <div className="flex flex-1 items-center justify-center px-5 py-8 sm:px-10 sm:py-12">
@@ -440,20 +428,8 @@ export function AuthPage() {
               <span className="truncate">{branding.demoEmail}</span>
               <span className="shrink-0">{branding.demoPassword}</span>
             </p>
-
-            <div className="mt-7 flex items-start gap-2.5 rounded-[12px] border border-line bg-surface px-3.5 py-3">
-              <ShieldCheck size={15} className="mt-0.5 shrink-0 text-moss" aria-hidden />
-              <p className="text-[11.5px] leading-relaxed text-ink-soft">
-                <span className="font-semibold text-ink">Local prototype auth.</span> Accounts, passwords and
-                recordings live only in this browser. No email is sent and nothing leaves your device.
-              </p>
-            </div>
           </div>
         </div>
-
-        <footer className="px-5 pb-6 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-muted sm:px-10">
-          © {branding.year} {branding.name} · {branding.tagline}
-        </footer>
       </section>
     </div>
   );

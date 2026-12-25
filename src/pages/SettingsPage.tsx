@@ -13,7 +13,6 @@ import {
   Camera,
   Check,
   Database,
-  Info,
   LogOut,
   Palette,
   RefreshCw,
@@ -71,7 +70,7 @@ function SettingsCard({
   icon: ReactNode;
   eyebrow: string;
   title: string;
-  description: string;
+  description?: string;
   aside?: ReactNode;
   children: ReactNode;
 }) {
@@ -85,7 +84,9 @@ function SettingsCard({
           <div className="min-w-0">
             <p className="eyebrow text-clay">{eyebrow}</p>
             <h2 className="mt-1 font-serif text-[27px] leading-none tracking-[-0.01em] text-ink">{title}</h2>
-            <p className="mt-2 max-w-[530px] text-[12.5px] leading-relaxed text-ink-soft">{description}</p>
+            {description && (
+              <p className="mt-2 max-w-[530px] text-[12.5px] leading-relaxed text-ink-soft">{description}</p>
+            )}
           </div>
         </div>
         {aside && <div className="shrink-0 sm:pt-1">{aside}</div>}
@@ -215,7 +216,7 @@ export function SettingsPage() {
       return;
     }
     if (file.size > 750 * 1024) {
-      toast.error('That image is over 750 KB. Choose a smaller file so it can be stored locally.');
+      toast.error('Image must be under 750 KB.');
       return;
     }
     const reader = new FileReader();
@@ -303,7 +304,7 @@ export function SettingsPage() {
 
   const handleLogout = () => {
     logout();
-    toast.info('Logged out of this local prototype.');
+    toast.info('Logged out.');
     navigate('/auth', { replace: true });
   };
 
@@ -327,13 +328,11 @@ export function SettingsPage() {
   return (
     <div className="mx-auto w-full max-w-[860px]">
       <PageHeader
-        eyebrow="Settings · Your desk, your rules"
         title={
           <>
             Make it <em>yours.</em>
           </>
         }
-        description="Update how you show up, set your recording defaults and look after the data stored in this browser. Everything here saves locally."
         actions={
           <Link to="/profile" className={buttonStyles({ variant: 'secondary', size: 'md' })}>
             <UserRound size={15} aria-hidden />
@@ -349,7 +348,6 @@ export function SettingsPage() {
           icon={<UserRound size={16} aria-hidden />}
           eyebrow="Profile"
           title="How you show up"
-          description="This is what people see on your timelapses, comments and profile. You can change everything here whenever you like."
           aside={
             dirty ? (
               <PixelBanner
@@ -523,7 +521,7 @@ export function SettingsPage() {
                   className="field-input cursor-not-allowed text-[14px] opacity-65"
                 />
                 <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                  Used only to sign in to this local prototype. It can’t be changed after registering.
+                  Can’t be changed after registering.
                 </p>
               </div>
             </div>
@@ -598,7 +596,6 @@ export function SettingsPage() {
           icon={<SlidersHorizontal size={16} aria-hidden />}
           eyebrow="Recording & feed"
           title="Your defaults"
-          description="These pre-fill the Recording Studio and editor so you can start faster. You can always override them for a single session."
           aside={
             <PixelBanner
               variant="ticket"
@@ -732,8 +729,7 @@ export function SettingsPage() {
           id="data"
           icon={<Database size={16} aria-hidden />}
           eyebrow="Data & storage"
-          title="Local-first, by design"
-          description="TimeLarp is a local prototype: accounts, sessions, drafts, posts and video blobs live in this browser’s IndexedDB. Nothing is uploaded to a server."
+          title="Storage"
         >
           {storageError && (
             <div
@@ -823,8 +819,7 @@ export function SettingsPage() {
           id="account"
           icon={<ShieldCheck size={16} aria-hidden />}
           eyebrow="Account"
-          title="Local prototype auth"
-          description="This build includes a deliberately simple, local-only sign-in so you can try the full product without a backend."
+          title="Signed-in account"
         >
           <div className="flex flex-col gap-4 rounded-[12px] border border-line bg-paper px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
@@ -846,22 +841,7 @@ export function SettingsPage() {
               Log out
             </Button>
           </div>
-
-          <div className="mt-4 flex items-start gap-2.5 rounded-[11px] border border-line px-3.5 py-3">
-            <Info size={15} className="mt-0.5 shrink-0 text-clay" aria-hidden />
-            <p className="text-[11.5px] leading-relaxed text-ink-soft">
-              <span className="font-semibold text-ink">How this works:</span> passwords are compared as plain
-              text against the local account record in IndexedDB. There is no server, no email verification and
-              no password recovery. That is perfect for a prototype and never acceptable for production — see{' '}
-              <span className="font-mono text-[10.5px]">src/store/useAppStore.ts</span> for the whole auth
-              implementation in one place.
-            </p>
-          </div>
         </SettingsCard>
-
-        <p className="px-1 pb-2 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
-          TimeLarp · Local-first prototype · {currentUser.isDemo ? 'Demo account' : 'Local account'}
-        </p>
       </div>
 
       <Modal
@@ -875,7 +855,7 @@ export function SettingsPage() {
       >
         <div className="space-y-4">
           <p className="text-[13px] leading-relaxed text-ink-soft">
-            This permanently deletes everything TimeLarp has stored in this browser — local accounts,
+            This permanently deletes all local accounts,
             sessions, statistics, drafts, published posts, comments, follows and every recorded video blob —
             and restores the seeded demo desk.
           </p>

@@ -311,7 +311,6 @@ export function EditorPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Video editor · Finishing desk"
         title={
           draft.title.trim() ? (
             draft.title
@@ -321,7 +320,6 @@ export function EditorPage() {
             </>
           )
         }
-        description="Drag your overlays into place, choose an export quality, then render the final video with widgets and the TimeLarp watermark baked in. Every export is a real video file saved to this browser."
         actions={
           <>
             <Link to="/studio" className={buttonStyles({ variant: 'secondary', size: 'md' })}>
@@ -749,12 +747,6 @@ export function EditorPage() {
                 </p>
               )}
             </div>
-
-            <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-muted">
-              <Info size={13} className="mt-0.5 shrink-0 text-ink-soft" aria-hidden />
-              Exported videos are stored in this browser’s IndexedDB, so they survive refreshes. Download the file
-              to keep it forever or share it anywhere.
-            </p>
           </section>
 
           <section className="card p-4 sm:p-5" aria-label="Overlay editor">

@@ -58,7 +58,7 @@ export function PostDetailPage() {
           icon={<SearchX size={21} />}
           eyebrow="404 · Post not found"
           title="That timelapse has left the building"
-          description="The link may be old, or the post lived in another browser. Everything on TimeLarp is stored locally, so posts don’t travel between devices."
+          description="This post couldn’t be found."
           action={
             <>
               <Link to="/" className={buttonStyles({ variant: 'dark', size: 'md' })}>
@@ -183,10 +183,6 @@ export function PostDetailPage() {
               </ul>
             )}
           </section>
-
-          <p className="px-1.5 font-mono text-[9px] uppercase leading-relaxed tracking-[0.11em] text-muted">
-            Local-first prototype · Reactions, comments and posts stay in this browser.
-          </p>
         </aside>
       </div>
     </div>

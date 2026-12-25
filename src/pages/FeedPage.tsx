@@ -178,11 +178,6 @@ export function FeedPage() {
             </div>
           )}
 
-          {visiblePosts.length > 0 && (
-            <p className="mt-8 text-center font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted">
-              You’re all caught up · TimeLarp
-            </p>
-          )}
         </div>
 
         {/* Right rail — desktop wide only */}
@@ -321,10 +316,6 @@ export function FeedPage() {
               })}
             </div>
           </section>
-
-          <p className="px-2 font-mono text-[9px] uppercase leading-relaxed tracking-[0.12em] text-muted">
-            Local-first prototype · Your camera, sessions and exports stay in this browser.
-          </p>
         </aside>
       </div>
 
