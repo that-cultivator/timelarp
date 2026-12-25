@@ -1,6 +1,6 @@
 # TimeLarp
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/galacticzenpai/timelarp?quickstart=1)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/timelarp/timelarp?quickstart=1)
 
 **Proof of focus, sped up.** A local-first social productivity app for students who record real focus sessions as timelapses, make them look good with customizable on-screen widgets, export them with a TimeLarp watermark, and share the work — plus the honest statistics behind it.
 
