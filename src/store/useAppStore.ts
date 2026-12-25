@@ -62,7 +62,22 @@ export interface AppStore extends PersistedState {
   register: (input: RegisterInput) => AuthResult;
   logout: () => void;
   updateProfile: (
-    patch: Partial<Pick<User, 'displayName' | 'username' | 'bio' | 'school' | 'avatar' | 'avatarConfig' | 'interests'>>,
+    patch: Partial<
+      Pick<
+        User,
+        | 'displayName'
+        | 'username'
+        | 'bio'
+        | 'school'
+        | 'location'
+        | 'website'
+        | 'birthDate'
+        | 'banner'
+        | 'avatar'
+        | 'avatarConfig'
+        | 'interests'
+      >
+    >,
   ) => void;
   updatePreferences: (patch: Partial<UserPreferences>) => void;
   toggleLike: (postId: string) => void;

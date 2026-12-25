@@ -91,6 +91,10 @@ export interface User {
   password?: string;
   bio: string;
   school: string;
+  location?: string;
+  website?: string;
+  birthDate?: string;
+  banner?: string;
   avatar: string;
   /** When present, Avatar renders the customisable element-built character. */
   avatarConfig?: AvatarConfig;

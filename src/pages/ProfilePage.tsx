@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { format } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import {
   ArrowLeft,
   Award,
   Bookmark,
+  Cake,
   CalendarDays,
   Clapperboard,
   Flame,
@@ -12,7 +13,9 @@ import {
   Heart,
   Hourglass,
   Layers,
+  Link2,
   Lock,
+  MapPin,
   MessageCircle,
   Palette,
   Send,
@@ -30,6 +33,7 @@ import { PixelBanner } from '../components/ui/PixelBanner';
 import { FeedVideo } from '../components/video/FeedVideo';
 import { FollowButton } from '../components/social/FollowButton';
 import { PostCard } from '../components/social/PostCard';
+import { EditProfileModal } from '../components/profile/EditProfileModal';
 import { ShareCardStudio } from '../components/share/ShareCardStudio';
 import { useToast } from '../components/ui/Toast';
 import { makeAvatarConfig } from '../lib/avatarConfig';
@@ -131,6 +135,7 @@ export function ProfilePage() {
   const [tab, setTab] = useState<ProfileTab>('posts');
   const [shareOpen, setShareOpen] = useState(searchParams.get('share') === '1');
   const [avatarBuilderOpen, setAvatarBuilderOpen] = useState(false);
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
 
   useEffect(() => {
     if (searchParams.get('share') === '1') setShareOpen(true);
@@ -309,15 +314,21 @@ export function ProfilePage() {
 
           {/* Banner */}
           <div className="relative h-36 overflow-hidden bg-ink sm:h-44">
-            <div className="pointer-events-none absolute inset-0 surface-grid" aria-hidden />
-            <div
-              className="pointer-events-none absolute -right-12 -top-24 h-[280px] w-[280px] rounded-full border border-surface/10"
-              aria-hidden
-            />
-            <div
-              className="pointer-events-none absolute -bottom-20 right-14 h-[200px] w-[200px] rounded-full border border-clay/45"
-              aria-hidden
-            />
+            {profile.banner ? (
+              <img src={profile.banner} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <>
+                <div className="pointer-events-none absolute inset-0 surface-grid" aria-hidden />
+                <div
+                  className="pointer-events-none absolute -right-12 -top-24 h-[280px] w-[280px] rounded-full border border-surface/10"
+                  aria-hidden
+                />
+                <div
+                  className="pointer-events-none absolute -bottom-20 right-14 h-[200px] w-[200px] rounded-full border border-clay/45"
+                  aria-hidden
+                />
+              </>
+            )}
           </div>
 
           {/* Avatar + right-aligned action + identity */}
@@ -347,12 +358,13 @@ export function ProfilePage() {
 
               <div className="flex shrink-0 items-center gap-2 pb-1">
                 {isOwn ? (
-                  <Link
-                    to="/settings#profile"
+                  <button
+                    type="button"
+                    onClick={() => setEditProfileOpen(true)}
                     className="inline-flex h-9 items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[13.5px] font-bold leading-none text-ink transition-colors hover:border-ink hover:bg-surface-2/60"
                   >
                     Edit profile
-                  </Link>
+                  </button>
                 ) : (
                   <FollowButton userId={profile.id} size="md" />
                 )}
@@ -402,6 +414,29 @@ export function ProfilePage() {
                   <span className="inline-flex items-center gap-1.5">
                     <GraduationCap size={14} className="shrink-0" aria-hidden />
                     {profile.school.split(' · ')[0]}
+                  </span>
+                )}
+                {profile.location && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin size={14} className="shrink-0" aria-hidden />
+                    {profile.location}
+                  </span>
+                )}
+                {profile.website && (
+                  <a
+                    href={profile.website}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-1.5 text-clay hover:underline hover:underline-offset-2"
+                  >
+                    <Link2 size={14} className="shrink-0" aria-hidden />
+                    {profile.website.replace(/^https?:\/\//i, '')}
+                  </a>
+                )}
+                {profile.birthDate && isValid(parseISO(profile.birthDate)) && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Cake size={14} className="shrink-0" aria-hidden />
+                    Born {format(parseISO(profile.birthDate), 'MMMM d, yyyy')}
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1.5">
@@ -520,7 +555,7 @@ export function ProfilePage() {
                   />
                 )
               ) : (
-                <div className="space-y-4">
+                <div className="-mt-4 divide-y divide-line border-x border-b border-line bg-paper">
                   {userPosts.map((post) => (
                     <PostCard key={post.id} post={post} />
                   ))}
@@ -675,6 +710,20 @@ export function ProfilePage() {
       </div>
 
       {isOwn && <ShareCardStudio open={shareOpen} onClose={closeShare} />}
+      {isOwn && profile && (
+        <EditProfileModal
+          open={editProfileOpen}
+          onClose={() => setEditProfileOpen(false)}
+          user={profile}
+          followersCount={followersCount}
+          followingCount={followingCount}
+          onSave={(patch) => {
+            updateProfile(patch);
+            toast.success('Profile updated.');
+          }}
+          onOpenAvatarBuilder={() => setAvatarBuilderOpen(true)}
+        />
+      )}
       {isOwn && profile && avatarBuilderOpen && (
         <AvatarBuilder
           open={avatarBuilderOpen}
