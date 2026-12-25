@@ -1,5 +1,7 @@
 # TimeLarp
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/galacticzenpai/timelarp?quickstart=1)
+
 **Proof of focus, sped up.** A local-first social productivity app for students who record real focus sessions as timelapses, make them look good with customizable on-screen widgets, export them with a TimeLarp watermark, and share the work — plus the honest statistics behind it.
 
 This is a complete, working front-end prototype. It runs entirely in your browser: no backend, no accounts server, no paid APIs, no environment variables.
@@ -9,6 +11,16 @@ This is a complete, working front-end prototype. It runs entirely in your browse
 ## Quick start
 
 Requirements: **Node.js 18+** and a modern browser (Chrome or Edge recommended) with a camera or webcam for the recording flow.
+
+### GitHub Codespaces (nothing to install)
+
+1. Click **Open in GitHub Codespaces** above, or open the repo on GitHub and choose **Code → Codespaces → Create codespace on main**.
+2. Wait for the one-time `npm ci` install to finish.
+3. In the Codespaces terminal, run `npm run dev` and open the forwarded **5173** URL.
+
+The forwarded URL is HTTPS, so browser camera permissions are available. Study sessions and recordings live in the browser's local IndexedDB for that Codespace URL — they do not follow you to another Codespace.
+
+### Run locally
 
 ```bash
 npm install
