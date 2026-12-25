@@ -30,7 +30,7 @@ import { useRecordingUrl } from '../hooks/useRecordingUrl';
 import { useAppStore } from '../store/useAppStore';
 import { EXPORT_QUALITIES, getExportQuality } from '../constants';
 import { getRecordingBlob, putRecordingBlob } from '../lib/db';
-import { exportWatermarkedVideo, videoExtensionForMime } from '../lib/media';
+import { exportWatermarkedVideo, probeVideoDuration, videoExtensionForMime } from '../lib/media';
 import { createWidgetRuntimeBase, runtimeFromBase } from '../lib/widgets';
 import {
   clamp,
@@ -99,11 +99,22 @@ export function EditorPage() {
     setPlaying(false);
   }, [draftId]);
 
-  // Reset time state whenever the preview source changes.
+  // Reset time state whenever the preview source changes and probe true WebM duration
+  // so headers that underestimate real cluster length never grow mid-playback.
   useEffect(() => {
     setCurrentTime(0);
     setClipDuration(0);
     setPlaying(false);
+    if (!videoSrc) return;
+    let cancelled = false;
+    void probeVideoDuration(videoSrc, 0).then((trueDuration) => {
+      if (!cancelled && Number.isFinite(trueDuration) && trueDuration > 0.03) {
+        setClipDuration((prev) => Math.max(prev, trueDuration));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [videoSrc]);
 
   const startDate = useMemo(
@@ -438,11 +449,15 @@ export function EditorPage() {
                   aria-label={showingExport ? 'Exported timelapse preview' : 'Raw take preview with overlays'}
                   onLoadedMetadata={(event) => {
                     const d = event.currentTarget.duration;
-                    setClipDuration(Number.isFinite(d) && d > 0.03 ? d : 0);
+                    if (Number.isFinite(d) && d > 0.03) {
+                      setClipDuration((prev) => Math.max(prev, d));
+                    }
                   }}
                   onDurationChange={(event) => {
                     const d = event.currentTarget.duration;
-                    if (Number.isFinite(d) && d > 0.03) setClipDuration(d);
+                    if (Number.isFinite(d) && d > 0.03) {
+                      setClipDuration((prev) => Math.max(prev, d));
+                    }
                   }}
                   onTimeUpdate={(event) => {
                     if (!playing) setCurrentTime(event.currentTarget.currentTime);

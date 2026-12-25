@@ -85,6 +85,44 @@ export function videoExtensionForMime(mimeType: string): string {
   return mimeType.includes('mp4') ? 'mp4' : 'webm';
 }
 
+export async function probeVideoDuration(source: Blob | string, fallbackSec: number): Promise<number> {
+  if (typeof document === 'undefined') return fallbackSec;
+  const isBlob = typeof source !== 'string';
+  const url = isBlob ? URL.createObjectURL(source) : source;
+  const v = document.createElement('video');
+  v.preload = 'metadata';
+  v.muted = true;
+  try {
+    const measured = await new Promise<number>((resolve) => {
+      const timer = window.setTimeout(() => resolve(fallbackSec), 1500);
+      const finish = (d: number) => {
+        window.clearTimeout(timer);
+        resolve(Number.isFinite(d) && d > 0.05 ? d : fallbackSec);
+      };
+      v.onerror = () => finish(fallbackSec);
+      v.onloadedmetadata = () => {
+        const onSeeked = () => {
+          v.removeEventListener('seeked', onSeeked);
+          finish(v.duration);
+        };
+        v.addEventListener('seeked', onSeeked);
+        try {
+          v.currentTime = 1e7;
+        } catch {
+          v.removeEventListener('seeked', onSeeked);
+          finish(v.duration);
+        }
+      };
+      v.src = url;
+    });
+    return Math.max(fallbackSec, measured);
+  } finally {
+    v.removeAttribute('src');
+    v.load();
+    if (isBlob) URL.revokeObjectURL(url);
+  }
+}
+
 async function fixDuration(blob: Blob, durationMs: number): Promise<Blob> {
   if (!blob.type.includes('webm')) return blob;
   try {
@@ -249,12 +287,13 @@ export async function composeTimelapse(opts: ComposeTimelapseOptions): Promise<C
     throw new Error('The video encoder returned an empty file. Please try recording again.');
   }
   const expectedDurationMs = frames.length * frameMs;
-  const actualDurationMs = Math.max(expectedDurationMs, performance.now() - recStart);
-  const blob = await fixDuration(rawBlob, actualDurationMs);
+  const wallDurationSec = Math.max(expectedDurationMs, performance.now() - recStart) / 1000;
+  const trueDurationSec = await probeVideoDuration(rawBlob, wallDurationSec);
+  const blob = await fixDuration(rawBlob, trueDurationSec * 1000);
   return {
     blob,
     mimeType: blob.type || rawBlob.type,
-    durationSec: actualDurationMs / 1000,
+    durationSec: trueDurationSec,
     frameCount: frames.length,
   };
 }
@@ -419,9 +458,9 @@ export async function exportWatermarkedVideo(opts: ExportWatermarkedOptions): Pr
     if (rawBlob.size === 0) {
       throw new Error('Export produced an empty file. Please try again.');
     }
-    const actualDurationMs = Math.max(durationSec * 1000, performance.now() - recStart);
-    const actualDurationSec = actualDurationMs / 1000;
-    const blob = await fixDuration(rawBlob, actualDurationMs);
+    const wallDurationSec = Math.max(durationSec, (performance.now() - recStart) / 1000);
+    const actualDurationSec = await probeVideoDuration(rawBlob, wallDurationSec);
+    const blob = await fixDuration(rawBlob, actualDurationSec * 1000);
     return {
       blob,
       mimeType: blob.type || rawBlob.type,
