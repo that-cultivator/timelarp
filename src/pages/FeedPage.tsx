@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, BarChart3, Flame, Plus, Users, Video } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
+import { GreetingPixelArt } from '../components/ui/GreetingPixelArt';
 import { getSubjectBannerVariant, PixelBanner } from '../components/ui/PixelBanner';
 import { buttonStyles } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
@@ -146,29 +147,32 @@ export function FeedPage() {
             titleClassName="leading-[1.22]"
             description="See what campus is shipping today."
             actions={
-              <button
-                type="button"
-                onClick={() => setComposerOpen(true)}
-                className="group relative inline-flex h-[46px] shrink-0 select-none items-center gap-2.5 overflow-hidden rounded-full border border-ink bg-ink pl-1.5 pr-4 text-[13.5px] font-semibold leading-none tracking-[-0.015em] text-surface shadow-[0_1px_0_rgba(255,255,255,0.14)_inset,0_10px_24px_-12px_rgba(0,0,0,0.55)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-ink/90 hover:shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_14px_28px_-10px_rgba(181,29,4,0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay active:translate-y-0 active:scale-[0.98]"
-              >
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/[0.12] to-transparent transition-transform duration-500 ease-out group-hover:translate-x-full"
-                />
-                <span
-                  aria-hidden
-                  className="relative flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-brand-gradient text-white shadow-[0_0_0_1px_rgba(255,255,255,0.22)_inset,0_3px_10px_rgba(181,29,4,0.5)] transition-transform duration-200 group-hover:rotate-90"
+              <div className="flex flex-col items-end gap-2.5">
+                <GreetingPixelArt hour={now.getHours()} className="hidden text-ink sm:block" />
+                <button
+                  type="button"
+                  onClick={() => setComposerOpen(true)}
+                  className="group relative inline-flex h-[46px] shrink-0 select-none items-center gap-2.5 overflow-hidden rounded-full border border-ink bg-ink pl-1.5 pr-4 text-[13.5px] font-semibold leading-none tracking-[-0.015em] text-surface shadow-[0_1px_0_rgba(255,255,255,0.14)_inset,0_10px_24px_-12px_rgba(0,0,0,0.55)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-ink/90 hover:shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_14px_28px_-10px_rgba(181,29,4,0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay active:translate-y-0 active:scale-[0.98]"
                 >
-                  <Plus size={16} strokeWidth={2.5} />
-                </span>
-                <span className="relative">Share a session</span>
-                <ArrowUpRight
-                  size={15}
-                  strokeWidth={2.2}
-                  aria-hidden
-                  className="relative text-surface/50 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-surface"
-                />
-              </button>
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/[0.12] to-transparent transition-transform duration-500 ease-out group-hover:translate-x-full"
+                  />
+                  <span
+                    aria-hidden
+                    className="relative flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-brand-gradient text-white shadow-[0_0_0_1px_rgba(255,255,255,0.22)_inset,0_3px_10px_rgba(181,29,4,0.5)] transition-transform duration-200 group-hover:rotate-90"
+                  >
+                    <Plus size={16} strokeWidth={2.5} />
+                  </span>
+                  <span className="relative">Share a session</span>
+                  <ArrowUpRight
+                    size={15}
+                    strokeWidth={2.2}
+                    aria-hidden
+                    className="relative text-surface/50 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-surface"
+                  />
+                </button>
+              </div>
             }
             className="mb-0 border-b border-line px-4 pb-5 pt-6 sm:mb-0 sm:px-6"
           />

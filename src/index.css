@@ -551,6 +551,31 @@
   .glass-tile:hover > .liquid-glass-sheen {
     opacity: 1;
   }
+
+  @keyframes pixel-twinkle {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.22; }
+  }
+  @keyframes pixel-steam {
+    0% { transform: translateY(0); opacity: 0.85; }
+    100% { transform: translateY(-2px); opacity: 0; }
+  }
+  @keyframes pixel-sand {
+    0%, 100% { transform: translateY(0); opacity: 1; }
+    50% { transform: translateY(2px); opacity: 0.35; }
+  }
+  .pixel-twinkle {
+    animation: pixel-twinkle 2.4s steps(2, end) infinite;
+  }
+  .pixel-twinkle-delay {
+    animation: pixel-twinkle 2.9s steps(2, end) 0.9s infinite;
+  }
+  .pixel-steam {
+    animation: pixel-steam 2.2s steps(3, end) infinite;
+  }
+  .pixel-sand {
+    animation: pixel-sand 1.6s steps(3, end) infinite;
+  }
 }
 
 @layer utilities {
