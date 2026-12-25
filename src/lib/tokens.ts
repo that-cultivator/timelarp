@@ -52,12 +52,12 @@ export const chartPalette = [
 ];
 
 export const fontFamilies = {
-  /** UI + body: Recursive. */
-  sans: '"Recursive Variable", Recursive, ui-sans-serif, system-ui, sans-serif',
+  /** UI + body: Inter / X-style neo-grotesque. */
+  sans: '"Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
   /** Display / headings: Unbounded. */
-  display: '"Unbounded Variable", Unbounded, "Recursive Variable", ui-sans-serif, sans-serif',
+  display: '"Unbounded Variable", Unbounded, "Inter Variable", Inter, ui-sans-serif, sans-serif',
   /** Legacy alias — editorial headings now use the display face. */
-  serif: '"Unbounded Variable", Unbounded, "Recursive Variable", ui-sans-serif, sans-serif',
+  serif: '"Unbounded Variable", Unbounded, "Inter Variable", Inter, ui-sans-serif, sans-serif',
   /** HUD / timers / labels: Spline Sans Mono. */
   mono: '"Spline Sans Mono", ui-monospace, SFMono-Regular, monospace',
 } as const;

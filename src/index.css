@@ -30,9 +30,9 @@
     --tl-success: 15 118 110;
     --tl-success-soft: 210 242 238;
 
-    --tl-font-sans: 'Recursive Variable', Recursive, ui-sans-serif, system-ui, sans-serif;
-    --tl-font-display: 'Unbounded Variable', Unbounded, 'Recursive Variable', ui-sans-serif, sans-serif;
-    --tl-font-serif: 'Unbounded Variable', Unbounded, 'Recursive Variable', ui-sans-serif, sans-serif;
+    --tl-font-sans: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --tl-font-display: 'Unbounded Variable', Unbounded, 'Inter Variable', Inter, ui-sans-serif, sans-serif;
+    --tl-font-serif: 'Unbounded Variable', Unbounded, 'Inter Variable', Inter, ui-sans-serif, sans-serif;
     --tl-font-mono: 'Spline Sans Mono', ui-monospace, SFMono-Regular, monospace;
 
     --tl-sidebar-width: 308px;

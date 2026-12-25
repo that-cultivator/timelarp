@@ -170,7 +170,7 @@ export function PostDetailPage() {
                   return (
                     <li key={item.id} className="py-3 first:pt-1 last:pb-0">
                       <Link to={`/post/${item.id}`} className="group block">
-                        <p className="text-balance font-serif text-[20px] leading-[1.06] tracking-[-0.01em] text-ink transition-colors group-hover:text-clay-dark">
+                        <p className="text-balance font-feed text-[15px] font-bold leading-snug tracking-[-0.015em] text-ink transition-colors group-hover:text-clay-dark">
                           {item.title}
                         </p>
                         <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.09em] text-muted">

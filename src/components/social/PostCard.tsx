@@ -222,14 +222,14 @@ export function PostCard({ post, variant = 'feed', autoPlay, className }: PostCa
         {isDetail ? (
           <h1
             id={`post-title-${post.id}`}
-            className="mt-2.5 text-balance font-serif text-[30px] leading-[1.04] tracking-[-0.01em] text-ink sm:text-[34px]"
+            className="mt-2 text-balance font-feed text-[22px] font-extrabold leading-[1.25] tracking-[-0.02em] text-ink sm:text-[25px]"
           >
             {post.title}
           </h1>
         ) : (
           <h2
             id={`post-title-${post.id}`}
-            className="mt-2 text-balance font-serif text-[23px] leading-[1.08] tracking-[-0.01em] text-ink sm:text-[26px]"
+            className="mt-1.5 text-balance font-feed text-[18px] font-bold leading-[1.3] tracking-[-0.015em] text-ink sm:text-[19px]"
           >
             <Link to={`/post/${post.id}`} className="transition-colors hover:text-clay-dark">
               {post.title}
@@ -237,7 +237,7 @@ export function PostCard({ post, variant = 'feed', autoPlay, className }: PostCa
           </h2>
         )}
         {post.caption && (
-          <p className="mt-1.5 whitespace-pre-line text-pretty text-[13.5px] leading-[1.6] text-ink-soft">
+          <p className="mt-1 whitespace-pre-line text-pretty font-feed text-[15px] leading-[1.45] text-ink">
             {post.caption}
           </p>
         )}

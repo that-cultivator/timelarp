@@ -204,7 +204,7 @@ export function ExplorePage() {
             <SubjectBadge subject={post.subject} activity={post.activity} size="sm" />
             <span className="shrink-0 text-[10.5px] font-medium text-muted">{formatPostDate(post.createdAt)}</span>
           </div>
-          <h3 className="mt-2.5 text-balance font-serif text-[23px] leading-[1.06] tracking-[-0.01em] text-ink">
+          <h3 className="mt-2.5 text-balance font-feed text-[18px] font-bold leading-snug tracking-[-0.015em] text-ink">
             <Link to={`/post/${post.id}`} className="transition-colors hover:text-clay-dark">
               {post.title}
             </Link>
@@ -453,7 +453,7 @@ export function ExplorePage() {
                             {formatCompactDuration(post.focusDurationSec)} focus · {formatPostDate(post.createdAt)}
                           </span>
                         </div>
-                        <h3 className="mt-3 text-balance font-serif text-[30px] leading-[1.03] tracking-[-0.01em] text-surface sm:text-[34px]">
+                        <h3 className="mt-3 text-balance font-feed text-[24px] font-extrabold leading-tight tracking-[-0.02em] text-surface sm:text-[28px]">
                           <Link to={`/post/${post.id}`} className="transition-colors hover:text-clay">
                             {post.title}
                           </Link>
@@ -521,7 +521,7 @@ export function ExplorePage() {
                               Trending
                             </span>
                           </div>
-                          <h3 className="mt-2 line-clamp-2 text-balance font-serif text-[22px] leading-[1.06] tracking-[-0.01em] text-ink">
+                          <h3 className="mt-2 line-clamp-2 text-balance font-feed text-[17px] font-bold leading-snug tracking-[-0.015em] text-ink">
                             <Link to={`/post/${post.id}`} className="transition-colors hover:text-clay-dark">
                               {post.title}
                             </Link>

@@ -31,10 +31,11 @@ export default {
         obsidian: '#0B0D12',
       },
       fontFamily: {
-        sans: ['"Recursive Variable"', 'Recursive', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['"Unbounded Variable"', 'Unbounded', '"Recursive Variable"', 'ui-sans-serif', 'sans-serif'],
+        sans: ['"Inter Variable"', 'Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+        feed: ['"Inter Variable"', 'Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+        display: ['"Unbounded Variable"', 'Unbounded', '"Inter Variable"', 'Inter', 'ui-sans-serif', 'sans-serif'],
         // Legacy alias: editorial headings now use the Unbounded display face.
-        serif: ['"Unbounded Variable"', 'Unbounded', '"Recursive Variable"', 'ui-sans-serif', 'sans-serif'],
+        serif: ['"Unbounded Variable"', 'Unbounded', '"Inter Variable"', 'Inter', 'ui-sans-serif', 'sans-serif'],
         mono: ['"Spline Sans Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       borderRadius: {

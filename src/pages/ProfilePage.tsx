@@ -82,7 +82,7 @@ function ProfilePostTile({ post }: { post: Post }) {
             {formatPostDate(post.createdAt)}
           </span>
         </div>
-        <h3 className="mt-2.5 text-balance font-serif text-[23px] leading-[1.05] tracking-[-0.01em] text-ink">
+        <h3 className="mt-2.5 text-balance font-feed text-[17px] font-bold leading-snug tracking-[-0.015em] text-ink">
           <Link to={`/post/${post.id}`} className="transition-colors hover:text-clay-dark">
             {post.title}
           </Link>

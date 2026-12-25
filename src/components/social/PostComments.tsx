@@ -249,7 +249,7 @@ function CommentNode({
               </div>
             </form>
           ) : (
-            <p className="mt-1 whitespace-pre-wrap break-words text-[14px] leading-[1.48] text-ink">
+            <p className="mt-0.5 whitespace-pre-wrap break-words font-feed text-[15px] leading-[1.42] text-ink">
               {comment.text}
             </p>
           )}
