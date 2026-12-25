@@ -7,7 +7,6 @@ import {
   Settings,
   UserRound,
   Video,
-  Flame,
 } from 'lucide-react';
 import { Brand } from '../brand/Brand';
 import { Avatar } from '../ui/Avatar';
@@ -30,6 +29,8 @@ export function Sidebar() {
   const unread = useAppStore((s) => getUnreadNotifications(s.notifications, s.currentUserId));
   const sessions = useAppStore((s) => s.sessions);
   const stats = currentUser ? calculateFocusStats(sessions, currentUser.id) : null;
+  const last7 = stats ? stats.daily.slice(-7) : [];
+  const maxDaySec = Math.max(1, ...last7.map((d) => d.seconds));
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-[256px] flex-col border-r border-line bg-[#FBF2EE] lg:flex">
@@ -88,26 +89,53 @@ export function Sidebar() {
         </ul>
       </nav>
 
-      <div className="px-4 pb-5 pt-4">
+      <div className="border-t border-line px-3.5 pb-5 pt-3.5">
         {currentUser && stats && (
-          <div className="mb-3 rounded-[13px] border border-line bg-surface/70 px-4 py-3">
-            <div className="flex items-center justify-between">
-              <span className="eyebrow text-[9px]">Today’s focus</span>
-              <Flame size={13} className="text-clay" aria-hidden />
+          <NavLink
+            to="/statistics"
+            className="group mb-2 block rounded-[11px] px-3.5 py-2.5 transition-colors hover:bg-surface/75"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-display text-[20px] font-bold leading-none tracking-[-0.035em] text-ink tabular-nums">
+                {formatCompactDuration(stats.todayFocusSec)}
+              </span>
+              {stats.currentStreak > 0 && (
+                <span className="text-[11px] font-semibold leading-none text-clay tabular-nums">
+                  {stats.currentStreak}d streak
+                </span>
+              )}
             </div>
-            <p className="mt-1.5 text-[19px] font-bold leading-none tracking-[-0.03em] text-ink">
-              {formatCompactDuration(stats.todayFocusSec)}
-            </p>
-            <p className="mt-1.5 text-[11px] font-medium text-muted">
-              {stats.currentStreak > 0 ? `${stats.currentStreak}-day streak · ` : ''}
-              {stats.totalSessions} sessions logged
-            </p>
-          </div>
+
+            <div className="mt-2.5 flex h-[18px] items-end gap-[5px]" aria-hidden>
+              {last7.map((day) => {
+                const pct = day.seconds > 0 ? Math.max(22, Math.round((day.seconds / maxDaySec) * 100)) : 14;
+                return (
+                  <span
+                    key={day.key}
+                    className={cn(
+                      'flex-1 rounded-[2px] transition-colors',
+                      day.isToday
+                        ? 'bg-clay'
+                        : day.seconds > 0
+                          ? 'bg-ink/20 group-hover:bg-ink/30'
+                          : 'bg-ink/[0.08]',
+                    )}
+                    style={{ height: `${pct}%` }}
+                  />
+                );
+              })}
+            </div>
+
+            <div className="mt-2 flex items-center justify-between text-[11px] font-medium leading-none text-muted tabular-nums">
+              <span>Today</span>
+              <span>{stats.totalSessions} sessions</span>
+            </div>
+          </NavLink>
         )}
         {currentUser && (
           <NavLink
             to="/profile"
-            className="flex items-center gap-3 rounded-[12px] px-2 py-2 transition-colors hover:bg-surface/80"
+            className="flex items-center gap-3 rounded-[11px] px-3.5 py-2 transition-colors hover:bg-surface/75"
           >
             <Avatar src={currentUser.avatar} config={currentUser.avatarConfig} name={currentUser.displayName} size={36} />
             <span className="min-w-0 flex-1">
