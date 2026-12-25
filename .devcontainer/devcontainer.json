@@ -1,6 +1,9 @@
 {
   "name": "TimeLarp",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/sshd:1": {}
+  },
   "postCreateCommand": "npm ci",
   "forwardPorts": [5173],
   "portsAttributes": {
