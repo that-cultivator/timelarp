@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import {
@@ -121,29 +121,108 @@ function SubjectTooltip({ active, payload }: { active?: boolean; payload?: Reado
   );
 }
 
-interface KpiCardProps {
+interface KpiTileProps {
   icon: ReactNode;
   label: string;
   value: string;
   unit?: string;
-  hint: string;
+  visual: ReactNode;
+  tone?: 'mist' | 'warm' | 'dark';
 }
 
-function KpiCard({ icon, label, value, unit, hint }: KpiCardProps) {
+function KpiTile({ icon, label, value, unit, visual, tone = 'mist' }: KpiTileProps) {
+  const handleMove = (event: PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty('--gx', `${(((event.clientX - rect.left) / rect.width) * 100).toFixed(1)}%`);
+    event.currentTarget.style.setProperty('--gy', `${(((event.clientY - rect.top) / rect.height) * 100).toFixed(1)}%`);
+  };
   return (
-    <LiquidGlass className="group p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.13em] text-muted">{label}</p>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-white/50 bg-white/40 text-ink-soft shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] transition-transform duration-200 group-hover:scale-110 group-hover:text-clay [[data-theme=dark]_&]:border-white/15 [[data-theme=dark]_&]:bg-white/[0.08] [[data-theme=dark]_&]:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
+    <div
+      onPointerMove={handleMove}
+      className={cn(
+        'glass-tile flex min-h-[146px] flex-col justify-between p-4 sm:p-5',
+        tone === 'dark' && 'glass-tile-dark',
+        tone === 'warm' && 'glass-tile-warm',
+      )}
+    >
+      <span aria-hidden className="liquid-glass-sheen pointer-events-none absolute inset-0" />
+      <div className="relative z-[1] flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/[0.06] text-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
           {icon}
         </span>
+        <p className="text-[13px] font-medium leading-[1.2] text-white/90">{label}</p>
       </div>
-      <p className="mt-3 text-[27px] font-extrabold leading-none tracking-[-0.03em] text-ink tabular-nums">
-        {value}
-        {unit && <span className="ml-1.5 text-[14px] font-bold tracking-normal text-ink-soft">{unit}</span>}
-      </p>
-      <p className="mt-2 text-[11.5px] leading-relaxed text-muted">{hint}</p>
-    </LiquidGlass>
+      <div className="relative z-[1] mt-5 flex items-end justify-between gap-2">
+        <p className="text-[30px] font-medium leading-none tracking-[-0.03em] text-white tabular-nums sm:text-[33px]">
+          {value}
+          {unit && <span className="ml-0.5 text-[15px] font-normal text-white/75">{unit}</span>}
+        </p>
+        <div className="flex shrink-0 items-end pb-0.5">{visual}</div>
+      </div>
+    </div>
+  );
+}
+
+function MicroBars({ values }: { values: number[] }) {
+  const max = Math.max(1, ...values);
+  return (
+    <div className="flex h-[28px] items-end gap-[3.5px]" aria-hidden>
+      {values.map((v, i) => {
+        const h = v > 0 ? Math.max(22, Math.round((v / max) * 100)) : 14;
+        return (
+          <span
+            key={i}
+            className={cn('w-[2px] rounded-full', v > 0 ? 'bg-white/90' : 'bg-white/25')}
+            style={{ height: `${h}%` }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function MicroWave() {
+  return (
+    <svg width="58" height="26" viewBox="0 0 58 26" fill="none" aria-hidden>
+      <path
+        d="M2 20 C 10 20, 12 6, 19 6 C 26 6, 28 21, 35 21 C 42 21, 44 8, 50 8 C 53 8, 55 15, 56 17"
+        stroke="rgba(255,255,255,0.65)"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+      />
+      <circle cx="50" cy="8" r="2.2" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+function MicroArcs() {
+  return (
+    <svg width="62" height="20" viewBox="0 0 62 20" fill="none" aria-hidden>
+      <path
+        d="M2 16 A 6 6 0 0 1 14 16 M 17 16 A 6 6 0 0 1 29 16 M 32 16 A 6 6 0 0 1 44 16 M 47 16 A 6 6 0 0 1 59 16"
+        stroke="rgba(255,255,255,0.55)"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      <line x1="2" y1="16" x2="60" y2="16" stroke="rgba(255,255,255,0.22)" strokeWidth="1" strokeDasharray="3 3" />
+    </svg>
+  );
+}
+
+function MicroDots({ activeCount }: { activeCount: number }) {
+  const dots = Array.from({ length: 14 }, (_, i) => i < Math.min(14, Math.max(0, activeCount)));
+  return (
+    <div className="grid grid-cols-7 gap-[4px]" aria-hidden>
+      {dots.map((on, i) => (
+        <span
+          key={i}
+          className={cn(
+            'h-[5px] w-[5px] rounded-full',
+            on ? 'bg-white shadow-[0_0_6px_rgba(255,255,255,0.6)]' : 'border border-white/35 bg-transparent',
+          )}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -316,99 +395,88 @@ export function StatisticsPage() {
     <>
       {header}
 
-      <div className="relative space-y-5">
-        {/* Atmospheric refractive aurora behind the liquid glass dashboard */}
-        <div
-          aria-hidden
-          className="glass-aurora animate-glass-drift pointer-events-none absolute -inset-x-6 -inset-y-6 -z-10 rounded-[36px] blur-2xl"
-        />
-
-        {/* ------------------------------ Hero + KPIs ------------------------------ */}
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
-          <LiquidGlass variant="obsidian" className="p-5 text-[#F7F2ED] sm:p-6">
-            <div className="pointer-events-none absolute inset-0 surface-grid opacity-75" aria-hidden />
-            <div
-              className="pointer-events-none absolute -right-24 -top-28 h-[280px] w-[280px] rounded-full border border-white/10"
-              aria-hidden
-            />
-            <div
-              className="pointer-events-none absolute -right-10 -top-14 h-[170px] w-[170px] rounded-full border border-[#E52D40]/45"
-              aria-hidden
-            />
-            <div
-              className="pointer-events-none absolute -bottom-16 left-6 h-[150px] w-[150px] rounded-full bg-[#E52D40]/20 blur-3xl"
-              aria-hidden
-            />
-            <div className="relative flex items-start justify-between gap-4">
-              <div>
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-white/55">
-                  All-time focus
-                </p>
-                <p className="mt-2.5 font-serif text-[54px] leading-[0.92] tracking-[-0.015em] text-[#FFFBF5] sm:text-[66px]">
-                  {formatFocusTime(stats.totalFocusSec)}
-                </p>
-                <p className="mt-3 text-[12.5px] leading-relaxed text-white/65">
-                  across {pluralize(stats.totalSessions, 'session')} on {pluralize(stats.activeDays, 'active day')}
-                </p>
-              </div>
-              <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] text-[#FF3B5C] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md sm:flex">
-                <Hourglass size={20} strokeWidth={1.8} aria-hidden />
-              </span>
-            </div>
-
-            <div className="relative mt-6 grid grid-cols-3 gap-2">
-              {[
-                { label: 'Today', seconds: stats.todayFocusSec },
-                { label: 'This week', seconds: stats.weekFocusSec },
-                { label: 'This month', seconds: stats.monthFocusSec },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="rounded-[14px] border border-white/15 bg-white/[0.07] px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-colors duration-200 hover:bg-white/[0.12] sm:px-4"
-                >
-                  <p className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-white/50">
-                    {item.label}
+      <div className="space-y-5">
+        {/* ------------- Frosted Liquid Glass Hero + 2×2 Squircle Stage ------------- */}
+        <section className="glass-stage p-4 sm:p-6">
+          <div className="relative z-[1] grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:items-center lg:gap-6">
+            {/* Left hero summary directly over the misty atmospheric canvas */}
+            <div className="flex flex-col justify-between px-1 py-2 text-white sm:px-2">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                    All-time focus
                   </p>
-                  <p className="mt-1.5 text-[15px] font-extrabold leading-none tabular-nums tracking-[-0.02em] text-[#FFFBF5] sm:text-[17px]">
-                    {formatFocusTime(item.seconds)}
+                  <p className="mt-2.5 font-serif text-[52px] leading-[0.94] tracking-[-0.02em] text-white sm:text-[62px]">
+                    {formatFocusTime(stats.totalFocusSec)}
+                  </p>
+                  <p className="mt-3 text-[12.5px] leading-relaxed text-white/70">
+                    across {pluralize(stats.totalSessions, 'session')} on {pluralize(stats.activeDays, 'active day')}
                   </p>
                 </div>
-              ))}
-            </div>
-          </LiquidGlass>
+                <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/[0.08] text-white/90 sm:flex">
+                  <Hourglass size={18} strokeWidth={1.7} aria-hidden />
+                </span>
+              </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <KpiCard
-              icon={<Layers size={15} aria-hidden />}
-              label="Sessions"
-              value={String(stats.totalSessions)}
-              hint={`${pluralize(stats.activeDays, 'active day')} on the record`}
-            />
-            <KpiCard
-              icon={<Clock size={15} aria-hidden />}
-              label="Avg session"
-              value={formatCompactDuration(stats.avgDurationSec)}
-              hint="Per completed session"
-            />
-            <KpiCard
-              icon={<Flame size={15} aria-hidden />}
-              label="Current streak"
-              value={String(stats.currentStreak)}
-              unit={stats.currentStreak === 1 ? 'day' : 'days'}
-              hint={`Longest run: ${pluralize(stats.longestStreak, 'day')}`}
-            />
-            <KpiCard
-              icon={<TrendingUp size={15} aria-hidden />}
-              label="Longest session"
-              value={formatCompactDuration(stats.longestSessionSec)}
-              hint="Your biggest single block"
-            />
+              <div className="mt-6 grid grid-cols-3 gap-2">
+                {[
+                  { label: 'Today', seconds: stats.todayFocusSec },
+                  { label: 'This week', seconds: stats.weekFocusSec },
+                  { label: 'This month', seconds: stats.monthFocusSec },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="rounded-[18px] border border-white/15 bg-black/25 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] sm:px-3.5"
+                  >
+                    <p className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-white/55">
+                      {item.label}
+                    </p>
+                    <p className="mt-1.5 text-[15px] font-semibold leading-none tabular-nums tracking-[-0.02em] text-white sm:text-[16px]">
+                      {formatFocusTime(item.seconds)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right 2×2 frosted squircle glass tiles */}
+            <div className="grid grid-cols-2 gap-3">
+              <KpiTile
+                icon={<Layers size={18} strokeWidth={1.6} aria-hidden />}
+                label="Total Sessions"
+                value={String(stats.totalSessions)}
+                tone="warm"
+                visual={<MicroBars values={stats.daily.slice(-7).map((d) => d.seconds)} />}
+              />
+              <KpiTile
+                icon={<Clock size={18} strokeWidth={1.6} aria-hidden />}
+                label="Avg Session"
+                value={formatCompactDuration(stats.avgDurationSec)}
+                tone="warm"
+                visual={<MicroWave />}
+              />
+              <KpiTile
+                icon={<Flame size={18} strokeWidth={1.6} aria-hidden />}
+                label="Current Streak"
+                value={String(stats.currentStreak)}
+                unit={stats.currentStreak === 1 ? 'd' : 'd'}
+                tone="mist"
+                visual={<MicroArcs />}
+              />
+              <KpiTile
+                icon={<TrendingUp size={18} strokeWidth={1.6} aria-hidden />}
+                label="Longest Block"
+                value={formatCompactDuration(stats.longestSessionSec)}
+                tone="dark"
+                visual={<MicroDots activeCount={Math.min(14, stats.activeDays)} />}
+              />
+            </div>
           </div>
-        </div>
+        </section>
 
         {/* --------------------------- Daily + Subjects --------------------------- */}
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-          <LiquidGlass className="min-w-0 p-4 sm:p-5" aria-label="Daily focus over the last 14 days">
+          <LiquidGlass specular={false} interactive={false} className="min-w-0 p-4 sm:p-5" aria-label="Daily focus over the last 14 days">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="eyebrow text-clay">Last 14 days</p>
@@ -464,7 +532,7 @@ export function StatisticsPage() {
             </div>
           </LiquidGlass>
 
-          <LiquidGlass className="min-w-0 p-4 sm:p-5" aria-label="Subject split">
+          <LiquidGlass specular={false} interactive={false} className="min-w-0 p-4 sm:p-5" aria-label="Subject split">
             <div className="mb-2">
               <p className="eyebrow text-clay">Subject split</p>
               <h2 className="mt-1 text-[17px] font-bold leading-tight tracking-[-0.02em] text-ink">
@@ -523,7 +591,7 @@ export function StatisticsPage() {
 
         {/* --------------------------- Weekly + Recent --------------------------- */}
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-          <LiquidGlass className="min-w-0 p-4 sm:p-5" aria-label="Weekly focus over the last 8 weeks">
+          <LiquidGlass specular={false} interactive={false} className="min-w-0 p-4 sm:p-5" aria-label="Weekly focus over the last 8 weeks">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="eyebrow text-clay">Last 8 weeks</p>
@@ -570,7 +638,7 @@ export function StatisticsPage() {
             </div>
           </LiquidGlass>
 
-          <LiquidGlass className="min-w-0 p-4 sm:p-5" aria-label="Recent activity">
+          <LiquidGlass specular={false} interactive={false} className="min-w-0 p-4 sm:p-5" aria-label="Recent activity">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
                 <p className="eyebrow text-clay">Recent activity</p>
