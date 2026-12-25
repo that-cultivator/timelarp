@@ -604,9 +604,9 @@ export function StudioPage() {
 
       {/* Minimal boxless viewfinder center prompt when camera is off */}
       {!streamOn && !isComposing && !isError && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 pb-[196px] pt-[76px] text-center">
           {/* Subtle cinema viewfinder brackets around open center frame */}
-          <div className="pointer-events-none relative flex h-[min(52vh,380px)] w-[min(86vw,680px)] flex-col items-center justify-center">
+          <div className="pointer-events-none relative flex h-[min(46vh,340px)] w-[min(86vw,680px)] flex-col items-center justify-center">
             <span className="absolute left-0 top-0 h-6 w-6 border-l-[1.5px] border-t-[1.5px] border-white/25" aria-hidden />
             <span className="absolute right-0 top-0 h-6 w-6 border-r-[1.5px] border-t-[1.5px] border-white/25" aria-hidden />
             <span className="absolute bottom-0 left-0 h-6 w-6 border-b-[1.5px] border-l-[1.5px] border-white/25" aria-hidden />
