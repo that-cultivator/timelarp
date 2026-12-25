@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { format } from 'date-fns';
-import { ArrowRight, BarChart3, Flame, Plus, Users, Video } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BarChart3, Flame, Plus, Users, Video } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Tabs } from '../components/ui/Tabs';
-import { Button, buttonStyles } from '../components/ui/Button';
+import { buttonStyles } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PostCard } from '../components/social/PostCard';
@@ -99,22 +98,36 @@ export function FeedPage() {
       <div className="xl:mx-auto xl:grid xl:max-w-[1080px] xl:grid-cols-[minmax(0,680px)_300px] xl:items-start xl:justify-center xl:gap-10">
         <div className="mx-auto w-full max-w-[680px] xl:mx-0">
           <PageHeader
-            eyebrow={`${format(now, 'EEEE d MMMM')} · Your feed`}
             title={
               <>
                 {greetingFor(now)}, <em>{firstName}.</em>
               </>
             }
-            description="The work is the content. See what your corner of campus is shipping, then press record on your own session."
+            description="See what campus is shipping today."
             actions={
-              <Button
-                variant="primary"
-                size="md"
-                icon={<Plus size={16} aria-hidden />}
+              <button
+                type="button"
                 onClick={() => setComposerOpen(true)}
+                className="group relative inline-flex h-[46px] shrink-0 select-none items-center gap-2.5 overflow-hidden rounded-full border border-ink bg-ink pl-1.5 pr-4 text-[13.5px] font-semibold leading-none tracking-[-0.015em] text-surface shadow-[0_1px_0_rgba(255,255,255,0.14)_inset,0_10px_24px_-12px_rgba(24,20,18,0.6)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#241E1B] hover:shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_14px_28px_-10px_rgba(217,56,30,0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay active:translate-y-0 active:scale-[0.98]"
               >
-                Share a session
-              </Button>
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/[0.1] to-transparent transition-transform duration-500 ease-out group-hover:translate-x-full"
+                />
+                <span
+                  aria-hidden
+                  className="relative flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-brand-gradient text-surface shadow-[0_0_0_1px_rgba(255,255,255,0.18)_inset,0_3px_10px_rgba(217,56,30,0.5)] transition-transform duration-200 group-hover:rotate-90"
+                >
+                  <Plus size={16} strokeWidth={2.5} />
+                </span>
+                <span className="relative">Share a session</span>
+                <ArrowUpRight
+                  size={15}
+                  strokeWidth={2.2}
+                  aria-hidden
+                  className="relative text-surface/50 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-surface"
+                />
+              </button>
             }
             className="mb-5"
           />
