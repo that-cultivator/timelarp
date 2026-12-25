@@ -119,15 +119,28 @@ export function EditorPage() {
   }, [draft, rawMeta?.durationSec]);
 
   const duration = clipDuration > 0 ? clipDuration : showingExport ? exportedMeta?.durationSec ?? rawDuration : rawDuration;
+  const displayTime = clamp(currentTime, 0, Math.max(0.05, duration));
 
-  const runtime = useMemo(() => {
+  // Drive preview clock at 60Hz while playing so fast timelapse timers count smoothly without skipping seconds.
+  useEffect(() => {
+    if (!playing || !videoSrc) return;
+    let rafId = 0;
+    const tick = () => {
+      const video = videoRef.current;
+      if (video) {
+        setCurrentTime(video.currentTime);
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [playing, videoSrc]);
+
+  const runtimeBase = useMemo(() => {
     if (!draft || !currentUserId) {
-      return runtimeFromBase(
-        createWidgetRuntimeBase({ sessions: [], userId: '', subject: '', activity: '' }),
-        0,
-      );
+      return createWidgetRuntimeBase({ sessions: [], userId: '', subject: '', activity: '' });
     }
-    const base = createWidgetRuntimeBase({
+    return createWidgetRuntimeBase({
       sessions,
       userId: currentUserId,
       now: startDate,
@@ -136,10 +149,16 @@ export function EditorPage() {
       activity: draft.activity,
       date: startDate,
     });
-    const ratio = clamp(currentTime / Math.max(0.05, rawDuration), 0, 1);
+  }, [draft, currentUserId, sessions, startDate]);
+
+  const runtime = useMemo(() => {
+    if (!draft || !currentUserId) {
+      return runtimeFromBase(runtimeBase, 0);
+    }
+    const ratio = clamp(displayTime / Math.max(0.05, duration), 0, 1);
     const elapsed = draft.durationSec * ratio;
-    return runtimeFromBase(base, elapsed, new Date(startDate.getTime() + elapsed * 1000));
-  }, [draft, currentUserId, sessions, startDate, currentTime, rawDuration]);
+    return runtimeFromBase(runtimeBase, elapsed, new Date(startDate.getTime() + elapsed * 1000));
+  }, [draft, currentUserId, runtimeBase, startDate, displayTime, duration]);
 
   /* ------------------------------ handlers ----------------------------- */
 
@@ -421,7 +440,14 @@ export function EditorPage() {
                     const d = event.currentTarget.duration;
                     setClipDuration(Number.isFinite(d) && d > 0.03 ? d : 0);
                   }}
-                  onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+                  onDurationChange={(event) => {
+                    const d = event.currentTarget.duration;
+                    if (Number.isFinite(d) && d > 0.03) setClipDuration(d);
+                  }}
+                  onTimeUpdate={(event) => {
+                    if (!playing) setCurrentTime(event.currentTarget.currentTime);
+                  }}
+                  onEnded={() => setCurrentTime(0)}
                   onPlay={() => setPlaying(true)}
                   onPause={() => setPlaying(false)}
                   className="absolute inset-0 h-full w-full object-cover"
@@ -488,7 +514,7 @@ export function EditorPage() {
                   min={0}
                   max={Math.max(0.05, duration)}
                   step={0.01}
-                  value={Math.min(currentTime, duration)}
+                  value={displayTime}
                   onChange={(event) => seek(Number(event.target.value))}
                   disabled={!videoSrc || Boolean(videoError)}
                   aria-label="Seek preview"
@@ -496,7 +522,7 @@ export function EditorPage() {
                 />
               </div>
               <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-ink-soft">
-                {currentTime.toFixed(1)}s
+                {displayTime.toFixed(1)}s
                 <span className="mx-1 text-line-strong">/</span>
                 {duration.toFixed(1)}s
               </span>

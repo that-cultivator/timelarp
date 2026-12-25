@@ -246,6 +246,7 @@ export function WidgetLayer({
                         fontFamily: fontFamilies.sans,
                         fontSize: model.valueSize * u,
                         fontWeight: 700,
+                        fontVariantNumeric: widget.type === 'timer' || widget.type === 'clock' ? 'tabular-nums' : undefined,
                         lineHeight: 1.05,
                         letterSpacing: '-0.01em',
                         color: theme.text,

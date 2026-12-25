@@ -221,21 +221,23 @@ export async function composeTimelapse(opts: ComposeTimelapseOptions): Promise<C
 
   // Draw the first frame before starting the recorder so the stream never opens on a blank canvas.
   await drawBlobFrame(canvas, ctx, frames[0], opts.mirror);
+  const recStart = performance.now();
   recorder.start(250);
-  await sleep(70);
+  await sleep(40);
 
   const frameMs = 1000 / opts.outputFps;
+  const loopStart = performance.now();
   try {
     for (let i = 0; i < frames.length; i += 1) {
-      const started = performance.now();
       if (i > 0) await drawBlobFrame(canvas, ctx, frames[i], opts.mirror);
       track?.requestFrame?.();
       opts.onProgress?.(i + 1, frames.length);
-      const elapsed = performance.now() - started;
-      await sleep(Math.max(24, frameMs - elapsed));
+      const targetTime = loopStart + (i + 1) * frameMs;
+      const remaining = targetTime - performance.now();
+      if (remaining > 0) await sleep(remaining);
     }
-    // Hold the final frame for one beat so it is definitely encoded.
-    await sleep(Math.min(180, Math.max(70, frameMs)));
+    // Hold the final frame briefly so the encoder definitely flushes it.
+    await sleep(Math.min(90, Math.max(34, frameMs)));
     recorder.stop();
     await stopped;
   } finally {
@@ -247,11 +249,12 @@ export async function composeTimelapse(opts: ComposeTimelapseOptions): Promise<C
     throw new Error('The video encoder returned an empty file. Please try recording again.');
   }
   const expectedDurationMs = frames.length * frameMs;
-  const blob = await fixDuration(rawBlob, expectedDurationMs);
+  const actualDurationMs = Math.max(expectedDurationMs, performance.now() - recStart);
+  const blob = await fixDuration(rawBlob, actualDurationMs);
   return {
     blob,
     mimeType: blob.type || rawBlob.type,
-    durationSec: frames.length / opts.outputFps,
+    durationSec: actualDurationMs / 1000,
     frameCount: frames.length,
   };
 }
@@ -366,8 +369,9 @@ export async function exportWatermarkedVideo(opts: ExportWatermarkedOptions): Pr
       recorder.onerror = () => reject(new Error('The browser’s video encoder stopped unexpectedly during export.'));
     });
 
+    const recStart = performance.now();
     recorder.start(250);
-    await sleep(80);
+    await sleep(40);
 
     video.currentTime = 0;
     const playPromise = video.play();
@@ -407,7 +411,7 @@ export async function exportWatermarkedVideo(opts: ExportWatermarkedOptions): Pr
     // Paint the final frame with the completed timer before closing the encoder.
     drawAt(durationSec);
     opts.onProgress?.(1);
-    await sleep(180);
+    await sleep(90);
     recorder.stop();
     await stopped;
 
@@ -415,12 +419,14 @@ export async function exportWatermarkedVideo(opts: ExportWatermarkedOptions): Pr
     if (rawBlob.size === 0) {
       throw new Error('Export produced an empty file. Please try again.');
     }
-    const blob = await fixDuration(rawBlob, durationSec * 1000);
+    const actualDurationMs = Math.max(durationSec * 1000, performance.now() - recStart);
+    const actualDurationSec = actualDurationMs / 1000;
+    const blob = await fixDuration(rawBlob, actualDurationMs);
     return {
       blob,
       mimeType: blob.type || rawBlob.type,
-      durationSec,
-      frameCount: Math.round(durationSec * 30),
+      durationSec: actualDurationSec,
+      frameCount: Math.round(actualDurationSec * 30),
     };
   } finally {
     if (rafId) cancelAnimationFrame(rafId);
