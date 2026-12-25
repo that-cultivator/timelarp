@@ -15,6 +15,7 @@ import {
   Video,
 } from 'lucide-react';
 import { Brand } from '../components/brand/Brand';
+import { PixelBanner } from '../components/ui/PixelBanner';
 import { Button } from '../components/ui/Button';
 import { branding } from '../config/branding';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -186,9 +187,16 @@ export function AuthPage() {
       <section className="flex min-h-dvh flex-col">
         <header className="flex items-center justify-between px-5 pb-2 pt-5 sm:px-10 lg:hidden">
           <Brand to="" size="md" />
-          <span className="rounded-[2px] border border-line-strong bg-surface px-2 py-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.1em] text-muted shadow-[2px_2px_0_0_rgb(var(--tl-line-strong))]">
+          <PixelBanner
+            variant="scroll"
+            size="sm"
+            fill="#FFF8E8"
+            stroke="#5B403B"
+            textColor="#5B403B"
+            rivet="#8A7773"
+          >
             Local prototype
-          </span>
+          </PixelBanner>
         </header>
 
         <div className="flex flex-1 items-center justify-center px-5 py-8 sm:px-10 sm:py-12">

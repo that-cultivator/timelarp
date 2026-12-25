@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, BarChart3, Flame, Plus, Users, Video } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
+import { CATEGORY_BANNER_VARIANT, PixelBanner } from '../components/ui/PixelBanner';
 import { Tabs } from '../components/ui/Tabs';
 import { buttonStyles } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
@@ -200,17 +201,20 @@ export function FeedPage() {
                   {stats.todayFocusSec > 0 ? 'focused today' : 'nothing logged yet today'}
                 </p>
               </div>
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1 rounded-[2px] border px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.06em]',
-                  stats.currentStreak > 0
-                    ? 'border-clay bg-clay-soft text-clay shadow-[2px_2px_0_0_rgb(var(--tl-clay))]'
-                    : 'border-line-strong bg-surface-2 text-muted',
-                )}
+              <PixelBanner
+                variant="chamfer"
+                size="sm"
+                fill={stats.currentStreak > 0 ? '#F9DDD8' : '#F6ECE8'}
+                stroke={stats.currentStreak > 0 ? '#B51D04' : '#8A7773'}
+                textColor={stats.currentStreak > 0 ? '#8E1703' : '#5B403B'}
+                rivet={stats.currentStreak > 0 ? '#B51D04' : '#8A7773'}
+                highlight="rgba(255,255,255,0.45)"
               >
                 <Flame size={11} aria-hidden />
-                {stats.currentStreak} day{stats.currentStreak === 1 ? '' : 's'}
-              </span>
+                <span>
+                  {stats.currentStreak} day{stats.currentStreak === 1 ? '' : 's'}
+                </span>
+              </PixelBanner>
             </div>
 
             <div className="mt-5 flex h-[58px] items-end justify-between gap-1.5" aria-hidden>
@@ -298,16 +302,20 @@ export function FeedPage() {
                   <Link
                     key={subject}
                     to={`/explore?subject=${encodeURIComponent(subject)}`}
-                    className="inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.05em] transition-transform duration-150 hover:-translate-y-px"
-                    style={{
-                      backgroundColor: meta.soft,
-                      borderColor: meta.color,
-                      color: meta.color,
-                      boxShadow: `2px 2px 0 0 ${meta.color}`,
-                    }}
+                    className="inline-flex transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0"
                   >
-                    {subject}
-                    <span className="opacity-60">{count}</span>
+                    <PixelBanner
+                      variant={CATEGORY_BANNER_VARIANT[meta.category]}
+                      size="sm"
+                      fill={meta.soft}
+                      stroke={meta.color}
+                      textColor={meta.color}
+                      rivet={meta.color}
+                      highlight="rgba(255,255,255,0.52)"
+                    >
+                      <span>{subject}</span>
+                      <span className="opacity-55">{count}</span>
+                    </PixelBanner>
                   </Link>
                 );
               })}

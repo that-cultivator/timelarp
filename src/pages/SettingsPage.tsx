@@ -25,6 +25,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
+import { PixelBanner } from '../components/ui/PixelBanner';
 import { Avatar } from '../components/ui/Avatar';
 import { Button, buttonStyles } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
@@ -351,14 +352,28 @@ export function SettingsPage() {
           description="This is what people see on your timelapses, comments and profile. You can change everything here whenever you like."
           aside={
             dirty ? (
-              <span className="inline-flex items-center rounded-[2px] border border-butter bg-butter-soft px-2 py-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.08em] text-[#8A6A1F] shadow-[2px_2px_0_0_rgb(var(--tl-butter))]">
+              <PixelBanner
+                variant="chamfer"
+                size="sm"
+                fill="#FAEDD2"
+                stroke="#8A6A1F"
+                textColor="#6F5312"
+                rivet="#E0A12A"
+              >
                 Unsaved changes
-              </span>
+              </PixelBanner>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-line-strong bg-paper px-2 py-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.08em] text-muted shadow-[2px_2px_0_0_rgb(var(--tl-line-strong))]">
+              <PixelBanner
+                variant="ticket"
+                size="sm"
+                fill="#D2F2EE"
+                stroke="#0F766E"
+                textColor="#006A63"
+                rivet="#0F766E"
+              >
                 <Check size={11} aria-hidden />
                 Up to date
-              </span>
+              </PixelBanner>
             )
           }
         >
@@ -585,10 +600,17 @@ export function SettingsPage() {
           title="Your defaults"
           description="These pre-fill the Recording Studio and editor so you can start faster. You can always override them for a single session."
           aside={
-            <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-moss bg-moss-soft px-2 py-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.08em] text-moss-dark shadow-[2px_2px_0_0_rgb(var(--tl-moss))]">
+            <PixelBanner
+              variant="ticket"
+              size="sm"
+              fill="#D2F2EE"
+              stroke="#0F766E"
+              textColor="#006A63"
+              rivet="#0F766E"
+            >
               <Check size={11} aria-hidden />
               Saved automatically
-            </span>
+            </PixelBanner>
           }
         >
           <div className="grid gap-4 sm:grid-cols-2">

@@ -5,6 +5,7 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
 import { SubjectBadge } from '../components/ui/SubjectBadge';
+import { CATEGORY_BANNER_VARIANT, PixelBanner } from '../components/ui/PixelBanner';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Select } from '../components/ui/Select';
 import { FollowButton } from '../components/social/FollowButton';
@@ -179,8 +180,18 @@ export function ExplorePage() {
         <div className="relative">
           <FeedVideo recordingId={post.recordingId} alt={`${post.title} by ${author.displayName}`} />
           {isOwn && (
-            <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center rounded-[2px] border border-surface/35 bg-clay px-2 py-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.1em] text-surface shadow-[2px_2px_0_0_#181412]">
-              Your post
+            <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex drop-shadow-[2px_2px_0_rgba(24,20,18,0.85)]">
+              <PixelBanner
+                variant="banner"
+                size="sm"
+                fill="#B51D04"
+                stroke="#181412"
+                textColor="#FFFBF5"
+                rivet="#F9DDD8"
+                highlight="rgba(255,255,255,0.22)"
+              >
+                Your post
+              </PixelBanner>
             </span>
           )}
           <span className="pointer-events-none absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[2px] border border-surface/25 bg-ink/85 px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.07em] text-surface">
@@ -423,8 +434,18 @@ export function ExplorePage() {
                     >
                       <div className="relative">
                         <FeedVideo recordingId={post.recordingId} alt={`${post.title} by ${author.displayName}`} />
-                        <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center rounded-[2px] border border-surface/35 bg-clay px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.1em] text-surface shadow-[2px_2px_0_0_#181412]">
-                          {post.userId === currentUserId ? 'Your post / #1 Trending' : '#1 Trending'}
+                        <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex drop-shadow-[2px_2px_0_rgba(24,20,18,0.85)]">
+                          <PixelBanner
+                            variant="chamfer"
+                            size="sm"
+                            fill="#B51D04"
+                            stroke="#181412"
+                            textColor="#FFFBF5"
+                            rivet="#F5A524"
+                            highlight="rgba(255,255,255,0.22)"
+                          >
+                            {post.userId === currentUserId ? 'Your post / #1 Trending' : '#1 Trending'}
+                          </PixelBanner>
                         </span>
                       </div>
                       <div className="flex flex-1 flex-col p-5 sm:p-6">
@@ -551,17 +572,17 @@ export function ExplorePage() {
                   className="group flex flex-col rounded-card border border-line bg-surface p-4 text-left shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-ink hover:shadow-lift"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="inline-flex items-center rounded-[2px] border px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.06em]"
-                      style={{
-                        backgroundColor: meta.soft,
-                        borderColor: meta.color,
-                        color: meta.color,
-                        boxShadow: `2px 2px 0 0 ${meta.color}`,
-                      }}
+                    <PixelBanner
+                      variant={CATEGORY_BANNER_VARIANT[meta.category]}
+                      size="sm"
+                      fill={meta.soft}
+                      stroke={meta.color}
+                      textColor={meta.color}
+                      rivet={meta.color}
+                      highlight="rgba(255,255,255,0.52)"
                     >
                       {meta.category}
-                    </span>
+                    </PixelBanner>
                     <span className="font-mono text-[10px] font-semibold text-muted">
                       {count} {count === 1 ? 'session' : 'sessions'}
                     </span>

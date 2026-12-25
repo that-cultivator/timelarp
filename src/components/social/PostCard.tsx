@@ -5,6 +5,7 @@ import type { Post } from '../../types';
 import { useAppStore } from '../../store/useAppStore';
 import { Avatar } from '../ui/Avatar';
 import { SubjectBadge } from '../ui/SubjectBadge';
+import { PixelBanner } from '../ui/PixelBanner';
 import { FollowButton } from './FollowButton';
 import { FeedVideo } from '../video/FeedVideo';
 import { CommentsDrawer } from './CommentsDrawer';
@@ -60,9 +61,17 @@ export function PostCard({ post, variant = 'feed', className }: PostCardProps) {
               {author.displayName}
             </Link>
             {isOwn && (
-              <span className="shrink-0 rounded-[2px] border border-line-strong bg-paper px-2 py-0.5 font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.08em] text-ink-soft shadow-[2px_2px_0_0_rgb(var(--tl-line-strong))]">
+              <PixelBanner
+                variant="ticket"
+                size="sm"
+                fill="#FFFBF5"
+                stroke="#5B403B"
+                textColor="#5B403B"
+                rivet="#8A7773"
+                className="shrink-0"
+              >
                 You
-              </span>
+              </PixelBanner>
             )}
           </div>
           <p className="mt-1 truncate text-[11.5px] leading-none text-muted">

@@ -25,6 +25,7 @@ import { AvatarBuilder } from '../components/avatar/AvatarBuilder';
 import { Button, buttonStyles } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SubjectBadge } from '../components/ui/SubjectBadge';
+import { PixelBanner } from '../components/ui/PixelBanner';
 import { Tabs } from '../components/ui/Tabs';
 import { FeedVideo } from '../components/video/FeedVideo';
 import { FollowButton } from '../components/social/FollowButton';
@@ -317,14 +318,28 @@ export function ProfilePage() {
                     {profile.displayName}
                   </h1>
                   {isOwn && (
-                    <span className="rounded-[2px] border border-ink/30 bg-paper px-2 py-1 font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.08em] text-ink shadow-[2px_2px_0_0_rgb(var(--tl-line-strong))]">
+                    <PixelBanner
+                      variant="ticket"
+                      size="sm"
+                      fill="#FFFBF5"
+                      stroke="#5B403B"
+                      textColor="#5B403B"
+                      rivet="#8A7773"
+                    >
                       You
-                    </span>
+                    </PixelBanner>
                   )}
                   {profile.isDemo && (
-                    <span className="rounded-[2px] border border-clay bg-clay-soft px-2 py-1 font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.08em] text-clay shadow-[2px_2px_0_0_rgb(var(--tl-clay))]">
+                    <PixelBanner
+                      variant="ribbon"
+                      size="sm"
+                      fill="#F9DDD8"
+                      stroke="#B51D04"
+                      textColor="#8E1703"
+                      rivet="#B51D04"
+                    >
                       Demo account
-                    </span>
+                    </PixelBanner>
                   )}
                 </div>
                 <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted">
@@ -356,12 +371,17 @@ export function ProfilePage() {
                 {profile.interests.length > 0 && (
                   <div className="mt-3.5 flex flex-wrap gap-2">
                     {profile.interests.map((interest) => (
-                      <span
+                      <PixelBanner
                         key={interest}
-                        className="rounded-[2px] border border-line-strong bg-paper px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.05em] text-ink-soft shadow-[2px_2px_0_0_rgb(var(--tl-line-strong))]"
+                        variant="scroll"
+                        size="sm"
+                        fill="#FFF8E8"
+                        stroke="#5B403B"
+                        textColor="#5B403B"
+                        rivet="#8A7773"
                       >
                         {interest}
-                      </span>
+                      </PixelBanner>
                     ))}
                   </div>
                 )}

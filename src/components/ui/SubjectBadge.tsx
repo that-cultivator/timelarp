@@ -1,5 +1,5 @@
 import { getSubjectMeta } from '../../constants';
-import { cn } from '../../lib/utils';
+import { CATEGORY_BANNER_VARIANT, PixelBanner } from './PixelBanner';
 
 interface SubjectBadgeProps {
   subject: string;
@@ -9,30 +9,20 @@ interface SubjectBadgeProps {
   solid?: boolean;
 }
 
-export function SubjectBadge({ subject, activity, size = 'md', className, solid = false }: SubjectBadgeProps) {
+export function SubjectBadge({ subject, activity, size = 'sm', className, solid = false }: SubjectBadgeProps) {
   const meta = getSubjectMeta(subject);
+  const variant = CATEGORY_BANNER_VARIANT[meta.category];
+
   return (
-    <span
-      className={cn(
-        'inline-flex max-w-full items-center gap-1.5 rounded-[2px] border font-mono font-bold uppercase leading-none tracking-[0.06em]',
-        size === 'sm' ? 'px-2 py-1 text-[9.5px]' : 'px-2.5 py-1.5 text-[10.5px]',
-        className,
-      )}
-      style={
-        solid
-          ? {
-              backgroundColor: meta.color,
-              borderColor: '#181412',
-              color: '#FFFBF5',
-              boxShadow: '2px 2px 0 0 #181412',
-            }
-          : {
-              backgroundColor: meta.soft,
-              borderColor: meta.color,
-              color: meta.color,
-              boxShadow: `2px 2px 0 0 ${meta.color}`,
-            }
-      }
+    <PixelBanner
+      variant={variant}
+      size={size}
+      fill={solid ? meta.color : meta.soft}
+      stroke={solid ? '#181412' : meta.color}
+      textColor={solid ? '#FFFBF5' : meta.color}
+      rivet={solid ? '#FFFBF5' : meta.color}
+      highlight={solid ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.52)'}
+      className={className}
     >
       <span className="truncate">{subject}</span>
       {activity && (
@@ -43,6 +33,6 @@ export function SubjectBadge({ subject, activity, size = 'md', className, solid 
           <span className="truncate font-semibold opacity-80">{activity}</span>
         </>
       )}
-    </span>
+    </PixelBanner>
   );
 }

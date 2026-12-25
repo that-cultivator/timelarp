@@ -28,6 +28,7 @@ import {
   resolveWidgetTheme,
 } from '../../lib/widgets';
 import { cn } from '../../lib/utils';
+import { PixelBanner } from '../ui/PixelBanner';
 
 export const WIDGET_ICONS: Record<WidgetType, LucideIcon> = {
   clock: Clock3,
@@ -202,16 +203,17 @@ export function WidgetPanel({
             <ChevronLeft size={15} aria-hidden />
             All overlays
           </button>
-          <span
-            className={cn(
-              'ml-auto inline-flex items-center rounded-[2px] border px-2 py-1 font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.1em]',
-              selected.visible
-                ? 'border-moss bg-moss-soft text-moss-dark'
-                : 'border-line-strong bg-paper text-muted',
-            )}
+          <PixelBanner
+            variant="ticket"
+            size="sm"
+            fill={selected.visible ? '#D2F2EE' : '#F6ECE8'}
+            stroke={selected.visible ? '#0F766E' : '#8A7773'}
+            textColor={selected.visible ? '#006A63' : '#5B403B'}
+            rivet={selected.visible ? '#0F766E' : '#8A7773'}
+            className="ml-auto"
           >
             {selected.visible ? 'Visible' : 'Hidden'}
-          </span>
+          </PixelBanner>
         </div>
 
         <div className="mt-3 flex items-center gap-3">
@@ -388,9 +390,16 @@ export function WidgetPanel({
             <p className="eyebrow mb-1.5 text-clay">On-screen widgets</p>
             <h3 className="text-[18px] font-bold leading-none tracking-[-0.025em] text-ink">Overlays</h3>
           </div>
-          <span className="rounded-[2px] border border-line-strong bg-paper px-2 py-1 font-mono text-[9.5px] font-bold uppercase leading-none tracking-[0.08em] text-ink-soft shadow-[2px_2px_0_0_rgb(var(--tl-line-strong))]">
+          <PixelBanner
+            variant="scroll"
+            size="sm"
+            fill="#FFF8E8"
+            stroke="#5B403B"
+            textColor="#5B403B"
+            rivet="#8A7773"
+          >
             {visibleCount} on frame
-          </span>
+          </PixelBanner>
         </div>
       )}
 

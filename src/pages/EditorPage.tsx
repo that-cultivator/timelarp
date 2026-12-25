@@ -18,6 +18,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
+import { PixelBanner } from '../components/ui/PixelBanner';
 import { Button, buttonStyles } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Modal } from '../components/ui/Modal';
@@ -362,16 +363,16 @@ export function EditorPage() {
                   <Film size={15} className="text-ink-soft" aria-hidden />
                   Preview
                 </span>
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-[2px] border px-2 py-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.08em]',
-                    showingExport
-                      ? 'border-moss bg-moss-soft text-moss-dark shadow-[2px_2px_0_0_rgb(var(--tl-moss))]'
-                      : 'border-clay bg-clay-soft text-clay shadow-[2px_2px_0_0_rgb(var(--tl-clay))]',
-                  )}
+                <PixelBanner
+                  variant={showingExport ? 'banner' : 'ribbon'}
+                  size="sm"
+                  fill={showingExport ? '#D2F2EE' : '#FFF8E8'}
+                  stroke={showingExport ? '#0F766E' : '#B51D04'}
+                  textColor={showingExport ? '#006A63' : '#8E1703'}
+                  rivet={showingExport ? '#0F766E' : '#B51D04'}
                 >
                   {showingExport ? 'Exported film' : 'Raw take + overlays'}
-                </span>
+                </PixelBanner>
               </div>
 
               {hasExport && (
