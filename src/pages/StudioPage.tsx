@@ -989,7 +989,7 @@ export function StudioPage() {
               className={cn(
                 'absolute left-1/2 top-1/2 z-10 overflow-hidden rounded-[18px] bg-[#141110] shadow-[0_30px_90px_-20px_rgba(0,0,0,0.9)] transition-shadow duration-300 sm:rounded-[24px]',
                 isRecording
-                  ? 'ring-2 ring-clay ring-offset-2 ring-offset-[#0B0908] shadow-[0_30px_90px_-20px_rgba(217,56,30,0.45)]'
+                  ? 'ring-2 ring-clay ring-offset-2 ring-offset-[#0B0908] shadow-[0_30px_90px_-20px_rgba(181,29,4,0.45)]'
                   : isPaused
                     ? 'ring-2 ring-[#F5A524] ring-offset-2 ring-offset-[#0B0908]'
                     : 'ring-1 ring-white/12',

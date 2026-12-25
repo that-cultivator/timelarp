@@ -109,7 +109,7 @@ export function FeedPage() {
               <button
                 type="button"
                 onClick={() => setComposerOpen(true)}
-                className="group relative inline-flex h-[46px] shrink-0 select-none items-center gap-2.5 overflow-hidden rounded-full border border-ink bg-ink pl-1.5 pr-4 text-[13.5px] font-semibold leading-none tracking-[-0.015em] text-surface shadow-[0_1px_0_rgba(255,255,255,0.14)_inset,0_10px_24px_-12px_rgba(24,20,18,0.6)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#241E1B] hover:shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_14px_28px_-10px_rgba(217,56,30,0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay active:translate-y-0 active:scale-[0.98]"
+                className="group relative inline-flex h-[46px] shrink-0 select-none items-center gap-2.5 overflow-hidden rounded-full border border-ink bg-ink pl-1.5 pr-4 text-[13.5px] font-semibold leading-none tracking-[-0.015em] text-surface shadow-[0_1px_0_rgba(255,255,255,0.14)_inset,0_10px_24px_-12px_rgba(24,20,18,0.6)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#241E1B] hover:shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_14px_28px_-10px_rgba(181,29,4,0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay active:translate-y-0 active:scale-[0.98]"
               >
                 <span
                   aria-hidden
@@ -117,7 +117,7 @@ export function FeedPage() {
                 />
                 <span
                   aria-hidden
-                  className="relative flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-brand-gradient text-surface shadow-[0_0_0_1px_rgba(255,255,255,0.18)_inset,0_3px_10px_rgba(217,56,30,0.5)] transition-transform duration-200 group-hover:rotate-90"
+                  className="relative flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-brand-gradient text-surface shadow-[0_0_0_1px_rgba(255,255,255,0.18)_inset,0_3px_10px_rgba(181,29,4,0.5)] transition-transform duration-200 group-hover:rotate-90"
                 >
                   <Plus size={16} strokeWidth={2.5} />
                 </span>

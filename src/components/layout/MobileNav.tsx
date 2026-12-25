@@ -40,7 +40,7 @@ export function MobileNav() {
                     <>
                       <span
                         className={cn(
-                          '-mt-6 flex h-[48px] w-[52px] items-center justify-center rounded-[16px] border-[3px] border-surface text-surface shadow-[0_10px_22px_-8px_rgba(224,90,56,0.75)] transition-colors',
+                          '-mt-6 flex h-[48px] w-[52px] items-center justify-center rounded-[16px] border-[3px] border-surface text-surface shadow-[0_10px_22px_-8px_rgba(181,29,4,0.7)] transition-colors',
                           isActive ? 'bg-ink' : 'bg-clay',
                         )}
                       >

@@ -24,14 +24,14 @@ export const AVATAR_HAIR_COLORS = [
   { value: '#A8622C', label: 'Copper' },
   { value: '#D4A24C', label: 'Honey blonde' },
   { value: '#E8D5B5', label: 'Platinum' },
-  { value: '#D9381E', label: 'Vermilion' },
+  { value: '#B51D04', label: 'Red' },
   { value: '#0F766E', label: 'Teal' },
   { value: '#6B527E', label: 'Plum' },
 ];
 
 export const AVATAR_OUTFIT_COLORS = [
   { value: '#181412', label: 'Ink' },
-  { value: '#D9381E', label: 'Vermilion' },
+  { value: '#B51D04', label: 'Red' },
   { value: '#0F766E', label: 'Teal' },
   { value: '#E0A12A', label: 'Amber' },
   { value: '#5B403B', label: 'Cocoa' },
@@ -41,13 +41,13 @@ export const AVATAR_OUTFIT_COLORS = [
 ];
 
 export const AVATAR_BACKGROUNDS = [
-  { value: '#FADFD7', label: 'Peach' },
+  { value: '#F9DDD8', label: 'Blush' },
   { value: '#D2F2EE', label: 'Teal mist' },
   { value: '#FAEDD2', label: 'Butter' },
   { value: '#F1E2EA', label: 'Lilac' },
   { value: '#F6ECE8', label: 'Oat' },
   { value: '#181412', label: 'Obsidian' },
-  { value: '#D9381E', label: 'Vermilion' },
+  { value: '#B51D04', label: 'Red' },
   { value: '#0F766E', label: 'Deep teal' },
 ];
 
@@ -291,15 +291,15 @@ function glassesSvg(style: AvatarGlasses): string {
 function hatSvg(hat: AvatarHat): string {
   if (hat === 'none') return '';
   if (hat === 'beanie') {
-    return `<path d="M49 56 C49 34 64 24 80 24 C96 24 111 34 111 56 Z" fill="#D9381E"/>
-      <rect x="47" y="50" width="66" height="13" rx="6.5" fill="#B51D04"/>
-      <path d="M56 50 V61 M64 50 V61 M72 50 V61 M80 50 V61 M88 50 V61 M96 50 V61 M104 50 V61" stroke="#FADFD7" stroke-opacity="0.3" stroke-width="2"/>
-      <circle cx="80" cy="22" r="7" fill="#FADFD7"/>`;
+    return `<path d="M49 56 C49 34 64 24 80 24 C96 24 111 34 111 56 Z" fill="#B51D04"/>
+      <rect x="47" y="50" width="66" height="13" rx="6.5" fill="#8E1703"/>
+      <path d="M56 50 V61 M64 50 V61 M72 50 V61 M80 50 V61 M88 50 V61 M96 50 V61 M104 50 V61" stroke="#F9DDD8" stroke-opacity="0.3" stroke-width="2"/>
+      <circle cx="80" cy="22" r="7" fill="#F9DDD8"/>`;
   }
   if (hat === 'cap') {
     return `<path d="M50 58 C50 36 64 27 82 27 C99 27 110 40 110 58 Z" fill="#0F766E"/>
       <path d="M50 56 C68 50 92 50 114 57 L124 61 C112 66 88 63 66 62 Z" fill="#0B5C56"/>
-      <circle cx="82" cy="26" r="3" fill="#FADFD7"/>
+      <circle cx="82" cy="26" r="3" fill="#F9DDD8"/>
       <path d="M80 34 V54" stroke="#D2F2EE" stroke-opacity="0.3" stroke-width="1.6"/>`;
   }
   if (hat === 'grad') {
@@ -315,7 +315,7 @@ function accessorySvg(accessory: AvatarAccessory): string {
   switch (accessory) {
     case 'book':
       return `<g transform="translate(44 128) rotate(-7)">
-        <rect x="0" y="0" width="40" height="28" rx="4" fill="#D9381E"/>
+        <rect x="0" y="0" width="40" height="28" rx="4" fill="#B51D04"/>
         <rect x="4" y="0" width="36" height="28" rx="4" fill="#FFFBF5"/>
         <path d="M22 2 V26" stroke="#181412" stroke-opacity="0.22" stroke-width="1.6"/>
         <path d="M9 7 H18 M9 12 H18 M9 17 H16 M26 7 H35 M26 12 H35 M26 17 H32" stroke="#181412" stroke-opacity="0.4" stroke-width="1.4" stroke-linecap="round"/>
@@ -325,12 +325,12 @@ function accessorySvg(accessory: AvatarAccessory): string {
         <rect x="47" y="130" width="66" height="32" rx="5" fill="#3A322E" stroke="#FFFBF5" stroke-opacity="0.25" stroke-width="1.5"/>
         <rect x="52" y="134" width="56" height="24" rx="2.5" fill="#0F766E"/>
         <path d="M58 141 H72 M58 146 H80 M58 151 H68" stroke="#D2F2EE" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
-        <circle cx="98" cy="148" r="3" fill="#D9381E"/>
+        <circle cx="98" cy="148" r="3" fill="#B51D04"/>
       </g>`;
     case 'coffee':
       return `<g>
         <path d="M103 128 H137 L132 158 H108 Z" fill="#FFFBF5"/>
-        <rect x="100" y="124" width="40" height="8" rx="4" fill="#D9381E"/>
+        <rect x="100" y="124" width="40" height="8" rx="4" fill="#B51D04"/>
         <path d="M137 136 C148 136 148 150 135 150" fill="none" stroke="#FFFBF5" stroke-width="4" stroke-linecap="round"/>
         <path d="M114 132 V152 M120 132 V154 M126 132 V152" stroke="#E0A12A" stroke-opacity="0.55" stroke-width="2"/>
         <path d="M116 118 C114 114 119 112 117 108 M127 118 C125 114 130 112 128 108" stroke="#FFFBF5" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round" fill="none"/>
@@ -339,16 +339,16 @@ function accessorySvg(accessory: AvatarAccessory): string {
       return `<g transform="translate(110 122) rotate(24)">
         <rect x="0" y="0" width="9" height="38" rx="2" fill="#E0A12A"/>
         <path d="M0 0 L4.5 -9 L9 0 Z" fill="#F6D2B8"/><path d="M2.4 -5 L4.5 -9 L6.6 -5 Z" fill="#181412"/>
-        <rect x="0" y="0" width="9" height="5" fill="#D9381E"/>
+        <rect x="0" y="0" width="9" height="5" fill="#B51D04"/>
       </g>`;
     case 'headphones':
       return `<g>
         <path d="M48 74 C48 38 64 24 80 24 C96 24 112 38 112 74" fill="none" stroke="#181412" stroke-width="7" stroke-linecap="round"/>
         <path d="M48 74 C48 38 64 24 80 24" fill="none" stroke="#5B403B" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
-        <rect x="39" y="64" width="16" height="28" rx="8" fill="#D9381E"/>
-        <rect x="105" y="64" width="16" height="28" rx="8" fill="#D9381E"/>
-        <rect x="43" y="70" width="5" height="16" rx="2.5" fill="#FADFD7" opacity="0.6"/>
-        <rect x="112" y="70" width="5" height="16" rx="2.5" fill="#FADFD7" opacity="0.6"/>
+        <rect x="39" y="64" width="16" height="28" rx="8" fill="#B51D04"/>
+        <rect x="105" y="64" width="16" height="28" rx="8" fill="#B51D04"/>
+        <rect x="43" y="70" width="5" height="16" rx="2.5" fill="#F9DDD8" opacity="0.6"/>
+        <rect x="112" y="70" width="5" height="16" rx="2.5" fill="#F9DDD8" opacity="0.6"/>
       </g>`;
     default:
       return '';
@@ -360,7 +360,7 @@ export function avatarSvgString(config: AvatarConfig): string {
   const bgDark = isDark(config.background);
   const skinShade = darken(config.skinTone, 0.12);
   const ink = '#181412';
-  const blush = '#D9381E';
+  const blush = '#B51D04';
 
   const faceShape =
     config.face === 'oval'

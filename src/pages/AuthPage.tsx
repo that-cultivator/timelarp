@@ -154,7 +154,7 @@ export function AuthPage() {
                 <svg width="13" height="13" viewBox="0 0 18 18" fill="none" aria-hidden>
                   <circle cx="9" cy="9" r="7" stroke="#FFFBF5" strokeWidth="1.8" />
                   <path d="M9 5v4.2l2.9 1.8" stroke="#FFFBF5" strokeWidth="1.8" strokeLinecap="round" />
-                  <circle cx="9" cy="9" r="1.6" fill="#D9381E" />
+                  <circle cx="9" cy="9" r="1.6" fill="#B51D04" />
                 </svg>
                 <span className="font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.1em] text-surface">
                   {branding.watermarkText}

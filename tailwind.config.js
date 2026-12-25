@@ -46,7 +46,7 @@ export default {
         card: '0 1px 2px rgb(24 20 18 / 0.04), 0 16px 40px -28px rgb(24 20 18 / 0.22)',
         lift: '0 2px 4px rgb(24 20 18 / 0.05), 0 24px 48px -24px rgb(24 20 18 / 0.28)',
         pop: '0 20px 60px -12px rgb(24 20 18 / 0.32)',
-        vermilion: '0 8px 22px -10px rgb(217 56 30 / 0.7)',
+        vermilion: '0 8px 22px -10px rgb(181 29 4 / 0.65)',
       },
       keyframes: {
         'fade-up': {

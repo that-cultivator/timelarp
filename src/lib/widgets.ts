@@ -47,8 +47,8 @@ export const WIDGET_STYLE_OPTIONS: Array<{ id: WidgetStyle; label: string; hint:
   { id: 'ghost', label: 'Ghost', hint: 'Text only, soft shadow' },
 ];
 
-export const TEXT_COLOR_PRESETS = ['#FFFBF5', '#181412', '#D9381E', '#F5A524', '#99EFE5', '#FADFD7'];
-export const BG_COLOR_PRESETS = ['#181412', '#FFFBF5', '#D9381E', '#0F766E', '#E0A12A', '#5B403B'];
+export const TEXT_COLOR_PRESETS = ['#FFFBF5', '#181412', '#B51D04', '#F5A524', '#99EFE5', '#F9DDD8'];
+export const BG_COLOR_PRESETS = ['#181412', '#FFFBF5', '#B51D04', '#0F766E', '#E0A12A', '#5B403B'];
 
 function rectsOverlap(
   a: { x: number; y: number; w: number; h: number },

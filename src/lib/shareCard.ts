@@ -430,7 +430,7 @@ const PALETTES: Record<ShareCardTemplate, CardPalette> = {
     soft: 'rgba(255, 251, 245, 0.78)',
     muted: 'rgba(255, 251, 245, 0.5)',
     line: 'rgba(255, 251, 245, 0.14)',
-    eyebrow: '#FF7A5C',
+    eyebrow: '#E5483B',
     panelBg: '#241E1B',
     panelLine: 'rgba(255, 251, 245, 0.10)',
     panelText: colors.surface,
@@ -443,7 +443,7 @@ const PALETTES: Record<ShareCardTemplate, CardPalette> = {
     markFg: colors.ink,
     accent: colors.clay,
     onAccent: colors.surface,
-    chart: ['#FF7A5C', '#F5B83D', '#5FD6C8', '#7FB5C8'],
+    chart: ['#E5483B', '#F5B83D', '#5FD6C8', '#7FB5C8'],
   },
   clay: {
     id: 'clay',

@@ -47,7 +47,7 @@ const STYLE_SWATCH: Record<
 > = {
   solid: { bg: '#181412', border: 'transparent', label: 'rgba(255,251,245,0.55)', value: '#FFFBF5' },
   paper: { bg: '#FFFDFA', border: '#E4BEB6', label: 'rgba(24,20,18,0.45)', value: '#181412' },
-  accent: { bg: '#D9381E', border: 'transparent', label: 'rgba(255,251,245,0.65)', value: '#FFFBF5' },
+  accent: { bg: '#B51D04', border: 'transparent', label: 'rgba(255,251,245,0.65)', value: '#FFFBF5' },
   outline: { bg: '#3B322E', border: '#FFFBF5', label: 'rgba(255,251,245,0.65)', value: '#FFFBF5' },
   ghost: { bg: '#241E1B', border: 'transparent', label: 'rgba(255,251,245,0.5)', value: '#FFFBF5' },
 };
@@ -124,7 +124,7 @@ function ColorControl({
                 <Check
                   size={12}
                   strokeWidth={3}
-                  className={preset.toLowerCase() === '#fffbf5' || preset.toLowerCase() === '#d9381e' || preset.toLowerCase() === '#0f766e' || preset.toLowerCase() === '#e0a12a' || preset.toLowerCase() === '#f5a524' ? 'text-ink' : 'text-surface'}
+                  className={preset.toLowerCase() === '#fffbf5' || preset.toLowerCase() === '#e0a12a' || preset.toLowerCase() === '#f5a524' || preset.toLowerCase() === '#99efe5' || preset.toLowerCase() === '#f9ddd8' ? 'text-ink' : 'text-surface'}
                 />
               )}
             </button>
