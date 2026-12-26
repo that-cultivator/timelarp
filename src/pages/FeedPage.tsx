@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, BarChart3, Flame, Plus, Users, Video } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { GreetingPixelArt } from '../components/ui/GreetingPixelArt';
+import { LiquidGlass } from '../components/ui/LiquidGlass';
 import { getSubjectBannerVariant, PixelBanner } from '../components/ui/PixelBanner';
 import { buttonStyles } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
@@ -29,6 +30,37 @@ export function FeedPage() {
   usePageTitle('Home');
   const [tab, setTab] = useState<FeedTab>('for-you');
   const [composerOpen, setComposerOpen] = useState(false);
+  const railContentRef = useRef<HTMLDivElement>(null);
+  const [railOffset, setRailOffset] = useState(0);
+
+  // Smoothly vertically center the right rail as soon as the timeline scrolls past the top;
+  // glide back to top-aligned when returning to the top of the timeline.
+  useEffect(() => {
+    const updateOffset = () => {
+      const scrolled = window.scrollY > 12;
+      const el = railContentRef.current;
+      if (!scrolled || !el) {
+        setRailOffset(0);
+        return;
+      }
+      const h = el.getBoundingClientRect().height;
+      const next = Math.max(0, Math.round((window.innerHeight - h - 64) / 2));
+      setRailOffset((prev) => (prev === next ? prev : next));
+    };
+    updateOffset();
+    window.addEventListener('scroll', updateOffset, { passive: true });
+    window.addEventListener('resize', updateOffset, { passive: true });
+    const ro =
+      typeof ResizeObserver !== 'undefined' && railContentRef.current
+        ? new ResizeObserver(updateOffset)
+        : null;
+    if (ro && railContentRef.current) ro.observe(railContentRef.current);
+    return () => {
+      window.removeEventListener('scroll', updateOffset);
+      window.removeEventListener('resize', updateOffset);
+      ro?.disconnect();
+    };
+  }, []);
 
   const users = useAppStore((s) => s.users);
   const currentUserId = useAppStore((s) => s.currentUserId);
@@ -211,141 +243,147 @@ export function FeedPage() {
         </div>
 
         {/* Right rail — desktop wide only */}
-        <aside className="hidden xl:sticky xl:top-0 xl:flex xl:flex-col xl:gap-4 xl:px-6 xl:py-8">
-          <section className="card p-4">
-            <div className="flex items-center justify-between">
-              <p className="eyebrow text-clay">Today</p>
-              <BarChart3 size={14} className="text-muted" aria-hidden />
-            </div>
-            <div className="mt-3 flex items-end justify-between gap-3">
-              <div>
-                <p className="font-serif text-[34px] leading-none tracking-[-0.01em] text-ink">
-                  {formatCompactDuration(stats.todayFocusSec)}
-                </p>
-                <p className="mt-1.5 text-[11.5px] font-medium text-muted">
-                  {stats.todayFocusSec > 0 ? 'focused today' : 'nothing logged yet today'}
-                </p>
+        <aside className="hidden xl:sticky xl:top-0 xl:flex xl:h-dvh xl:flex-col xl:px-6 xl:py-8">
+          <div
+            ref={railContentRef}
+            className="flex flex-col gap-4 transition-transform duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{ transform: `translateY(${railOffset}px)` }}
+          >
+            <LiquidGlass className="p-4">
+              <div className="flex items-center justify-between">
+                <p className="eyebrow text-clay">Today</p>
+                <BarChart3 size={14} className="text-muted" aria-hidden />
               </div>
-              <PixelBanner
-                variant="chamfer"
-                size="sm"
-                fill={stats.currentStreak > 0 ? '#F9DDD8' : '#F6ECE8'}
-                stroke={stats.currentStreak > 0 ? '#B51D04' : '#8A7773'}
-                textColor={stats.currentStreak > 0 ? '#8E1703' : '#5B403B'}
-                rivet={stats.currentStreak > 0 ? '#B51D04' : '#8A7773'}
-                highlight="rgba(255,255,255,0.45)"
-              >
-                <Flame size={11} aria-hidden />
-                <span>
-                  {stats.currentStreak} day{stats.currentStreak === 1 ? '' : 's'}
-                </span>
-              </PixelBanner>
-            </div>
+              <div className="mt-3 flex items-end justify-between gap-3">
+                <div>
+                  <p className="font-serif text-[34px] leading-none tracking-[-0.01em] text-ink">
+                    {formatCompactDuration(stats.todayFocusSec)}
+                  </p>
+                  <p className="mt-1.5 text-[11.5px] font-medium text-muted">
+                    {stats.todayFocusSec > 0 ? 'focused today' : 'nothing logged yet today'}
+                  </p>
+                </div>
+                <PixelBanner
+                  variant="chamfer"
+                  size="sm"
+                  fill={stats.currentStreak > 0 ? '#F9DDD8' : '#F6ECE8'}
+                  stroke={stats.currentStreak > 0 ? '#B51D04' : '#8A7773'}
+                  textColor={stats.currentStreak > 0 ? '#8E1703' : '#5B403B'}
+                  rivet={stats.currentStreak > 0 ? '#B51D04' : '#8A7773'}
+                  highlight="rgba(255,255,255,0.45)"
+                >
+                  <Flame size={11} aria-hidden />
+                  <span>
+                    {stats.currentStreak} day{stats.currentStreak === 1 ? '' : 's'}
+                  </span>
+                </PixelBanner>
+              </div>
 
-            <div className="mt-5 flex h-[58px] items-end justify-between gap-1.5" aria-hidden>
-              {lastSevenDays.map((day, index) => {
-                const height = day.seconds > 0 ? Math.max(7, Math.round((day.seconds / maxDaySec) * 50)) : 3;
-                return (
-                  <div key={day.key} className="flex flex-1 flex-col items-center gap-1.5">
-                    <span
-                      className={cn(
-                        'w-full max-w-[22px] rounded-[4px] transition-all',
-                        day.isToday ? 'bg-clay' : day.seconds > 0 ? 'bg-moss/75' : 'bg-line',
-                      )}
-                      style={{ height }}
-                      title={`${day.fullLabel}: ${formatCompactDuration(day.seconds)}`}
-                    />
-                    <span
-                      className={cn(
-                        'font-mono text-[8.5px] font-medium uppercase',
-                        day.isToday ? 'text-ink' : 'text-muted',
-                        index === lastSevenDays.length - 1 && '',
-                      )}
-                    >
-                      {day.label.slice(0, 1)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <Link
-                to="/statistics"
-                className={buttonStyles({
-                  variant: 'secondary',
-                  size: 'sm',
-                  className: 'h-9 w-full',
+              <div className="mt-5 flex h-[58px] items-end justify-between gap-1.5" aria-hidden>
+                {lastSevenDays.map((day, index) => {
+                  const height = day.seconds > 0 ? Math.max(7, Math.round((day.seconds / maxDaySec) * 50)) : 3;
+                  return (
+                    <div key={day.key} className="flex flex-1 flex-col items-center gap-1.5">
+                      <span
+                        className={cn(
+                          'w-full max-w-[22px] rounded-[4px] transition-all',
+                          day.isToday ? 'bg-clay' : day.seconds > 0 ? 'bg-moss/75' : 'bg-line',
+                        )}
+                        style={{ height }}
+                        title={`${day.fullLabel}: ${formatCompactDuration(day.seconds)}`}
+                      />
+                      <span
+                        className={cn(
+                          'font-mono text-[8.5px] font-medium uppercase',
+                          day.isToday ? 'text-ink' : 'text-muted',
+                          index === lastSevenDays.length - 1 && '',
+                        )}
+                      >
+                        {day.label.slice(0, 1)}
+                      </span>
+                    </div>
+                  );
                 })}
-              >
-                Stats <ArrowRight size={13} aria-hidden />
-              </Link>
-              <Link
-                to="/studio"
-                className={buttonStyles({ variant: 'dark', size: 'sm', className: 'h-9 w-full' })}
-              >
-                <Video size={13} aria-hidden /> Record
-              </Link>
-            </div>
-          </section>
+              </div>
 
-          <section className="card p-4">
-            <div className="mb-1 flex items-center justify-between">
-              <h2 className="text-[15.5px] font-bold leading-none tracking-[-0.025em] text-ink">
-                Who to follow
-              </h2>
-              <Link to="/explore" className="text-[12px] font-semibold text-clay hover:underline hover:underline-offset-2">
-                See all
-              </Link>
-            </div>
-            <ul className="mt-2 divide-y divide-line">
-              {suggestedStudents.map(({ user }) => (
-                <li key={user.id} className="flex items-center gap-2.5 py-2.5">
-                  <Link to={`/profile/${user.id}`} className="shrink-0">
-                    <Avatar src={user.avatar} config={user.avatarConfig} name={user.displayName} size={34} />
-                  </Link>
-                  <Link to={`/profile/${user.id}`} className="min-w-0 flex-1">
-                    <span className="block truncate text-[12.5px] font-bold leading-tight text-ink hover:underline hover:underline-offset-2">
-                      {user.displayName}
-                    </span>
-                    <span className="mt-0.5 block truncate text-[10.5px] text-muted">
-                      {user.school.split(' · ')[0]}
-                    </span>
-                  </Link>
-                  <FollowButton userId={user.id} size="sm" className="h-7 px-2.5 text-[11px]" />
-                </li>
-              ))}
-            </ul>
-          </section>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <Link
+                  to="/statistics"
+                  className={buttonStyles({
+                    variant: 'secondary',
+                    size: 'sm',
+                    className: 'h-9 w-full',
+                  })}
+                >
+                  Stats <ArrowRight size={13} aria-hidden />
+                </Link>
+                <Link
+                  to="/studio"
+                  className={buttonStyles({ variant: 'dark', size: 'sm', className: 'h-9 w-full' })}
+                >
+                  <Video size={13} aria-hidden /> Record
+                </Link>
+              </div>
+            </LiquidGlass>
 
-          <section className="card p-4">
-            <p className="eyebrow text-ink-soft">Trending subjects</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {trendingSubjects.map(([subject, count]) => {
-                const meta = getSubjectMeta(subject);
-                return (
-                  <Link
-                    key={subject}
-                    to={`/explore?subject=${encodeURIComponent(subject)}`}
-                    className="inline-flex transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0"
-                  >
-                    <PixelBanner
-                      variant={getSubjectBannerVariant(subject, meta.category)}
-                      size="sm"
-                      fill={meta.soft}
-                      stroke={meta.color}
-                      textColor={meta.color}
-                      rivet={meta.color}
-                      highlight="rgba(255,255,255,0.52)"
+            <LiquidGlass className="p-4">
+              <div className="mb-1 flex items-center justify-between">
+                <h2 className="text-[15.5px] font-bold leading-none tracking-[-0.025em] text-ink">
+                  Who to follow
+                </h2>
+                <Link to="/explore" className="text-[12px] font-semibold text-clay hover:underline hover:underline-offset-2">
+                  See all
+                </Link>
+              </div>
+              <ul className="mt-2 divide-y divide-line">
+                {suggestedStudents.map(({ user }) => (
+                  <li key={user.id} className="flex items-center gap-2.5 py-2.5">
+                    <Link to={`/profile/${user.id}`} className="shrink-0">
+                      <Avatar src={user.avatar} config={user.avatarConfig} name={user.displayName} size={34} />
+                    </Link>
+                    <Link to={`/profile/${user.id}`} className="min-w-0 flex-1">
+                      <span className="block truncate text-[12.5px] font-bold leading-tight text-ink hover:underline hover:underline-offset-2">
+                        {user.displayName}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[10.5px] text-muted">
+                        {user.school.split(' · ')[0]}
+                      </span>
+                    </Link>
+                    <FollowButton userId={user.id} size="sm" className="h-7 px-2.5 text-[11px]" />
+                  </li>
+                ))}
+              </ul>
+            </LiquidGlass>
+
+            <section className="card p-4">
+              <p className="eyebrow text-ink-soft">Trending subjects</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {trendingSubjects.map(([subject, count]) => {
+                  const meta = getSubjectMeta(subject);
+                  return (
+                    <Link
+                      key={subject}
+                      to={`/explore?subject=${encodeURIComponent(subject)}`}
+                      className="inline-flex transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0"
                     >
-                      <span>{subject}</span>
-                      <span className="opacity-55">{count}</span>
-                    </PixelBanner>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
+                      <PixelBanner
+                        variant={getSubjectBannerVariant(subject, meta.category)}
+                        size="sm"
+                        fill={meta.soft}
+                        stroke={meta.color}
+                        textColor={meta.color}
+                        rivet={meta.color}
+                        highlight="rgba(255,255,255,0.52)"
+                      >
+                        <span>{subject}</span>
+                        <span className="opacity-55">{count}</span>
+                      </PixelBanner>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
         </aside>
       </div>
 
