@@ -43,12 +43,7 @@ export function BattleCard({ battle, users, currentUserId }: BattleCardProps) {
     .sort((a, b) => b.sec - a.sec);
 
   return (
-    <div
-      className={cn(
-        'w-full max-w-[420px] rounded-[10px] border border-line bg-paper p-3.5',
-        isActive && 'border-l-[3px] border-l-clay',
-      )}
-    >
+    <div className="w-full max-w-[420px] rounded-[10px] border border-line bg-paper p-3.5">
       {/* Clean title + single-line quiet metadata */}
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="truncate text-[14.5px] font-bold leading-snug tracking-[-0.015em] text-ink">
