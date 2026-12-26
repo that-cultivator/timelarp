@@ -85,7 +85,181 @@ export function videoExtensionForMime(mimeType: string): string {
   return mimeType.includes('mp4') ? 'mp4' : 'webm';
 }
 
+/** Read an EBML variable-length integer (VINT). Returns value, length in bytes, and whether it represents "unknown size". */
+function readVint(bytes: Uint8Array, offset: number, keepMarker: boolean): { value: number; length: number; unknown: boolean } | null {
+  if (offset >= bytes.length) return null;
+  const first = bytes[offset];
+  if (first === 0) return null;
+  let length = 1;
+  let mask = 0x80;
+  while (length <= 8 && (first & mask) === 0) {
+    mask >>= 1;
+    length += 1;
+  }
+  if (length > 8 || offset + length > bytes.length) return null;
+  let value = keepMarker ? first : first & (mask - 1);
+  let allOnes = !keepMarker && value === mask - 1;
+  for (let i = 1; i < length; i += 1) {
+    const b = bytes[offset + i];
+    value = value * 256 + b;
+    if (b !== 0xff) allOnes = false;
+  }
+  return { value, length, unknown: !keepMarker && allOnes };
+}
+
+function readUintBE(bytes: Uint8Array, offset: number, length: number): number {
+  let value = 0;
+  for (let i = 0; i < length && offset + i < bytes.length; i += 1) {
+    value = value * 256 + bytes[offset + i];
+  }
+  return value;
+}
+
+/**
+ * Walks WebM EBML Segment -> Cluster -> SimpleBlock/Block timestamps directly from raw bytes.
+ * Returns the true maximum frame timestamp in seconds (ignoring underestimated headers written by Chrome).
+ */
+function parseWebmRealDurationSec(buffer: ArrayBuffer): number {
+  const bytes = new Uint8Array(buffer);
+  if (bytes.length < 32) return 0;
+
+  // Quick EBML header signature check: 0x1A 0x45 0xDF 0xA3
+  if (bytes[0] !== 0x1a || bytes[1] !== 0x45 || bytes[2] !== 0xdf || bytes[3] !== 0xa3) {
+    return 0;
+  }
+
+  let timecodeScale = 1_000_000; // default 1ms in nanoseconds
+  let maxTimestamp = -1;
+  let pos = 0;
+
+  // Skip EBML Header element
+  const ebmlId = readVint(bytes, pos, true);
+  if (!ebmlId) return 0;
+  const ebmlSize = readVint(bytes, pos + ebmlId.length, false);
+  if (!ebmlSize || ebmlSize.unknown) return 0;
+  pos += ebmlId.length + ebmlSize.length + ebmlSize.value;
+
+  // Enter Segment (0x18538067)
+  if (pos >= bytes.length) return 0;
+  const segId = readVint(bytes, pos, true);
+  if (!segId || segId.value !== 0x18538067) return 0;
+  const segSize = readVint(bytes, pos + segId.length, false);
+  if (!segSize) return 0;
+  pos += segId.length + segSize.length;
+  const segEnd = segSize.unknown ? bytes.length : Math.min(bytes.length, pos + segSize.value);
+
+  const scanBlock = (blockStart: number, blockLen: number, clusterTime: number) => {
+    const track = readVint(bytes, blockStart, false);
+    if (!track) return;
+    const relPos = blockStart + track.length;
+    if (relPos + 2 > blockStart + blockLen || relPos + 2 > bytes.length) return;
+    let relTime = (bytes[relPos] << 8) | bytes[relPos + 1];
+    if (relTime >= 0x8000) relTime -= 0x10000; // signed int16 BE
+    const ts = clusterTime + relTime;
+    if (ts > maxTimestamp) maxTimestamp = ts;
+  };
+
+  while (pos < segEnd) {
+    const id = readVint(bytes, pos, true);
+    if (!id) break;
+    const size = readVint(bytes, pos + id.length, false);
+    if (!size) break;
+    const dataStart = pos + id.length + size.length;
+    const dataEnd = size.unknown ? segEnd : Math.min(segEnd, dataStart + size.value);
+
+    if (id.value === 0x1549a966) {
+      // Info element: find TimecodeScale (0x2AD7B1)
+      let p = dataStart;
+      while (p < dataEnd) {
+        const cid = readVint(bytes, p, true);
+        if (!cid) break;
+        const csize = readVint(bytes, p + cid.length, false);
+        if (!csize || csize.unknown) break;
+        const cData = p + cid.length + csize.length;
+        if (cid.value === 0x2ad7b1 && csize.value <= 8) {
+          timecodeScale = readUintBE(bytes, cData, csize.value) || 1_000_000;
+        }
+        p = cData + csize.value;
+      }
+      pos = dataEnd;
+    } else if (id.value === 0x1f43b675) {
+      // Cluster element
+      let p = dataStart;
+      let clusterTime = 0;
+      let nextPos = dataEnd;
+      while (p < dataEnd) {
+        const cid = readVint(bytes, p, true);
+        if (!cid) break;
+        // Stop scanning unknown-size cluster if we hit next top-level Segment child (e.g. next Cluster or Cues)
+        if (
+          size.unknown &&
+          (cid.value === 0x1f43b675 || cid.value === 0x1c53bb6b || cid.value === 0x1254c367 || cid.value === 0x1941a469)
+        ) {
+          nextPos = p;
+          break;
+        }
+        const csize = readVint(bytes, p + cid.length, false);
+        if (!csize) break;
+        const cData = p + cid.length + csize.length;
+        const cEnd = csize.unknown ? dataEnd : Math.min(dataEnd, cData + csize.value);
+
+        if (cid.value === 0xe7 && csize.value <= 8) {
+          clusterTime = readUintBE(bytes, cData, csize.value);
+          if (clusterTime > maxTimestamp) maxTimestamp = clusterTime;
+        } else if (cid.value === 0xa3) {
+          scanBlock(cData, cEnd - cData, clusterTime);
+        } else if (cid.value === 0xa0) {
+          // BlockGroup: look for Block (0xA1)
+          let gp = cData;
+          while (gp < cEnd) {
+            const gid = readVint(bytes, gp, true);
+            if (!gid) break;
+            const gsize = readVint(bytes, gp + gid.length, false);
+            if (!gsize || gsize.unknown) break;
+            const gData = gp + gid.length + gsize.length;
+            if (gid.value === 0xa1) {
+              scanBlock(gData, gsize.value, clusterTime);
+            }
+            gp = gData + gsize.value;
+          }
+        }
+        if (cEnd <= p) break;
+        p = cEnd;
+      }
+      if (nextPos <= pos) break;
+      pos = nextPos;
+    } else {
+      if (size.unknown || dataEnd <= pos) break;
+      pos = dataEnd;
+    }
+  }
+
+  if (maxTimestamp <= 0) return 0;
+  // Convert to seconds + ~1 frame duration at 30fps so the final frame counts cleanly.
+  return (maxTimestamp * timecodeScale) / 1e9 + 1 / 30;
+}
+
 export async function probeVideoDuration(source: Blob | string, fallbackSec: number): Promise<number> {
+  try {
+    let buffer: ArrayBuffer | null = null;
+    if (typeof source !== 'string') {
+      if (!source.type || source.type.includes('webm')) {
+        buffer = await source.arrayBuffer();
+      }
+    } else if (source.startsWith('blob:')) {
+      const res = await fetch(source);
+      buffer = await res.arrayBuffer();
+    }
+    if (buffer) {
+      const realSec = parseWebmRealDurationSec(buffer);
+      if (Number.isFinite(realSec) && realSec > 0.05) {
+        return Math.max(fallbackSec, realSec);
+      }
+    }
+  } catch {
+    /* fall through to <video> metadata probe */
+  }
+
   if (typeof document === 'undefined') return fallbackSec;
   const isBlob = typeof source !== 'string';
   const url = isBlob ? URL.createObjectURL(source) : source;
@@ -100,19 +274,7 @@ export async function probeVideoDuration(source: Blob | string, fallbackSec: num
         resolve(Number.isFinite(d) && d > 0.05 ? d : fallbackSec);
       };
       v.onerror = () => finish(fallbackSec);
-      v.onloadedmetadata = () => {
-        const onSeeked = () => {
-          v.removeEventListener('seeked', onSeeked);
-          finish(v.duration);
-        };
-        v.addEventListener('seeked', onSeeked);
-        try {
-          v.currentTime = 1e7;
-        } catch {
-          v.removeEventListener('seeked', onSeeked);
-          finish(v.duration);
-        }
-      };
+      v.onloadedmetadata = () => finish(v.duration);
       v.src = url;
     });
     return Math.max(fallbackSec, measured);
