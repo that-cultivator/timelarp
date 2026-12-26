@@ -253,7 +253,7 @@ export function FeedPage() {
                   className="animate-fade-up"
                   style={{ animationDelay: `${Math.min(index, 4) * 55}ms` }}
                 >
-                  <PostCard post={post} />
+                  <PostCard post={post} autoPlay={false} />
                 </div>
               ))}
             </div>
