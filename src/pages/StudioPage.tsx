@@ -726,7 +726,12 @@ export function StudioPage() {
           >
             <span>{formatClock(elapsedMs / 1000)}</span>
             <span className="h-3.5 w-px bg-white/30" aria-hidden />
-            <span className="text-[11px] font-semibold text-white/85">{frameCount}f</span>
+            <span
+              className="text-[11px] font-semibold text-white/85"
+              title={`Timelapse duration at ${speedFactor}× speed`}
+            >
+              {formatClock(elapsedMs / 1000 / speedFactor)}
+            </span>
           </div>
         )}
 
