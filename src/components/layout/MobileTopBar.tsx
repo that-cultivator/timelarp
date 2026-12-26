@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Bell, Moon, Settings, Sun } from 'lucide-react';
+import { Bell, MessageSquare, Moon, Settings, Sun } from 'lucide-react';
 import { Brand } from '../brand/Brand';
 import { useTheme } from '../../hooks/useTheme';
 import { getUnreadNotifications, useAppStore } from '../../store/useAppStore';
@@ -20,6 +20,18 @@ export function MobileTopBar() {
         >
           {isDark ? <Sun size={19} strokeWidth={1.9} /> : <Moon size={19} strokeWidth={1.9} />}
         </button>
+        <NavLink
+          to="/groups"
+          aria-label="Groups"
+          className={({ isActive }) =>
+            cn(
+              'flex h-10 w-10 items-center justify-center rounded-control transition-colors',
+              isActive ? 'bg-ink text-surface' : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+            )
+          }
+        >
+          <MessageSquare size={19} strokeWidth={1.9} />
+        </NavLink>
         <NavLink
           to="/notifications"
           aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}

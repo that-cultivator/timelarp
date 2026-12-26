@@ -236,6 +236,42 @@ export interface RecordingDraft {
   updatedAt: string;
 }
 
+export interface StudyGroup {
+  id: string;
+  name: string;
+  description: string;
+  emoji: string;
+  accent: string;
+  memberIds: string[];
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface GroupMessage {
+  id: string;
+  groupId: string;
+  senderId: string;
+  text: string;
+  createdAt: string;
+  kind: 'chat' | 'system' | 'battle';
+  battleId?: string;
+}
+
+export interface FriendlyBattle {
+  id: string;
+  groupId: string;
+  title: string;
+  subject: string;
+  goalMinutes: number;
+  createdBy: string;
+  createdAt: string;
+  endsAt: string;
+  participantIds: string[];
+  /** Accumulated focus seconds per participant userId. */
+  progressSec: Record<string, number>;
+  status: 'active' | 'ended';
+}
+
 export interface PersistedState {
   version: number;
   users: User[];
@@ -249,6 +285,9 @@ export interface PersistedState {
   sessions: StudySession[];
   recordings: RecordingMeta[];
   drafts: RecordingDraft[];
+  groups?: StudyGroup[];
+  groupMessages?: GroupMessage[];
+  battles?: FriendlyBattle[];
   preferences: UserPreferences;
 }
 

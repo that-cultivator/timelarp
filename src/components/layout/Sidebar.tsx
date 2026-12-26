@@ -7,7 +7,7 @@ import { useAppStore, getUnreadNotifications } from '../../store/useAppStore';
 import { calculateFocusStats } from '../../lib/stats';
 import { cn, formatCompactDuration } from '../../lib/utils';
 
-type NavKey = 'home' | 'explore' | 'record' | 'statistics' | 'notifications' | 'profile' | 'settings';
+type NavKey = 'home' | 'explore' | 'groups' | 'record' | 'statistics' | 'notifications' | 'profile' | 'settings';
 
 function NavIcon({ name, active, prominent }: { name: NavKey; active: boolean; prominent?: boolean }) {
   if (name === 'record') {
@@ -43,6 +43,21 @@ function NavIcon({ name, active, prominent }: { name: NavKey; active: boolean; p
       <svg viewBox="0 0 24 24" className="h-[19px] w-[19px] shrink-0 fill-none stroke-current" strokeWidth="1.9" aria-hidden>
         <circle cx="12" cy="12" r="9.25" />
         <polygon points="15.9,8.1 13.7,13.7 8.1,15.9 10.3,10.3" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+
+  if (name === 'groups') {
+    return active ? (
+      <svg viewBox="0 0 24 24" className="h-[19px] w-[19px] shrink-0 fill-current" aria-hidden>
+        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 24 24" className="h-[19px] w-[19px] shrink-0 fill-none stroke-current" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="3.6" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
       </svg>
     );
   }
@@ -113,6 +128,7 @@ function NavIcon({ name, active, prominent }: { name: NavKey; active: boolean; p
 const NAV_ITEMS: Array<{ to: string; key: NavKey; label: string; end?: boolean; badge?: 'notifications' }> = [
   { to: '/', key: 'home', label: 'Home', end: true },
   { to: '/explore', key: 'explore', label: 'Explore' },
+  { to: '/groups', key: 'groups', label: 'Groups' },
   { to: '/statistics', key: 'statistics', label: 'Statistics' },
   { to: '/notifications', key: 'notifications', label: 'Notifications', badge: 'notifications' },
   { to: '/profile', key: 'profile', label: 'Profile' },

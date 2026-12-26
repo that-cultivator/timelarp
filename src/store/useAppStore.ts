@@ -4,18 +4,22 @@ import { makeInitialsAvatar } from '../lib/avatar';
 import { makeAvatarConfig } from '../lib/avatarConfig';
 import { clearAllLocalData, getStoredState, setStoredState } from '../lib/db';
 import { buildSeedState, DEMO_USER_ID, STATE_VERSION } from '../lib/seed';
+import { buildSeedGroups } from '../lib/groupSeed';
 import type {
   AppNotification,
   AuthResult,
   Comment,
   DraftCapture,
   Follow,
+  FriendlyBattle,
+  GroupMessage,
   Like,
   PersistedState,
   Post,
   RecordingDraft,
   RecordingMeta,
   SavedPost,
+  StudyGroup,
   StudySession,
   User,
   UserPreferences,
@@ -51,6 +55,22 @@ interface DraftPatch {
   durationSec?: number;
   rawRecordingId?: string;
   publishedPostId?: string | null;
+}
+
+interface CreateGroupInput {
+  name: string;
+  description: string;
+  emoji: string;
+  accent: string;
+  memberIds: string[];
+}
+
+interface StartBattleInput {
+  groupId: string;
+  title: string;
+  subject: string;
+  goalMinutes: number;
+  durationHours: number;
 }
 
 export interface AppStore extends PersistedState {
@@ -96,6 +116,13 @@ export interface AppStore extends PersistedState {
   saveDraft: (draft: RecordingDraft) => void;
   updateDraft: (id: string, patch: DraftPatch, options?: { invalidateExport?: boolean }) => void;
   publishDraft: (draftId: string, exportedRecordingId: string) => Post | null;
+  createGroup: (input: CreateGroupInput) => StudyGroup | null;
+  toggleGroupMembership: (groupId: string) => void;
+  sendGroupMessage: (groupId: string, text: string) => void;
+  startBattle: (input: StartBattleInput) => FriendlyBattle | null;
+  joinBattle: (battleId: string) => void;
+  logBattleMinutes: (battleId: string, minutes: number) => void;
+  endBattle: (battleId: string) => void;
   resetAppData: () => Promise<void>;
 }
 
@@ -112,6 +139,9 @@ const selectPersisted = (state: AppStore): PersistedState => ({
   sessions: state.sessions,
   recordings: state.recordings,
   drafts: state.drafts,
+  groups: state.groups,
+  groupMessages: state.groupMessages,
+  battles: state.battles,
   preferences: state.preferences,
 });
 
@@ -127,13 +157,19 @@ const PERSISTED_KEYS: Array<keyof PersistedState> = [
   'sessions',
   'recordings',
   'drafts',
+  'groups',
+  'groupMessages',
+  'battles',
   'preferences',
 ];
 
 function normalizePersisted(stored: PersistedState): PersistedState {
+  const users = stored.users ?? [];
+  const seededGroups =
+    !stored.groups || stored.groups.length === 0 ? buildSeedGroups(users, DEMO_USER_ID) : null;
   return {
     version: STATE_VERSION,
-    users: stored.users ?? [],
+    users,
     currentUserId: stored.currentUserId ?? null,
     posts: stored.posts ?? [],
     comments: stored.comments ?? [],
@@ -144,12 +180,21 @@ function normalizePersisted(stored: PersistedState): PersistedState {
     sessions: stored.sessions ?? [],
     recordings: stored.recordings ?? [],
     drafts: stored.drafts ?? [],
+    groups: seededGroups ? seededGroups.groups : stored.groups ?? [],
+    groupMessages: seededGroups ? seededGroups.groupMessages : stored.groupMessages ?? [],
+    battles: seededGroups ? seededGroups.battles : stored.battles ?? [],
     preferences: { ...DEFAULT_PREFERENCES, ...(stored.preferences ?? {}) },
   };
 }
 
+const initialSeed = buildSeedState();
+const initialGroupSeed = buildSeedGroups(initialSeed.users, DEMO_USER_ID);
+
 export const useAppStore = create<AppStore>((set, get) => ({
-  ...buildSeedState(),
+  ...initialSeed,
+  groups: initialGroupSeed.groups,
+  groupMessages: initialGroupSeed.groupMessages,
+  battles: initialGroupSeed.battles,
   currentUserId: null,
   hydrated: false,
   storageError: null,
@@ -478,7 +523,213 @@ export const useAppStore = create<AppStore>((set, get) => ({
     } catch {
       /* fall back to memory state */
     }
-    set({ ...seeded, currentUserId: null, hydrated: true });
+    const freshGroupSeed = buildSeedGroups(seeded.users, DEMO_USER_ID);
+    set({
+      ...seeded,
+      groups: freshGroupSeed.groups,
+      groupMessages: freshGroupSeed.groupMessages,
+      battles: freshGroupSeed.battles,
+      currentUserId: null,
+      hydrated: true,
+    });
+  },
+
+  createGroup: (input) => {
+    const me = get().currentUserId;
+    if (!me) return null;
+    const name = input.name.trim();
+    if (!name) return null;
+    const group: StudyGroup = {
+      id: uid('grp'),
+      name,
+      description: input.description.trim(),
+      emoji: input.emoji || '⚡',
+      accent: input.accent || '#E52D40',
+      memberIds: Array.from(new Set([me, ...input.memberIds])),
+      createdBy: me,
+      createdAt: new Date().toISOString(),
+    };
+    const welcome: GroupMessage = {
+      id: uid('gmsg'),
+      groupId: group.id,
+      senderId: me,
+      text: `Created ${group.name}`,
+      createdAt: group.createdAt,
+      kind: 'system',
+    };
+    set((state) => ({
+      groups: [group, ...(state.groups ?? [])],
+      groupMessages: [...(state.groupMessages ?? []), welcome],
+    }));
+    return group;
+  },
+
+  toggleGroupMembership: (groupId) => {
+    const me = get().currentUserId;
+    if (!me) return;
+    set((state) => {
+      const groups = state.groups ?? [];
+      const target = groups.find((g) => g.id === groupId);
+      if (!target) return state;
+      const isMember = target.memberIds.includes(me);
+      const nextMemberIds = isMember
+        ? target.memberIds.filter((id) => id !== me)
+        : [...target.memberIds, me];
+      const msg: GroupMessage = {
+        id: uid('gmsg'),
+        groupId,
+        senderId: me,
+        text: isMember ? 'Left the group' : 'Joined the group',
+        createdAt: new Date().toISOString(),
+        kind: 'system',
+      };
+      return {
+        groups: groups.map((g) => (g.id === groupId ? { ...g, memberIds: nextMemberIds } : g)),
+        groupMessages: [...(state.groupMessages ?? []), msg],
+      };
+    });
+  },
+
+  sendGroupMessage: (groupId, text) => {
+    const me = get().currentUserId;
+    const clean = text.trim();
+    if (!me || !clean) return;
+    const msg: GroupMessage = {
+      id: uid('gmsg'),
+      groupId,
+      senderId: me,
+      text: clean,
+      createdAt: new Date().toISOString(),
+      kind: 'chat',
+    };
+    set((state) => ({
+      groupMessages: [...(state.groupMessages ?? []), msg],
+    }));
+  },
+
+  startBattle: (input) => {
+    const me = get().currentUserId;
+    if (!me) return null;
+    const title = input.title.trim();
+    if (!title) return null;
+    const now = Date.now();
+    const battle: FriendlyBattle = {
+      id: uid('btl'),
+      groupId: input.groupId,
+      title,
+      subject: input.subject || 'General',
+      goalMinutes: Math.max(15, Math.min(600, Math.round(input.goalMinutes))),
+      createdBy: me,
+      createdAt: new Date(now).toISOString(),
+      endsAt: new Date(now + Math.max(1, input.durationHours) * 3_600_000).toISOString(),
+      participantIds: [me],
+      progressSec: { [me]: 0 },
+      status: 'active',
+    };
+    const msg: GroupMessage = {
+      id: uid('gmsg'),
+      groupId: input.groupId,
+      senderId: me,
+      text: `Started a friendly battle: ${battle.title}`,
+      createdAt: battle.createdAt,
+      kind: 'battle',
+      battleId: battle.id,
+    };
+    set((state) => ({
+      battles: [battle, ...(state.battles ?? [])],
+      groupMessages: [...(state.groupMessages ?? []), msg],
+    }));
+    return battle;
+  },
+
+  joinBattle: (battleId) => {
+    const me = get().currentUserId;
+    if (!me) return;
+    set((state) => {
+      const battles = state.battles ?? [];
+      const target = battles.find((b) => b.id === battleId);
+      if (!target || target.status !== 'active' || target.participantIds.includes(me)) return state;
+      const updated: FriendlyBattle = {
+        ...target,
+        participantIds: [...target.participantIds, me],
+        progressSec: { ...target.progressSec, [me]: target.progressSec[me] ?? 0 },
+      };
+      const msg: GroupMessage = {
+        id: uid('gmsg'),
+        groupId: target.groupId,
+        senderId: me,
+        text: `Joined ${target.title}`,
+        createdAt: new Date().toISOString(),
+        kind: 'system',
+        battleId: target.id,
+      };
+      return {
+        battles: battles.map((b) => (b.id === battleId ? updated : b)),
+        groupMessages: [...(state.groupMessages ?? []), msg],
+      };
+    });
+  },
+
+  logBattleMinutes: (battleId, minutes) => {
+    const me = get().currentUserId;
+    const mins = Math.round(minutes);
+    if (!me || mins <= 0) return;
+    set((state) => {
+      const battles = state.battles ?? [];
+      const target = battles.find((b) => b.id === battleId);
+      if (!target || target.status !== 'active') return state;
+      const prevSec = target.progressSec[me] ?? 0;
+      const participantIds = target.participantIds.includes(me)
+        ? target.participantIds
+        : [...target.participantIds, me];
+      const updated: FriendlyBattle = {
+        ...target,
+        participantIds,
+        progressSec: { ...target.progressSec, [me]: prevSec + mins * 60 },
+      };
+      const msg: GroupMessage = {
+        id: uid('gmsg'),
+        groupId: target.groupId,
+        senderId: me,
+        text: `Logged +${mins}m in ${target.title}`,
+        createdAt: new Date().toISOString(),
+        kind: 'system',
+        battleId: target.id,
+      };
+      return {
+        battles: battles.map((b) => (b.id === battleId ? updated : b)),
+        groupMessages: [...(state.groupMessages ?? []), msg],
+      };
+    });
+  },
+
+  endBattle: (battleId) => {
+    const me = get().currentUserId;
+    if (!me) return;
+    set((state) => {
+      const battles = state.battles ?? [];
+      const target = battles.find((b) => b.id === battleId);
+      if (!target || target.status === 'ended') return state;
+      const ranked = [...target.participantIds].sort(
+        (a, b) => (target.progressSec[b] ?? 0) - (target.progressSec[a] ?? 0),
+      );
+      const winner = state.users.find((u) => u.id === ranked[0]);
+      const msg: GroupMessage = {
+        id: uid('gmsg'),
+        groupId: target.groupId,
+        senderId: me,
+        text: winner
+          ? `${target.title} ended · ${winner.displayName} takes the crown`
+          : `${target.title} ended`,
+        createdAt: new Date().toISOString(),
+        kind: 'system',
+        battleId: target.id,
+      };
+      return {
+        battles: battles.map((b) => (b.id === battleId ? { ...b, status: 'ended' } : b)),
+        groupMessages: [...(state.groupMessages ?? []), msg],
+      };
+    });
   },
 }));
 

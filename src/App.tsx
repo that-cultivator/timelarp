@@ -13,6 +13,7 @@ import { Brand } from './components/brand/Brand';
 import { AuthPage } from './pages/AuthPage';
 import { FeedPage } from './pages/FeedPage';
 import { ExplorePage } from './pages/ExplorePage';
+import { GroupsPage } from './pages/GroupsPage';
 import { StudioPage } from './pages/StudioPage';
 import { EditorPage } from './pages/EditorPage';
 import { StatisticsPage } from './pages/StatisticsPage';
@@ -96,6 +97,8 @@ export default function App() {
           >
             <Route path="/" element={<FeedPage />} />
             <Route path="/explore" element={<ExplorePage />} />
+            <Route path="/groups" element={<GroupsPage />} />
+            <Route path="/groups/:groupId" element={<GroupsPage />} />
             <Route path="/studio" element={<StudioPage />} />
             <Route path="/editor/:draftId" element={<EditorPage />} />
             <Route path="/statistics" element={<StatisticsPage />} />
