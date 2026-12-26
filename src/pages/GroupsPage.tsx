@@ -16,7 +16,7 @@ import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Select } from '../components/ui/Select';
-import { BattleCard, formatTimeLeft } from '../components/groups/BattleCard';
+import { BattleCard } from '../components/groups/BattleCard';
 import { useToast } from '../components/ui/Toast';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useAppStore } from '../store/useAppStore';
@@ -71,7 +71,6 @@ export function GroupsPage() {
   const toggleGroupMembership = useAppStore((s) => s.toggleGroupMembership);
   const sendGroupMessage = useAppStore((s) => s.sendGroupMessage);
   const startBattle = useAppStore((s) => s.startBattle);
-  const logBattleMinutes = useAppStore((s) => s.logBattleMinutes);
 
   const [query, setQuery] = useState('');
   const [draftMsg, setDraftMsg] = useState('');
@@ -195,11 +194,6 @@ export function GroupsPage() {
     setBtlTitle('');
     setNewBattleOpen(false);
   };
-
-  const myBattleSec = activeBattle ? activeBattle.progressSec[currentUserId] ?? 0 : 0;
-  const myBattleGoalPct = activeBattle
-    ? Math.min(100, Math.round((myBattleSec / Math.max(60, activeBattle.goalMinutes * 60)) * 100))
-    : 0;
 
   return (
     <div className="w-full">
@@ -326,14 +320,15 @@ export function GroupsPage() {
                   )}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setNewBattleOpen(true)}
-                    className="inline-flex h-7 items-center gap-1.5 rounded-[5px] bg-clay px-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-clay-dark"
+                    aria-label="Start battle"
+                    title="Start battle"
+                    className="flex h-8 w-8 items-center justify-center rounded-[6px] text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
                   >
-                    <Swords size={12} aria-hidden />
-                    <span>Battle</span>
+                    <Swords size={16} strokeWidth={2} aria-hidden />
                   </button>
                   <button
                     type="button"
@@ -341,51 +336,16 @@ export function GroupsPage() {
                     aria-label="Toggle member list"
                     title="Members"
                     className={cn(
-                      'hidden h-7 w-7 items-center justify-center rounded-[5px] transition-colors lg:flex',
+                      'hidden h-8 w-8 items-center justify-center rounded-[6px] transition-colors lg:flex',
                       showMemberRail
-                        ? 'bg-surface-2 text-ink'
+                        ? 'text-ink hover:bg-surface-2'
                         : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
                     )}
                   >
-                    <Users size={15} aria-hidden />
+                    <Users size={16} strokeWidth={2} aria-hidden />
                   </button>
                 </div>
               </header>
-
-              {/* Slim active battle pinned bar */}
-              {activeBattle && (
-                <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-paper/70 px-4 py-2">
-                  <div className="flex min-w-0 items-center gap-2 text-[12px]">
-                    <Swords size={13} className="shrink-0 text-clay" aria-hidden />
-                    <span className="truncate font-semibold text-ink">{activeBattle.title}</span>
-                    <span className="hidden font-mono text-[10px] text-muted sm:inline">
-                      {formatTimeLeft(activeBattle.endsAt)}
-                    </span>
-                    <div className="hidden h-[4px] w-20 overflow-hidden rounded-full bg-line sm:block">
-                      <div
-                        className="h-full rounded-full bg-clay transition-all duration-300"
-                        style={{ width: `${myBattleGoalPct}%` }}
-                      />
-                    </div>
-                    <span className="font-mono text-[10px] font-semibold text-ink-soft tabular-nums">
-                      {formatCompactDuration(myBattleSec)}/{formatCompactDuration(activeBattle.goalMinutes * 60)}
-                    </span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {[15, 30].map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => logBattleMinutes(activeBattle.id, m)}
-                        className="inline-flex h-6 items-center gap-0.5 rounded-[4px] border border-line bg-surface px-2 font-mono text-[10px] font-bold text-ink transition-colors hover:border-clay hover:text-clay"
-                      >
-                        <Plus size={9} aria-hidden />
-                        {m}m
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
 
               {/* Discord flat left-aligned message log */}
               <div className="min-h-0 flex-1 overflow-y-auto py-4">
