@@ -96,27 +96,25 @@ interface SubjectSliceDatum {
   color: string;
 }
 
-interface SubjectTooltipEntry {
-  payload?: Partial<SubjectSliceDatum>;
-}
-
-function SubjectTooltip({ active, payload }: { active?: boolean; payload?: ReadonlyArray<SubjectTooltipEntry> }) {
-  if (!active || !payload?.length) return null;
-  const point = payload[0]?.payload;
-  if (!point || !point.name) return null;
+function SubjectHoverCard({ slice, side }: { slice: SubjectSliceDatum; side: 'left' | 'right' }) {
   return (
-    <div className="rounded-[14px] border border-line-strong bg-surface/95 px-3 py-2 shadow-pop backdrop-blur-md">
-      <p className="flex items-center gap-1.5 text-[12px] font-bold text-ink">
-        <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: point.color }} aria-hidden />
-        {point.name}
+    <div
+      className={cn(
+        'pointer-events-none absolute top-0 z-30 w-[144px] rounded-[14px] border border-line-strong bg-surface/95 px-3 py-2 shadow-pop backdrop-blur-md transition-opacity duration-150 min-[1440px]:top-1/2 min-[1440px]:-translate-y-1/2',
+        side === 'left' ? 'left-0' : 'right-0',
+      )}
+    >
+      <p className="flex items-center gap-1.5 text-[11.5px] font-bold leading-tight text-ink">
+        <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: slice.color }} aria-hidden />
+        <span className="truncate">{slice.name}</span>
       </p>
       <p className="mt-1 text-[13px] font-extrabold tabular-nums text-ink">
-        {formatCompactDuration(point.value ?? 0)}
+        {formatCompactDuration(slice.value)}
         <span className="ml-1.5 font-mono text-[10px] font-medium text-muted">
-          {Math.round((point.share ?? 0) * 100)}%
+          {Math.round(slice.share * 100)}%
         </span>
       </p>
-      <p className="text-[11px] text-ink-soft">{pluralize(point.sessions ?? 0, 'session')}</p>
+      <p className="text-[10.5px] text-ink-soft">{pluralize(slice.sessions, 'session')}</p>
     </div>
   );
 }
@@ -263,6 +261,7 @@ export function StatisticsPage() {
   const [logOpen, setLogOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(searchParams.get('share') === '1');
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
+  const [hoveredSubjectIndex, setHoveredSubjectIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (searchParams.get('share') === '1') setShareOpen(true);
@@ -328,6 +327,21 @@ export function StatisticsPage() {
     }
     return top;
   }, [stats.subjectDistribution]);
+
+  const subjectSides = useMemo<Array<'left' | 'right'>>(() => {
+    const total = subjectSlices.reduce((sum, s) => sum + s.value, 0);
+    let cursorDeg = 0; // Recharts Pie default: startAngle=0 CCW to 360
+    return subjectSlices.map((slice) => {
+      const sweep = total > 0 ? (slice.value / total) * 360 : 0;
+      const midDeg = cursorDeg + sweep / 2;
+      cursorDeg += sweep;
+      return Math.cos((midDeg * Math.PI) / 180) < 0 ? 'left' : 'right';
+    });
+  }, [subjectSlices]);
+
+  const hoveredSlice = hoveredSubjectIndex !== null ? subjectSlices[hoveredSubjectIndex] ?? null : null;
+  const hoveredSide: 'left' | 'right' =
+    hoveredSubjectIndex !== null ? subjectSides[hoveredSubjectIndex] ?? 'right' : 'right';
 
   const dailyTotalSec = useMemo(
     () => stats.daily.reduce((sum, day) => sum + day.seconds, 0),
@@ -552,57 +566,73 @@ export function StatisticsPage() {
                 Subject split
               </h2>
             </div>
-            <div className="relative mx-auto h-[196px] w-full max-w-[260px]">
-              <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center">
-                <span className="text-[19px] font-extrabold leading-none tabular-nums tracking-[-0.03em] text-ink">
-                  {formatFocusTime(stats.totalFocusSec)}
-                </span>
-                <span className="mt-1.5 font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-muted">
-                  All-time
-                </span>
-              </div>
-              <div className="relative z-20 h-full w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Tooltip
-                      content={<SubjectTooltip />}
-                      wrapperStyle={{ zIndex: 50, pointerEvents: 'none' }}
-                    />
-                    <Pie
-                      data={subjectSlices}
-                      dataKey="value"
-                      nameKey="name"
-                      innerRadius={60}
-                      outerRadius={88}
-                      paddingAngle={2}
-                      cornerRadius={5}
-                      stroke="none"
-                    >
-                      {subjectSlices.map((slice) => (
-                        <Cell key={slice.name} fill={slice.color} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ResponsiveContainer>
+            <div className="relative flex h-[196px] w-full items-center justify-center">
+              {hoveredSlice && <SubjectHoverCard slice={hoveredSlice} side={hoveredSide} />}
+              <div className="relative mx-auto h-[196px] w-[196px] shrink-0">
+                <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center">
+                  <span className="text-[19px] font-extrabold leading-none tabular-nums tracking-[-0.03em] text-ink">
+                    {formatFocusTime(stats.totalFocusSec)}
+                  </span>
+                  <span className="mt-1.5 font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-muted">
+                    All-time
+                  </span>
+                </div>
+                <div className="relative z-10 h-full w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={subjectSlices}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius={60}
+                        outerRadius={88}
+                        paddingAngle={2}
+                        cornerRadius={5}
+                        stroke="none"
+                        onMouseEnter={(_, index) => setHoveredSubjectIndex(index)}
+                        onMouseLeave={() => setHoveredSubjectIndex(null)}
+                      >
+                        {subjectSlices.map((slice, index) => (
+                          <Cell
+                            key={slice.name}
+                            fill={slice.color}
+                            fillOpacity={hoveredSubjectIndex === null || hoveredSubjectIndex === index ? 1 : 0.35}
+                            style={{ transition: 'fill-opacity 150ms ease', outline: 'none' }}
+                          />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             </div>
-            <ul className="mt-3 space-y-2">
-              {subjectSlices.map((slice) => (
-                <li key={slice.name} className="flex items-center gap-2.5 text-[12px]">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: slice.color }}
-                    aria-hidden
-                  />
-                  <span className="min-w-0 flex-1 truncate font-semibold text-ink">{slice.name}</span>
-                  <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-ink-soft">
-                    {formatCompactDuration(slice.value)}
-                  </span>
-                  <span className="w-9 shrink-0 text-right font-mono text-[10px] font-semibold tabular-nums text-muted">
-                    {Math.round(slice.share * 100)}%
-                  </span>
-                </li>
-              ))}
+            <ul className="mt-3 space-y-2" onMouseLeave={() => setHoveredSubjectIndex(null)}>
+              {subjectSlices.map((slice, index) => {
+                const active = hoveredSubjectIndex === index;
+                return (
+                  <li
+                    key={slice.name}
+                    onMouseEnter={() => setHoveredSubjectIndex(index)}
+                    className={cn(
+                      'flex items-center gap-2.5 rounded-[8px] px-1.5 py-0.5 -mx-1.5 text-[12px] transition-colors',
+                      active && 'bg-ink/[0.06] [[data-theme=dark]_&]:bg-white/[0.06]',
+                    )}
+                  >
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: slice.color }}
+                      aria-hidden
+                    />
+                    <span className="min-w-0 flex-1 truncate font-semibold text-ink">{slice.name}</span>
+                    <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-ink-soft">
+                      {formatCompactDuration(slice.value)}
+                    </span>
+                    <span className="w-9 shrink-0 text-right font-mono text-[10px] font-semibold tabular-nums text-muted">
+                      {Math.round(slice.share * 100)}%
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </LiquidGlass>
         </div>
