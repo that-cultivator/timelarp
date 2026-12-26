@@ -83,7 +83,7 @@ export function StudioPage() {
     : 'Deep work';
   const initialSpeed = CAPTURE_INTERVALS.some((i) => i.value === preferences.defaultCaptureInterval)
     ? preferences.defaultCaptureInterval
-    : 10;
+    : 4;
 
   // Session telemetry details (saved on draft so EditorPage always has real data for widgets)
   const [title, setTitle] = useState('');

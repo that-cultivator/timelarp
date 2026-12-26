@@ -147,7 +147,7 @@ export const getExportQuality = (id: ExportQuality) =>
 export const DEFAULT_PREFERENCES: UserPreferences = {
   defaultSubject: 'Computer Science',
   defaultActivity: 'Deep work',
-  defaultCaptureInterval: 10,
+  defaultCaptureInterval: 4,
   defaultOutputFps: 30,
   defaultCaptureResolution: '720p',
   defaultExportQuality: '720p',

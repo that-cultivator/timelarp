@@ -557,7 +557,7 @@ export function SettingsPage() {
               value={
                 CAPTURE_INTERVALS.some((option) => option.value === preferences.defaultCaptureInterval)
                   ? preferences.defaultCaptureInterval
-                  : 10
+                  : 4
               }
               onChange={(value) => setPref({ defaultCaptureInterval: Number(value) })}
               options={CAPTURE_INTERVALS.map((option) => ({ value: option.value, label: option.label }))}
