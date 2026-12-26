@@ -190,8 +190,8 @@ export function GroupsPage() {
     : 0;
 
   return (
-    <div className="mx-auto w-full max-w-[1160px]">
-      <div className="grid h-[calc(100dvh-156px)] min-h-[540px] overflow-hidden rounded-[20px] border border-line bg-surface shadow-card lg:h-[calc(100dvh-84px)] lg:grid-cols-[310px_minmax(0,1fr)]">
+    <div className="w-full">
+      <div className="grid h-[calc(100dvh-118px)] min-h-[420px] w-full overflow-hidden bg-surface lg:h-dvh lg:grid-cols-[320px_minmax(0,1fr)]">
         {/* --------------------------- Left pane: Group list --------------------------- */}
         <aside
           className={cn(

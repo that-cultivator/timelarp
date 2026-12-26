@@ -22,6 +22,7 @@ export function AppShell() {
   const storageError = useAppStore((s) => s.storageError);
   const { pathname } = useLocation();
   const isFeed = pathname === '/';
+  const isGroups = pathname.startsWith('/groups');
   const isEditor = pathname.startsWith('/editor');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
     isEditor ? true : readInitialCollapsed(),
@@ -91,10 +92,12 @@ export function AppShell() {
         <main
           id="main-content"
           className={cn(
-            'w-full pb-28 lg:pb-16',
-            isFeed
-              ? 'px-0 pt-0'
-              : 'mx-auto max-w-[1360px] px-4 pt-6 sm:px-6 lg:px-10 lg:pt-9',
+            'w-full',
+            isGroups
+              ? 'px-0 pt-0 pb-0'
+              : isFeed
+                ? 'px-0 pb-28 pt-0 lg:pb-16'
+                : 'mx-auto max-w-[1360px] px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-9',
           )}
         >
           {storageError && (
