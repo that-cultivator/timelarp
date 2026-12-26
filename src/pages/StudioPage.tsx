@@ -39,7 +39,16 @@ import {
   isCanvasRecordingSupported,
   isSecureCameraContext,
 } from '../lib/media';
-import { putRecordingBlob } from '../lib/db';
+import {
+  clearTempFrames,
+  getTempFrame,
+  putRecordingBlob,
+  putTempFrame,
+} from '../lib/db';
+import {
+  createLiveTimelapseRecorder,
+  type LiveTimelapseRecorder,
+} from '../lib/liveRecorder';
 import { createWidget } from '../lib/widgets';
 import { cn, formatClock, uid } from '../lib/utils';
 import type {
@@ -122,7 +131,10 @@ export function StudioPage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const captureCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const framesRef = useRef<Blob[]>([]);
+  const liveRecorderRef = useRef<LiveTimelapseRecorder | null>(null);
+  const takeIdRef = useRef<string | null>(null);
+  const storedFrameCountRef = useRef(0);
+  const startingRecRef = useRef(false);
   const activeMsRef = useRef(0);
   const segmentStartRef = useRef<number | null>(null);
   const startedAtRef = useRef<Date | null>(null);
@@ -207,6 +219,12 @@ export function StudioPage() {
     () => () => {
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
+      liveRecorderRef.current?.cancel();
+      liveRecorderRef.current = null;
+      if (takeIdRef.current) {
+        void clearTempFrames(takeIdRef.current).catch(() => undefined);
+        takeIdRef.current = null;
+      }
     },
     [],
   );
@@ -307,10 +325,29 @@ export function StudioPage() {
     ctx.drawImage(video, sx, sy, sw, sh, 0, 0, width, height);
     ctx.restore();
 
-    const blob = await new Promise<Blob | null>((resolve) => canvas!.toBlob(resolve, 'image/jpeg', 0.9));
-    if (blob && blob.size > 0) {
-      framesRef.current.push(blob);
-      setFrameCount(framesRef.current.length);
+    // Primary path: live WebCodecs encoding (zero JPEG array in RAM, instant stop even after 1h+)
+    const live = liveRecorderRef.current;
+    if (live) {
+      if (live.addFrame(canvas)) {
+        setFrameCount(live.frameCount);
+      }
+      return;
+    }
+
+    // Fallback path (browsers without WebCodecs): spill JPEG frames straight to IndexedDB
+    const takeId = takeIdRef.current;
+    if (!takeId) return;
+    const blob = await new Promise<Blob | null>((resolve) => canvas!.toBlob(resolve, 'image/jpeg', 0.82));
+    if (blob && blob.size > 0 && takeIdRef.current === takeId) {
+      const idx = storedFrameCountRef.current;
+      storedFrameCountRef.current += 1;
+      try {
+        await putTempFrame(takeId, idx, blob);
+        setFrameCount(storedFrameCountRef.current);
+      } catch (err) {
+        console.error('Could not spill frame to IndexedDB:', err);
+        storedFrameCountRef.current -= 1;
+      }
     }
   }, [resolution, mirrorCamera]);
 
@@ -358,19 +395,41 @@ export function StudioPage() {
 
   /* --------------------------- state machine -------------------------- */
 
-  const startRecording = () => {
-    if (status !== 'idle' || cameraState !== 'live' || !currentUser) return;
-    framesRef.current = [];
-    activeMsRef.current = 0;
-    segmentStartRef.current = performance.now();
-    startedAtRef.current = new Date();
-    setFrameCount(0);
-    setElapsedMs(0);
-    setError(null);
-    setComposeProgress({ done: 0, total: 0 });
-    setDetailsOpen(false);
-    setDraftsOpen(false);
-    setStatus('recording');
+  const startRecording = async () => {
+    if (status !== 'idle' || cameraState !== 'live' || !currentUser || startingRecRef.current) return;
+    startingRecRef.current = true;
+    try {
+      liveRecorderRef.current?.cancel();
+      liveRecorderRef.current = null;
+      if (takeIdRef.current) {
+        void clearTempFrames(takeIdRef.current).catch(() => undefined);
+      }
+      const res = CAPTURE_RESOLUTIONS[resolution];
+      const live = await createLiveTimelapseRecorder({
+        width: res.width,
+        height: res.height,
+        outputFps,
+      });
+      if (live) {
+        liveRecorderRef.current = live;
+        takeIdRef.current = null;
+      } else {
+        takeIdRef.current = uid('take');
+      }
+      storedFrameCountRef.current = 0;
+      activeMsRef.current = 0;
+      segmentStartRef.current = performance.now();
+      startedAtRef.current = new Date();
+      setFrameCount(0);
+      setElapsedMs(0);
+      setError(null);
+      setComposeProgress({ done: 0, total: 0 });
+      setDetailsOpen(false);
+      setDraftsOpen(false);
+      setStatus('recording');
+    } finally {
+      startingRecRef.current = false;
+    }
   };
 
   const pauseRecording = () => {
@@ -390,7 +449,13 @@ export function StudioPage() {
   };
 
   const discardTake = () => {
-    framesRef.current = [];
+    liveRecorderRef.current?.cancel();
+    liveRecorderRef.current = null;
+    if (takeIdRef.current) {
+      void clearTempFrames(takeIdRef.current).catch(() => undefined);
+      takeIdRef.current = null;
+    }
+    storedFrameCountRef.current = 0;
     activeMsRef.current = 0;
     segmentStartRef.current = null;
     startedAtRef.current = null;
@@ -401,20 +466,40 @@ export function StudioPage() {
     setStatus('idle');
   };
 
-  const finalizeTake = async (totalMs: number, frames: Blob[]) => {
+  const finalizeTake = async (totalMs: number) => {
     if (!currentUser) throw new Error('Sign in again to save this take.');
-    if (!canvasSupported) {
-      throw new Error('This browser cannot compose timelapse video.');
-    }
     const res = CAPTURE_RESOLUTIONS[resolution];
-    const composed = await composeTimelapse({
-      frames,
-      width: res.width,
-      height: res.height,
-      outputFps,
-      bitrate: res.bitrate,
-      onProgress: (done, total) => setComposeProgress({ done, total }),
-    });
+    const live = liveRecorderRef.current;
+    const takeId = takeIdRef.current;
+
+    let composed: { blob: Blob; mimeType: string; durationSec: number; frameCount: number };
+    if (live) {
+      liveRecorderRef.current = null;
+      composed = await live.finish();
+    } else {
+      if (!canvasSupported) {
+        throw new Error('This browser cannot compose timelapse video.');
+      }
+      const total = storedFrameCountRef.current;
+      if (!takeId || total === 0) {
+        throw new Error('No frames captured. Keep the camera active and try again.');
+      }
+      try {
+        composed = await composeTimelapse({
+          frameCount: total,
+          getFrame: (idx) => getTempFrame(takeId, idx),
+          width: res.width,
+          height: res.height,
+          outputFps,
+          bitrate: res.bitrate,
+          onProgress: (done, count) => setComposeProgress({ done, total: count }),
+        });
+      } finally {
+        void clearTempFrames(takeId).catch(() => undefined);
+        if (takeIdRef.current === takeId) takeIdRef.current = null;
+        storedFrameCountRef.current = 0;
+      }
+    }
 
     const rawId = uid('rec');
     const draftId = uid('draft');
@@ -503,17 +588,17 @@ export function StudioPage() {
     setElapsedMs(totalMs);
     setStatus('composing');
     setError(null);
-    setComposeProgress({ done: 0, total: framesRef.current.length });
+    const live = liveRecorderRef.current;
+    setComposeProgress({
+      done: live ? live.frameCount : 0,
+      total: live ? live.frameCount : storedFrameCountRef.current,
+    });
     try {
       await captureFrame();
-      const frames = [...framesRef.current];
-      if (frames.length === 0) {
-        throw new Error('No frames captured. Keep the camera active and try again.');
-      }
-      await finalizeTake(totalMs, frames);
+      await finalizeTake(totalMs);
     } catch (err) {
       console.error('Compose failed:', err);
-      setError(err instanceof Error ? err.message : 'Failed to compose timelapse.');
+      setError(err instanceof Error ? err.message : 'Failed to finish timelapse.');
       setStatus('error');
     }
   };
@@ -522,16 +607,12 @@ export function StudioPage() {
     if (status !== 'error') return;
     setStatus('composing');
     setError(null);
-    setComposeProgress({ done: 0, total: framesRef.current.length });
+    setComposeProgress({ done: 0, total: storedFrameCountRef.current });
     try {
-      const frames = [...framesRef.current];
-      if (frames.length === 0) {
-        throw new Error('No frames left to compose.');
-      }
-      await finalizeTake(Math.max(1000, activeMsRef.current), frames);
+      await finalizeTake(Math.max(1000, activeMsRef.current));
     } catch (err) {
       console.error('Compose retry failed:', err);
-      setError(err instanceof Error ? err.message : 'Failed to compose timelapse.');
+      setError(err instanceof Error ? err.message : 'Failed to finish timelapse.');
       setStatus('error');
     }
   };
@@ -656,16 +737,24 @@ export function StudioPage() {
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/65 px-6 backdrop-blur-md">
           <div className="w-full max-w-[320px] rounded-[24px] border border-white/15 bg-black/60 p-6 text-center backdrop-blur-2xl">
             <Loader2 size={28} className="mx-auto animate-spin text-clay" aria-hidden />
-            <p className="mt-3 text-[16px] font-bold text-white">Composing timelapse</p>
-            <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-white/60 tabular-nums">
-              {composeProgress.done} / {composeProgress.total || frameCount} frames ({composePct}%)
+            <p className="mt-3 text-[16px] font-bold text-white">
+              {composeProgress.total > 0 && composeProgress.done < composeProgress.total
+                ? 'Composing timelapse'
+                : 'Saving timelapse'}
             </p>
-            <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-              <div
-                className="h-full rounded-full bg-clay transition-[width] duration-150"
-                style={{ width: `${composePct}%` }}
-              />
-            </div>
+            {composeProgress.total > 0 && composeProgress.done < composeProgress.total && (
+              <>
+                <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-white/60 tabular-nums">
+                  {composeProgress.done} / {composeProgress.total || frameCount} frames ({composePct}%)
+                </p>
+                <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                  <div
+                    className="h-full rounded-full bg-clay transition-[width] duration-150"
+                    style={{ width: `${composePct}%` }}
+                  />
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -994,7 +1083,7 @@ export function StudioPage() {
                   ? () => void startCamera()
                   : isRecording || isPaused
                     ? () => void stopAndCompose()
-                    : startRecording
+                    : () => void startRecording()
               }
               disabled={isComposing || cameraState === 'starting'}
               aria-label={

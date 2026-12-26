@@ -240,16 +240,28 @@ function parseWebmRealDurationSec(buffer: ArrayBuffer): number {
   return (maxTimestamp * timecodeScale) / 1e9 + 1 / 30;
 }
 
+const MAX_WEBM_BUFFER_PROBE_BYTES = 24 * 1024 * 1024;
+
 export async function probeVideoDuration(source: Blob | string, fallbackSec: number): Promise<number> {
   try {
     let buffer: ArrayBuffer | null = null;
     if (typeof source !== 'string') {
-      if (!source.type || source.type.includes('webm')) {
+      if (
+        source.size > 0 &&
+        source.size <= MAX_WEBM_BUFFER_PROBE_BYTES &&
+        (!source.type || source.type.includes('webm'))
+      ) {
         buffer = await source.arrayBuffer();
       }
     } else if (source.startsWith('blob:')) {
       const res = await fetch(source);
-      buffer = await res.arrayBuffer();
+      const len = Number(res.headers.get('content-length') || 0);
+      if (len === 0 || len <= MAX_WEBM_BUFFER_PROBE_BYTES) {
+        const blob = await res.blob();
+        if (blob.size <= MAX_WEBM_BUFFER_PROBE_BYTES && (!blob.type || blob.type.includes('webm'))) {
+          buffer = await blob.arrayBuffer();
+        }
+      }
     }
     if (buffer) {
       const realSec = parseWebmRealDurationSec(buffer);
@@ -357,7 +369,10 @@ async function drawBlobFrame(
 }
 
 export interface ComposeTimelapseOptions {
-  frames: Blob[];
+  /** Pre-loaded frame blobs (small takes). Omit when using `frameCount` + `getFrame` for low-RAM streaming. */
+  frames?: Blob[];
+  frameCount?: number;
+  getFrame?: (index: number) => Promise<Blob | null>;
   width: number;
   height: number;
   outputFps: number;
@@ -384,9 +399,16 @@ export async function composeTimelapse(opts: ComposeTimelapseOptions): Promise<C
       'This browser can’t compose canvas videos (MediaRecorder or captureStream is unavailable). Try the latest Chrome, Edge or Firefox.',
     );
   }
-  const inputFrames = opts.frames.filter((f) => f.size > 0);
-  if (inputFrames.length === 0) throw new Error('No frames were captured, so there is nothing to compose.');
-  const frames = inputFrames.length === 1 ? [inputFrames[0], inputFrames[0]] : inputFrames;
+  const useLoader = typeof opts.getFrame === 'function' && (opts.frameCount ?? 0) > 0;
+  const inputFrames = useLoader ? [] : (opts.frames ?? []).filter((f) => f.size > 0);
+  const rawCount = useLoader ? opts.frameCount! : inputFrames.length;
+  if (rawCount === 0) throw new Error('No frames were captured, so there is nothing to compose.');
+  const totalFrames = rawCount === 1 ? 2 : rawCount;
+  const fetchFrame = async (idx: number): Promise<Blob | null> => {
+    const safeIdx = rawCount === 1 ? 0 : idx;
+    if (useLoader) return opts.getFrame!(safeIdx);
+    return inputFrames[safeIdx] ?? null;
+  };
 
   const canvas = document.createElement('canvas');
   canvas.width = opts.width;
@@ -426,12 +448,17 @@ export async function composeTimelapse(opts: ComposeTimelapseOptions): Promise<C
   });
 
   const canBitmap = typeof createImageBitmap === 'function';
-  const decodeBitmap = (blob: Blob) => (canBitmap ? createImageBitmap(blob) : null);
+  const decodeBitmap = async (index: number): Promise<ImageBitmap | null> => {
+    const blob = await fetchFrame(index);
+    if (!blob) return null;
+    return canBitmap ? createImageBitmap(blob) : null;
+  };
 
   // Draw the first frame before starting the recorder so the stream never opens on a blank canvas.
-  let nextBitmapPromise: Promise<ImageBitmap> | null = decodeBitmap(frames[0]);
-  if (nextBitmapPromise) {
-    const bmp = await nextBitmapPromise;
+  const firstBlob = await fetchFrame(0);
+  if (!firstBlob) throw new Error('First captured frame could not be read.');
+  if (canBitmap) {
+    const bmp = await createImageBitmap(firstBlob);
     try {
       ctx.save();
       if (opts.mirror) {
@@ -444,11 +471,12 @@ export async function composeTimelapse(opts: ComposeTimelapseOptions): Promise<C
       bmp.close();
     }
   } else {
-    await drawBlobFrame(canvas, ctx, frames[0], opts.mirror);
+    await drawBlobFrame(canvas, ctx, firstBlob, opts.mirror);
   }
 
   // Pre-decode frame 1 while recorder spins up.
-  nextBitmapPromise = frames.length > 1 ? decodeBitmap(frames[1]) : null;
+  let nextBitmapPromise: Promise<ImageBitmap | null> | null =
+    totalFrames > 1 && canBitmap ? decodeBitmap(1) : null;
   const recStart = performance.now();
   recorder.start(250);
   track?.requestFrame?.();
@@ -457,29 +485,32 @@ export async function composeTimelapse(opts: ComposeTimelapseOptions): Promise<C
   const frameMs = 1000 / opts.outputFps;
   const loopStart = performance.now();
   try {
-    for (let i = 0; i < frames.length; i += 1) {
+    for (let i = 0; i < totalFrames; i += 1) {
       if (i > 0) {
-        const upcoming = i + 1 < frames.length ? decodeBitmap(frames[i + 1]) : null;
+        const upcoming = i + 1 < totalFrames && canBitmap ? decodeBitmap(i + 1) : null;
         if (nextBitmapPromise) {
           const bmp = await nextBitmapPromise;
-          try {
-            ctx.save();
-            if (opts.mirror) {
-              ctx.translate(canvas.width, 0);
-              ctx.scale(-1, 1);
+          if (bmp) {
+            try {
+              ctx.save();
+              if (opts.mirror) {
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+              }
+              drawCover(ctx, bmp, bmp.width, bmp.height, canvas.width, canvas.height);
+              ctx.restore();
+            } finally {
+              bmp.close();
             }
-            drawCover(ctx, bmp, bmp.width, bmp.height, canvas.width, canvas.height);
-            ctx.restore();
-          } finally {
-            bmp.close();
           }
         } else {
-          await drawBlobFrame(canvas, ctx, frames[i], opts.mirror);
+          const blob = await fetchFrame(i);
+          if (blob) await drawBlobFrame(canvas, ctx, blob, opts.mirror);
         }
         nextBitmapPromise = upcoming;
         track?.requestFrame?.();
       }
-      opts.onProgress?.(i + 1, frames.length);
+      opts.onProgress?.(i + 1, totalFrames);
       const targetTime = loopStart + (i + 1) * frameMs;
       const remaining = targetTime - performance.now();
       if (remaining > 0) await sleep(remaining);
@@ -490,7 +521,7 @@ export async function composeTimelapse(opts: ComposeTimelapseOptions): Promise<C
     await stopped;
   } finally {
     if (nextBitmapPromise) {
-      void nextBitmapPromise.then((bmp) => bmp.close()).catch(() => undefined);
+      void nextBitmapPromise.then((bmp) => bmp?.close()).catch(() => undefined);
     }
     stream.getTracks().forEach((t) => t.stop());
   }
@@ -499,7 +530,7 @@ export async function composeTimelapse(opts: ComposeTimelapseOptions): Promise<C
   if (rawBlob.size === 0) {
     throw new Error('The video encoder returned an empty file. Please try recording again.');
   }
-  const expectedDurationMs = frames.length * frameMs;
+  const expectedDurationMs = totalFrames * frameMs;
   const wallDurationSec = Math.max(expectedDurationMs, performance.now() - recStart) / 1000;
   const trueDurationSec = await probeVideoDuration(rawBlob, wallDurationSec);
   const blob = await fixDuration(rawBlob, trueDurationSec * 1000);
@@ -507,7 +538,7 @@ export async function composeTimelapse(opts: ComposeTimelapseOptions): Promise<C
     blob,
     mimeType: blob.type || rawBlob.type,
     durationSec: trueDurationSec,
-    frameCount: frames.length,
+    frameCount: totalFrames,
   };
 }
 

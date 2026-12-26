@@ -1,9 +1,10 @@
 import type { PersistedState } from '../types';
 
 const DB_NAME = 'timelarp-local';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const KV_STORE = 'kv';
 const RECORDINGS_STORE = 'recordings';
+const TEMP_FRAMES_STORE = 'temp-frames';
 const STATE_KEY = 'app-state';
 
 interface StoredRecording {
@@ -28,6 +29,10 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(KV_STORE)) db.createObjectStore(KV_STORE);
       if (!db.objectStoreNames.contains(RECORDINGS_STORE)) {
         db.createObjectStore(RECORDINGS_STORE, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(TEMP_FRAMES_STORE)) {
+        const store = db.createObjectStore(TEMP_FRAMES_STORE, { keyPath: 'key' });
+        store.createIndex('takeId', 'takeId', { unique: false });
       }
     };
     request.onsuccess = () => {
@@ -101,11 +106,38 @@ export async function deleteRecordingBlob(id: string): Promise<void> {
   await transactionDone(tx);
 }
 
+export async function putTempFrame(takeId: string, index: number, blob: Blob): Promise<void> {
+  const db = await openDatabase();
+  const tx = db.transaction(TEMP_FRAMES_STORE, 'readwrite');
+  tx.objectStore(TEMP_FRAMES_STORE).put({ key: `${takeId}:${index}`, takeId, index, blob });
+  await transactionDone(tx);
+}
+
+export async function getTempFrame(takeId: string, index: number): Promise<Blob | null> {
+  const db = await openDatabase();
+  const tx = db.transaction(TEMP_FRAMES_STORE, 'readonly');
+  const record = await promisifyRequest<{ blob: Blob } | undefined>(
+    tx.objectStore(TEMP_FRAMES_STORE).get(`${takeId}:${index}`),
+  );
+  return record?.blob ?? null;
+}
+
+export async function clearTempFrames(takeId: string): Promise<void> {
+  const db = await openDatabase();
+  const tx = db.transaction(TEMP_FRAMES_STORE, 'readwrite');
+  const store = tx.objectStore(TEMP_FRAMES_STORE);
+  const idx = store.index('takeId');
+  const keys = await promisifyRequest<IDBValidKey[]>(idx.getAllKeys(takeId));
+  for (const key of keys) store.delete(key);
+  await transactionDone(tx);
+}
+
 export async function clearAllLocalData(): Promise<void> {
   const db = await openDatabase();
-  const tx = db.transaction([KV_STORE, RECORDINGS_STORE], 'readwrite');
+  const tx = db.transaction([KV_STORE, RECORDINGS_STORE, TEMP_FRAMES_STORE], 'readwrite');
   tx.objectStore(KV_STORE).clear();
   tx.objectStore(RECORDINGS_STORE).clear();
+  tx.objectStore(TEMP_FRAMES_STORE).clear();
   await transactionDone(tx);
 }
 
