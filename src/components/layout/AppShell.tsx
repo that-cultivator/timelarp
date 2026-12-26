@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { Sidebar } from './Sidebar';
+import { CollapsedAmbientRail } from './CollapsedAmbientRail';
 import { MobileNav } from './MobileNav';
 import { MobileTopBar } from './MobileTopBar';
 import { useAppStore } from '../../store/useAppStore';
@@ -75,6 +76,7 @@ export function AppShell() {
         Skip to content
       </a>
       <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} stretchOnFeed={isFeed} />
+      {isFeed && <CollapsedAmbientRail visible={sidebarCollapsed} onExpand={toggleSidebar} />}
       <div
         className={cn(
           'transition-[padding-left] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
