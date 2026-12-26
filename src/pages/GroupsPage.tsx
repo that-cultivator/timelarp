@@ -347,8 +347,9 @@ export function GroupsPage() {
                 </div>
               </header>
 
-              {/* Discord flat left-aligned message log */}
-              <div className="min-h-0 flex-1 overflow-y-auto py-4">
+              {/* Discord flat left-aligned message log (anchored to bottom like real Discord) */}
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-4">
+                <div className="mt-auto">
                 {/* Channel welcome marker */}
                 <div className="mb-5 px-4 pb-4 border-b border-line/70">
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-[22px]">
@@ -473,6 +474,7 @@ export function GroupsPage() {
                   })}
                 </div>
                 <div ref={messagesEndRef} />
+                </div>
               </div>
 
               {/* Discord inset message composer */}
