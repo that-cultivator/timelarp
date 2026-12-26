@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -13,11 +13,11 @@ import {
   Pause,
   Play,
   Send,
+  SkipBack,
+  Type,
   Video,
   Wand2,
 } from 'lucide-react';
-import { PageHeader } from '../components/layout/PageHeader';
-import { PixelBanner } from '../components/ui/PixelBanner';
 import { Button, buttonStyles } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Modal } from '../components/ui/Modal';
@@ -30,7 +30,7 @@ import { useAppStore } from '../store/useAppStore';
 import { EXPORT_QUALITIES, getExportQuality } from '../constants';
 import { getRecordingBlob, putRecordingBlob } from '../lib/db';
 import { exportWatermarkedVideo, probeVideoDuration, videoExtensionForMime } from '../lib/media';
-import { createWidgetRuntimeBase, runtimeFromBase } from '../lib/widgets';
+import { createWidgetRuntimeBase, runtimeFromBase, WIDGET_LIBRARY } from '../lib/widgets';
 import {
   clamp,
   cn,
@@ -40,6 +40,15 @@ import {
   uid,
 } from '../lib/utils';
 import type { Widget } from '../types';
+
+type LeftTab = 'overlays' | 'post';
+
+function formatTimecode(sec: number): string {
+  const s = Math.max(0, sec);
+  const mins = Math.floor(s / 60);
+  const rem = s - mins * 60;
+  return `${String(mins).padStart(2, '0')}:${rem.toFixed(1).padStart(4, '0')}`;
+}
 
 export function EditorPage() {
   const { draftId } = useParams<{ draftId: string }>();
@@ -67,10 +76,11 @@ export function EditorPage() {
     error: exportedError,
   } = useRecordingUrl(draft?.exportedRecordingId);
 
-  usePageTitle(draft ? draft.title.trim() || 'Video editor' : 'Video editor');
+  usePageTitle(draft ? draft.title.trim() || 'Editor' : 'Editor');
 
   /* ------------------------------- state ------------------------------- */
 
+  const [leftTab, setLeftTab] = useState<LeftTab>('overlays');
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [showExported, setShowExported] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
@@ -81,6 +91,8 @@ export function EditorPage() {
   const [downloading, setDownloading] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const rulerRef = useRef<HTMLDivElement>(null);
+  const scrubbingRef = useRef(false);
 
   const published = Boolean(draft?.publishedPostId);
   const hasExport = Boolean(draft?.exportedRecordingId);
@@ -89,7 +101,6 @@ export function EditorPage() {
   const videoLoading = showingExport ? exportedLoading : rawLoading;
   const videoError = showingExport ? exportedError : rawError;
 
-  // When switching drafts, reset transient preview state.
   useEffect(() => {
     setSelectedWidgetId(null);
     setShowExported(true);
@@ -98,8 +109,6 @@ export function EditorPage() {
     setPlaying(false);
   }, [draftId]);
 
-  // Reset time state whenever the preview source changes and probe true WebM duration
-  // so headers that underestimate real cluster length never grow mid-playback.
   useEffect(() => {
     setCurrentTime(0);
     setClipDuration(0);
@@ -125,19 +134,20 @@ export function EditorPage() {
     if (!draft) return 1;
     if (rawMeta?.durationSec && rawMeta.durationSec > 0) return rawMeta.durationSec;
     const frames = Math.max(2, draft.capture.frameCount || 0);
-    return frames / (draft.capture.outputFps || 8);
+    return frames / (draft.capture.outputFps || 30);
   }, [draft, rawMeta?.durationSec]);
 
   const duration = clipDuration > 0 ? clipDuration : showingExport ? exportedMeta?.durationSec ?? rawDuration : rawDuration;
   const displayTime = clamp(currentTime, 0, Math.max(0.05, duration));
+  const playheadPct = (displayTime / Math.max(0.05, duration)) * 100;
 
-  // Drive preview clock at 60Hz while playing so fast timelapse timers count smoothly without skipping seconds.
+  // 60 Hz preview clock while playing so fast timelapse timers count smoothly without skipping seconds.
   useEffect(() => {
     if (!playing || !videoSrc) return;
     let rafId = 0;
     const tick = () => {
       const video = videoRef.current;
-      if (video) {
+      if (video && !scrubbingRef.current) {
         setCurrentTime(video.currentTime);
       }
       rafId = requestAnimationFrame(tick);
@@ -182,7 +192,6 @@ export function EditorPage() {
     if (draft.exportQuality === qualityId) return;
     setShowExported(false);
     updateDraft(draft.id, { exportQuality: qualityId }, { invalidateExport: true });
-    toast.info(`Export quality set to ${qualityId}. ${draft.exportedRecordingId ? 'Re-export to apply it.' : ''}`.trim());
   };
 
   const togglePlay = () => {
@@ -197,9 +206,33 @@ export function EditorPage() {
   };
 
   const seek = (value: number) => {
-    const video = videoRef.current;
-    setCurrentTime(value);
-    if (video) video.currentTime = value;
+    const clamped = clamp(value, 0, Math.max(0.05, duration));
+    setCurrentTime(clamped);
+    if (videoRef.current) videoRef.current.currentTime = clamped;
+  };
+
+  const scrubFromClientX = (clientX: number) => {
+    const el = rulerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const ratio = clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+    seek(ratio * duration);
+  };
+
+  const handleTimelinePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!videoSrc || Boolean(videoError)) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    scrubbingRef.current = true;
+    scrubFromClientX(event.clientX);
+  };
+
+  const handleTimelinePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!scrubbingRef.current) return;
+    scrubFromClientX(event.clientX);
+  };
+
+  const handleTimelinePointerUp = () => {
+    scrubbingRef.current = false;
   };
 
   const handleExport = async () => {
@@ -210,20 +243,9 @@ export function EditorPage() {
     try {
       const stored = await getRecordingBlob(draft.rawRecordingId);
       if (!stored) {
-        throw new Error(
-          'The raw take couldn’t be found in browser storage. Record it again from the Recording Studio.',
-        );
+        throw new Error('Raw recording missing from browser storage.');
       }
       const quality = getExportQuality(draft.exportQuality);
-      const runtimeBase = createWidgetRuntimeBase({
-        sessions,
-        userId: currentUserId,
-        now: startDate,
-        excludeSessionId: draft.sessionId,
-        subject: draft.subject,
-        activity: draft.activity,
-        date: startDate,
-      });
       const composed = await exportWatermarkedVideo({
         source: stored.blob,
         fallbackDurationSec: rawDuration,
@@ -254,10 +276,10 @@ export function EditorPage() {
       updateDraft(draft.id, { exportedRecordingId: exportId });
       setExportProgress(1);
       setShowExported(true);
-      toast.success(`${quality.label} export is ready with widgets and the TimeLarp watermark.`);
+      toast.success(`${quality.label} export ready.`);
     } catch (err) {
       console.error('Export failed:', err);
-      toast.error(err instanceof Error ? err.message : 'The export didn’t finish. Please try again.');
+      toast.error(err instanceof Error ? err.message : 'Export failed.');
     } finally {
       setExporting(false);
     }
@@ -268,7 +290,7 @@ export function EditorPage() {
     setDownloading(true);
     try {
       const stored = await getRecordingBlob(draft.exportedRecordingId);
-      if (!stored) throw new Error('The exported video is missing from browser storage. Re-export to create it again.');
+      if (!stored) throw new Error('Export missing from storage. Re-export first.');
       const mimeType = stored.mimeType || exportedMeta?.mimeType || 'video/webm';
       const extension = videoExtensionForMime(mimeType);
       const url = URL.createObjectURL(stored.blob);
@@ -279,10 +301,10 @@ export function EditorPage() {
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 20_000);
-      toast.success('Download started — check your downloads folder.');
+      toast.success('Download started.');
     } catch (err) {
       console.error('Download failed:', err);
-      toast.error(err instanceof Error ? err.message : 'The video could not be downloaded.');
+      toast.error(err instanceof Error ? err.message : 'Download failed.');
     } finally {
       setDownloading(false);
     }
@@ -294,13 +316,13 @@ export function EditorPage() {
     try {
       const post = publishDraft(draft.id, draft.exportedRecordingId);
       if (!post) {
-        toast.error('That session couldn’t be published. Make sure you’re signed in and try again.');
+        toast.error('Could not publish session.');
         return;
       }
-      toast.success('Published to your feed.');
+      toast.success('Published.');
     } catch (err) {
       console.error('Publish failed:', err);
-      toast.error('Something went wrong while publishing. Please try again.');
+      toast.error('Publish failed.');
     } finally {
       setPublishing(false);
     }
@@ -310,17 +332,17 @@ export function EditorPage() {
 
   if (!draft || !currentUserId) {
     return (
-      <div className="mx-auto flex min-h-[60vh] max-w-[640px] flex-col justify-center">
+      <div className="mx-auto flex min-h-[60vh] max-w-[640px] flex-col justify-center px-6">
         <EmptyState
           icon={<Clapperboard size={21} />}
           eyebrow="Draft not found"
           title="That draft isn’t on this desk"
-          description="It may have been recorded in another browser or account, or the local data was reset. Head to the studio and make a new one — it only takes a minute."
+          description="Record a new timelapse from the studio."
           action={
             <>
               <Link to="/studio" className={buttonStyles({ variant: 'primary', size: 'md' })}>
                 <Video size={15} aria-hidden />
-                Open Recording Studio
+                Open Studio
               </Link>
               <Link to="/" className={buttonStyles({ variant: 'secondary', size: 'md' })}>
                 Back to feed
@@ -334,107 +356,218 @@ export function EditorPage() {
 
   const quality = getExportQuality(draft.exportQuality);
   const pct = Math.round(exportProgress * 100);
-  const frameCount = draft.capture.frameCount;
-  const captureSummary = `${draft.capture.speedFactor}× timelapse · ${draft.capture.outputFps} fps output · ${draft.capture.width}×${draft.capture.height}`;
+  const visibleWidgets = draft.widgets.filter((w) => w.visible);
+  const rulerStep = duration <= 8 ? 1 : duration <= 20 ? 2 : duration <= 60 ? 5 : 10;
+  const rulerTicks: number[] = [];
+  for (let t = 0; t <= Math.ceil(duration); t += rulerStep) {
+    if (t <= duration + 0.05) rulerTicks.push(t);
+  }
 
   return (
-    <>
-      <PageHeader
-        title={
-          draft.title.trim() ? (
-            draft.title
-          ) : (
-            <>
-              Untitled <em>session.</em>
-            </>
-          )
-        }
-        actions={
-          <>
-            <Link to="/studio" className={buttonStyles({ variant: 'secondary', size: 'md' })}>
-              <ArrowLeft size={15} aria-hidden />
-              Back to studio
-            </Link>
-          </>
-        }
-      />
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_372px] xl:items-start">
-        <div className="min-w-0 space-y-5">
-          {published && draft.publishedPostId && (
-            <div className="flex flex-col gap-3 rounded-card border border-moss/30 bg-moss-soft px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-              <div className="flex items-start gap-3">
-                <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-moss" aria-hidden />
-                <div>
-                  <p className="text-[13.5px] font-bold text-ink">Published to your feed</p>
-                  <p className="mt-0.5 text-[12px] leading-relaxed text-ink-soft">
-                    Visuals are locked so the post always matches its export. You can still tweak the title and
-                    caption below.
-                  </p>
-                </div>
-              </div>
-              <Link
-                to={`/post/${draft.publishedPostId}`}
-                className={buttonStyles({ variant: 'dark', size: 'md', className: 'shrink-0' })}
+    <div className="flex h-[calc(100dvh-118px)] w-full flex-col overflow-hidden bg-paper lg:h-dvh">
+      {/* --------------------------- CapCut Top Bar --------------------------- */}
+      <header className="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-3 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Link
+            to="/studio"
+            aria-label="Back to studio"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
+          >
+            <ArrowLeft size={16} aria-hidden />
+          </Link>
+          <input
+            type="text"
+            value={draft.title}
+            maxLength={80}
+            aria-label="Session title"
+            placeholder="Untitled session"
+            onChange={(event) => updateDraft(draft.id, { title: event.target.value })}
+            className="min-w-0 max-w-[260px] truncate rounded-[7px] border border-transparent bg-transparent px-2 py-1 text-[13.5px] font-bold text-ink transition-colors hover:border-line focus:border-line-strong focus:bg-paper focus:outline-none sm:max-w-[340px]"
+          />
+          {hasExport && (
+            <div className="hidden items-center rounded-[8px] border border-line bg-paper p-0.5 sm:inline-flex">
+              <button
+                type="button"
+                onClick={() => setShowExported(false)}
+                className={cn(
+                  'rounded-[6px] px-2.5 py-1 text-[11px] font-semibold leading-none transition-colors',
+                  !showingExport ? 'bg-ink text-surface' : 'text-muted hover:text-ink',
+                )}
               >
-                View post <ExternalLink size={14} aria-hidden />
-              </Link>
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowExported(true)}
+                className={cn(
+                  'rounded-[6px] px-2.5 py-1 text-[11px] font-semibold leading-none transition-colors',
+                  showingExport ? 'bg-ink text-surface' : 'text-muted hover:text-ink',
+                )}
+              >
+                Export
+              </button>
             </div>
           )}
+        </div>
 
-          {/* ----------------------------- Preview ----------------------------- */}
-          <section className="card overflow-hidden" aria-label="Timelapse preview">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
-              <div className="flex items-center gap-2.5">
-                <span className="flex items-center gap-2 text-[12.5px] font-bold tracking-[-0.01em] text-ink">
-                  <Film size={15} className="text-ink-soft" aria-hidden />
-                  Preview
-                </span>
-                <PixelBanner
-                  variant={showingExport ? 'banner' : 'ribbon'}
-                  size="sm"
-                  fill={showingExport ? '#D2F2EE' : '#FFF8E8'}
-                  stroke={showingExport ? '#0F766E' : '#B51D04'}
-                  textColor={showingExport ? '#006A63' : '#8E1703'}
-                  rivet={showingExport ? '#0F766E' : '#B51D04'}
+        <div className="flex shrink-0 items-center gap-2">
+          {/* Quality segmented pill */}
+          <div className="hidden items-center rounded-[8px] border border-line bg-paper p-0.5 md:inline-flex" role="group" aria-label="Export quality">
+            {EXPORT_QUALITIES.map((option) => {
+              const active = draft.exportQuality === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  disabled={published || exporting}
+                  onClick={() => handleQualityChange(option.id)}
+                  className={cn(
+                    'rounded-[6px] px-2 py-1 font-mono text-[10px] font-bold leading-none transition-colors disabled:opacity-45',
+                    active ? 'bg-ink text-surface' : 'text-muted hover:text-ink',
+                  )}
                 >
-                  {showingExport ? 'Exported film' : 'Raw take + overlays'}
-                </PixelBanner>
-              </div>
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
 
-              {hasExport && (
-                <div
-                  role="group"
-                  aria-label="Preview source"
-                  className="inline-flex rounded-[10px] border border-line bg-paper p-1"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={!showingExport}
-                    onClick={() => setShowExported(false)}
-                    className={cn(
-                      'h-8 rounded-[7px] px-3 text-[11.5px] font-semibold leading-none transition-colors',
-                      !showingExport ? 'bg-ink text-surface' : 'text-ink-soft hover:text-ink',
-                    )}
-                  >
-                    Edit overlays
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={showingExport}
-                    onClick={() => setShowExported(true)}
-                    className={cn(
-                      'h-8 rounded-[7px] px-3 text-[11.5px] font-semibold leading-none transition-colors',
-                      showingExport ? 'bg-ink text-surface' : 'text-ink-soft hover:text-ink',
-                    )}
-                  >
-                    Exported film
-                  </button>
-                </div>
+          <button
+            type="button"
+            onClick={() => void handleDownload()}
+            disabled={!draft.exportedRecordingId || exporting || downloading}
+            aria-label="Download exported video"
+            title="Download video"
+            className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-line bg-surface text-ink-soft transition-colors hover:border-line-strong hover:text-ink disabled:opacity-40"
+          >
+            {downloading ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Download size={14} aria-hidden />}
+          </button>
+
+          {!published && (
+            <Button
+              variant={draft.exportedRecordingId ? 'secondary' : 'primary'}
+              size="sm"
+              icon={<Wand2 size={13} aria-hidden />}
+              loading={exporting}
+              disabled={published || exporting}
+              onClick={() => void handleExport()}
+            >
+              {exporting ? `${pct}%` : draft.exportedRecordingId ? 'Re-export' : 'Export'}
+            </Button>
+          )}
+
+          {!published ? (
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Send size={13} aria-hidden />}
+              loading={publishing}
+              disabled={!draft.exportedRecordingId || exporting || publishing}
+              onClick={handlePublish}
+            >
+              Publish
+            </Button>
+          ) : (
+            draft.publishedPostId && (
+              <Link
+                to={`/post/${draft.publishedPostId}`}
+                className={buttonStyles({ variant: 'dark', size: 'sm' })}
+              >
+                View post <ExternalLink size={13} aria-hidden />
+              </Link>
+            )
+          )}
+        </div>
+      </header>
+
+      {/* ----------------------- Upper 3-Pane Workspace ----------------------- */}
+      <div className="grid min-h-0 flex-1 overflow-y-auto lg:overflow-hidden lg:grid-cols-[268px_minmax(0,1fr)_280px]">
+        {/* Left Pane: Overlays / Post copy */}
+        <aside className="order-2 flex min-h-0 flex-col border-t border-line bg-surface lg:order-1 lg:border-r lg:border-t-0">
+          <div className="grid shrink-0 grid-cols-2 border-b border-line p-1.5">
+            <button
+              type="button"
+              onClick={() => setLeftTab('overlays')}
+              className={cn(
+                'flex h-8 items-center justify-center gap-1.5 rounded-[7px] text-[12px] font-semibold transition-colors',
+                leftTab === 'overlays' ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink',
               )}
-            </div>
+            >
+              <Layers size={13} aria-hidden />
+              Overlays
+            </button>
+            <button
+              type="button"
+              onClick={() => setLeftTab('post')}
+              className={cn(
+                'flex h-8 items-center justify-center gap-1.5 rounded-[7px] text-[12px] font-semibold transition-colors',
+                leftTab === 'post' ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink',
+              )}
+            >
+              <Type size={13} aria-hidden />
+              Caption
+            </button>
+          </div>
 
-            <div className="relative aspect-video w-full overflow-hidden bg-[#141310]">
+          <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
+            {leftTab === 'overlays' ? (
+              <WidgetPanel
+                widgets={draft.widgets}
+                runtime={runtime}
+                onChange={handleWidgetsChange}
+                selectedId={null}
+                onSelect={(id) => {
+                  setSelectedWidgetId(id);
+                  if (id && showingExport) setShowExported(false);
+                }}
+                disabled={published}
+                showTitle={false}
+              />
+            ) : (
+              <div className="space-y-4">
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label htmlFor="editor-title" className="text-[12px] font-semibold text-ink-soft">
+                      Title
+                    </label>
+                    <span className="font-mono text-[10px] text-muted">{draft.title.length}/80</span>
+                  </div>
+                  <input
+                    id="editor-title"
+                    type="text"
+                    maxLength={80}
+                    value={draft.title}
+                    onChange={(event) => updateDraft(draft.id, { title: event.target.value })}
+                    placeholder="Headline"
+                    className="field-input text-[13px]"
+                  />
+                </div>
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label htmlFor="editor-caption" className="text-[12px] font-semibold text-ink-soft">
+                      Caption
+                    </label>
+                    <span className="font-mono text-[10px] text-muted">{draft.caption.length}/500</span>
+                  </div>
+                  <textarea
+                    id="editor-caption"
+                    rows={5}
+                    maxLength={500}
+                    value={draft.caption}
+                    onChange={(event) => updateDraft(draft.id, { caption: event.target.value })}
+                    placeholder="What did you work on?"
+                    className="field-textarea text-[13px]"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* Center Pane: Player Stage */}
+        <main className="order-1 flex min-h-[260px] flex-col items-center justify-center bg-paper p-3 sm:p-5 lg:order-2 lg:min-h-0">
+          <div className="flex w-full max-w-[820px] flex-1 flex-col items-center justify-center gap-3 min-h-0">
+            <div className="relative aspect-video w-full max-h-full overflow-hidden rounded-[12px] border border-line bg-[#111010] shadow-[0_18px_50px_-24px_rgba(0,0,0,0.65)]">
               {videoSrc && (
                 <video
                   key={videoSrc}
@@ -459,7 +592,7 @@ export function EditorPage() {
                     }
                   }}
                   onTimeUpdate={(event) => {
-                    if (!playing) setCurrentTime(event.currentTarget.currentTime);
+                    if (!playing && !scrubbingRef.current) setCurrentTime(event.currentTarget.currentTime);
                   }}
                   onEnded={() => setCurrentTime(0)}
                   onPlay={() => setPlaying(true)}
@@ -481,282 +614,254 @@ export function EditorPage() {
               )}
 
               {(videoLoading || (!videoSrc && !videoError)) && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#141310] text-surface">
-                  <Loader2 size={22} className="animate-spin" aria-hidden />
-                  <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-surface/55">
-                    Loading your take
-                  </p>
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#111010] text-white">
+                  <Loader2 size={20} className="animate-spin" aria-hidden />
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">Loading</span>
                 </div>
               )}
 
               {videoError && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#141310] px-6 text-center text-surface">
-                  <AlertTriangle size={22} className="text-clay" aria-hidden />
-                  <p className="font-serif text-[26px] leading-none">This video couldn’t be loaded</p>
-                  <p className="max-w-[360px] text-[12.5px] leading-relaxed text-surface/65">{videoError}</p>
-                  {showingExport && (
-                    <button
-                      type="button"
-                      onClick={() => setShowExported(false)}
-                      className="mt-1 text-[12px] font-semibold text-clay hover:underline hover:underline-offset-2"
-                    >
-                      Go back to the raw take
-                    </button>
-                  )}
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#111010] px-6 text-center text-white">
+                  <AlertTriangle size={20} className="text-clay" aria-hidden />
+                  <p className="text-[12.5px] text-white/75">{videoError}</p>
                 </div>
               )}
             </div>
 
-            {/* Transport controls */}
-            <div className="flex items-center gap-3 border-t border-line bg-surface px-4 py-3 sm:gap-4 sm:px-5">
+            {/* Compact player transport bar */}
+            <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 px-1">
+              <div className="font-mono text-[11px] font-semibold tabular-nums text-ink-soft">
+                <span className="text-clay">{formatTimecode(displayTime)}</span>
+                <span className="mx-1.5 text-line-strong">/</span>
+                <span>{formatTimecode(duration)}</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => seek(0)}
+                  disabled={!videoSrc || Boolean(videoError)}
+                  aria-label="Restart"
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-40"
+                >
+                  <SkipBack size={13} fill="currentColor" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  disabled={!videoSrc || Boolean(videoError)}
+                  aria-label={playing ? 'Pause preview' : 'Play preview'}
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-surface transition-transform hover:scale-105 active:scale-95 disabled:opacity-40"
+                >
+                  {playing ? (
+                    <Pause size={14} fill="currentColor" aria-hidden />
+                  ) : (
+                    <Play size={14} fill="currentColor" className="translate-x-[1px]" aria-hidden />
+                  )}
+                </button>
+              </div>
+
+              <div className="flex justify-end font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-muted tabular-nums">
+                {draft.capture.speedFactor}× · {draft.capture.width}×{draft.capture.height}
+              </div>
+            </div>
+          </div>
+        </main>
+
+        {/* Right Pane: Selected Widget Inspector OR Export Summary */}
+        <aside className="order-3 flex min-h-0 flex-col border-t border-line bg-surface lg:border-l lg:border-t-0">
+          <div className="flex h-[44px] shrink-0 items-center justify-between border-b border-line px-4">
+            <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted">
+              {selectedWidgetId ? 'Inspector' : 'Session'}
+            </span>
+            {selectedWidgetId && (
               <button
                 type="button"
-                onClick={togglePlay}
-                disabled={!videoSrc || Boolean(videoError)}
-                aria-label={playing ? 'Pause preview' : 'Play preview'}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-surface transition-colors hover:bg-clay disabled:opacity-40"
+                onClick={() => setSelectedWidgetId(null)}
+                className="text-[11px] font-semibold text-clay hover:underline"
               >
-                {playing ? (
-                  <Pause size={15} fill="currentColor" aria-hidden />
-                ) : (
-                  <Play size={15} fill="currentColor" className="translate-x-[1px]" aria-hidden />
-                )}
+                Done
               </button>
-              <div className="min-w-0 flex-1">
-                <input
-                  type="range"
-                  min={0}
-                  max={Math.max(0.05, duration)}
-                  step={0.01}
-                  value={displayTime}
-                  onChange={(event) => seek(Number(event.target.value))}
-                  disabled={!videoSrc || Boolean(videoError)}
-                  aria-label="Seek preview"
-                  className="range"
-                />
-              </div>
-              <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-ink-soft">
-                {displayTime.toFixed(1)}s
-                <span className="mx-1 text-line-strong">/</span>
-                {duration.toFixed(1)}s
-              </span>
-            </div>
-          </section>
-
-          {/* ----------------------------- Overlay editor ----------------------------- */}
-          <section className="card p-4 sm:p-5" aria-label="Overlay editor">
-            <WidgetPanel
-              widgets={draft.widgets}
-              runtime={runtime}
-              onChange={handleWidgetsChange}
-              selectedId={selectedWidgetId}
-              onSelect={setSelectedWidgetId}
-              disabled={published}
-              showTitle={false}
-            />
-            {published && (
-              <p className="mt-4 rounded-[10px] border border-line bg-paper px-3 py-2.5 text-[11.5px] leading-relaxed text-ink-soft">
-                Overlays are locked because this session is published.
-              </p>
             )}
-          </section>
-        </div>
+          </div>
 
-        {/* ----------------------------- Right sticky rail ----------------------------- */}
-        <aside className="min-w-0 space-y-5 xl:sticky xl:top-6">
-          {/* Post copy */}
-          <section className="card p-4 sm:p-5" aria-label="Post copy">
-            <div className="mb-3.5 flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-paper text-ink-soft">
-                <Layers size={15} aria-hidden />
-              </span>
-              <h2 className="text-[15px] font-bold leading-tight tracking-[-0.02em] text-ink">
-                Title &amp; caption
-              </h2>
-            </div>
-            <div className="space-y-3.5">
-              <div>
-                <div className="mb-1.5 flex items-center justify-between">
-                  <label htmlFor="editor-title" className="text-[12.5px] font-semibold text-ink-soft">
-                    Title
-                  </label>
-                  <span className="font-mono text-[10px] text-muted">{draft.title.length}/80</span>
+          <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
+            {selectedWidgetId ? (
+              <WidgetPanel
+                widgets={draft.widgets}
+                runtime={runtime}
+                onChange={handleWidgetsChange}
+                selectedId={selectedWidgetId}
+                onSelect={setSelectedWidgetId}
+                disabled={published}
+                showTitle={false}
+              />
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-[10px] border border-line bg-paper p-3">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted">Duration</p>
+                    <p className="mt-1 font-mono text-[15px] font-bold text-ink tabular-nums">
+                      {formatCompactDuration(draft.durationSec)}
+                    </p>
+                  </div>
+                  <div className="rounded-[10px] border border-line bg-paper p-3">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted">Speed</p>
+                    <p className="mt-1 font-mono text-[15px] font-bold text-ink tabular-nums">
+                      {draft.capture.speedFactor}×
+                    </p>
+                  </div>
+                  <div className="rounded-[10px] border border-line bg-paper p-3">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted">Frames</p>
+                    <p className="mt-1 font-mono text-[15px] font-bold text-ink tabular-nums">
+                      {draft.capture.frameCount}
+                    </p>
+                  </div>
+                  <div className="rounded-[10px] border border-line bg-paper p-3">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted">Overlays</p>
+                    <p className="mt-1 font-mono text-[15px] font-bold text-ink tabular-nums">
+                      {visibleWidgets.length}
+                    </p>
+                  </div>
                 </div>
-                <input
-                  id="editor-title"
-                  type="text"
-                  maxLength={80}
-                  value={draft.title}
-                  onChange={(event) => updateDraft(draft.id, { title: event.target.value })}
-                  placeholder="Give this session a headline"
-                  className="field-input text-[14px]"
-                />
-              </div>
-              <div>
-                <div className="mb-1.5 flex items-center justify-between">
-                  <label htmlFor="editor-caption" className="text-[12.5px] font-semibold text-ink-soft">
-                    Caption
-                  </label>
-                  <span className="font-mono text-[10px] text-muted">{draft.caption.length}/500</span>
-                </div>
-                <textarea
-                  id="editor-caption"
-                  rows={3}
-                  maxLength={500}
-                  value={draft.caption}
-                  onChange={(event) => updateDraft(draft.id, { caption: event.target.value })}
-                  placeholder="What did you work on?"
-                  className="field-textarea text-[13.5px]"
-                />
-              </div>
-            </div>
-          </section>
 
-          <section className="card p-4 sm:p-5" aria-label="Export and publish">
-            <div className="mb-4 flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-paper text-ink-soft">
-                <Wand2 size={15} aria-hidden />
-              </span>
-              <h2 className="text-[15px] font-bold leading-tight tracking-[-0.02em] text-ink">
-                Export &amp; publish
-              </h2>
-            </div>
+                {published ? (
+                  <div className="rounded-[10px] border border-moss/30 bg-moss-soft px-3.5 py-2.5">
+                    <p className="flex items-center gap-1.5 text-[12px] font-bold text-ink">
+                      <CheckCircle2 size={14} className="text-moss" aria-hidden />
+                      Published
+                    </p>
+                    {exportedMeta && (
+                      <p className="mt-0.5 font-mono text-[10px] text-ink-soft">
+                        {exportedMeta.width}×{exportedMeta.height} · {formatBytes(exportedMeta.sizeBytes)}
+                      </p>
+                    )}
+                  </div>
+                ) : draft.exportedRecordingId ? (
+                  <div className="rounded-[10px] border border-moss/30 bg-moss-soft px-3.5 py-2.5">
+                    <p className="flex items-center gap-1.5 text-[12px] font-bold text-ink">
+                      <CheckCircle2 size={14} className="text-moss" aria-hidden />
+                      Export ready
+                    </p>
+                    {exportedMeta && (
+                      <p className="mt-0.5 font-mono text-[10px] text-ink-soft">
+                        {quality.label} · {formatBytes(exportedMeta.sizeBytes)} · {exportedMeta.durationSec.toFixed(1)}s
+                      </p>
+                    )}
+                  </div>
+                ) : null}
 
-            {published ? (
-              <div className="mb-4 rounded-[11px] border border-moss/30 bg-moss-soft px-3.5 py-2.5">
-                <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-ink">
-                  <CheckCircle2 size={14} className="text-moss" aria-hidden />
-                  Published
-                </p>
-                {exportedMeta && (
-                  <p className="mt-0.5 font-mono text-[10px] text-ink-soft">
-                    {exportedMeta.width}×{exportedMeta.height} · {formatBytes(exportedMeta.sizeBytes)}
+                <div className="space-y-1.5 md:hidden">
+                  <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] text-muted">
+                    Export quality
                   </p>
-                )}
-              </div>
-            ) : draft.exportedRecordingId ? (
-              <div className="mb-4 rounded-[11px] border border-moss/30 bg-moss-soft px-3.5 py-2.5">
-                <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-ink">
-                  <CheckCircle2 size={14} className="text-moss" aria-hidden />
-                  Ready to publish
-                </p>
-                {exportedMeta && (
-                  <p className="mt-0.5 font-mono text-[10px] text-ink-soft">
-                    {quality.label} · {exportedMeta.width}×{exportedMeta.height} · {formatBytes(exportedMeta.sizeBytes)} · {exportedMeta.durationSec.toFixed(1)}s
-                  </p>
-                )}
-              </div>
-            ) : null}
-
-            <div>
-              <p className="mb-2 text-[12.5px] font-semibold text-ink-soft">Export quality</p>
-              <div className="space-y-1.5" role="radiogroup" aria-label="Export quality">
-                {EXPORT_QUALITIES.map((option) => {
-                  const active = draft.exportQuality === option.id;
-                  const disabled = published || exporting;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      disabled={disabled}
-                      onClick={() => handleQualityChange(option.id)}
-                      className={cn(
-                        'flex w-full items-center gap-3 rounded-[11px] border px-3 py-2.5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-55',
-                        active
-                          ? 'border-ink bg-paper shadow-[0_0_0_1px_rgb(var(--tl-ink))]'
-                          : 'border-line bg-surface hover:border-line-strong',
-                      )}
-                    >
-                      <span
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {EXPORT_QUALITIES.map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        disabled={published || exporting}
+                        onClick={() => handleQualityChange(option.id)}
                         className={cn(
-                          'flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2',
-                          active ? 'border-clay' : 'border-line-strong',
+                          'h-8 rounded-[8px] border font-mono text-[10.5px] font-bold transition-colors',
+                          draft.exportQuality === option.id
+                            ? 'border-ink bg-ink text-surface'
+                            : 'border-line bg-paper text-ink-soft',
                         )}
-                        aria-hidden
                       >
-                        {active && <span className="h-2 w-2 rounded-full bg-clay" />}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline justify-between gap-2">
-                          <span className="text-[13px] font-bold leading-none text-ink">{option.label}</span>
-                          <span className="font-mono text-[9.5px] font-medium text-muted">
-                            {option.width}×{option.height}
-                          </span>
-                        </span>
-                        <span className="mt-1 block text-[11px] leading-snug text-muted">{option.hint}</span>
-                      </span>
-                    </button>
-                  );
-                })}
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
-            </div>
-
-            <div className="mt-4 space-y-2.5 border-t border-line pt-4">
-              {!published && (
-                <Button
-                  variant={draft.exportedRecordingId ? 'secondary' : 'primary'}
-                  size="lg"
-                  fullWidth
-                  icon={<Wand2 size={16} aria-hidden />}
-                  loading={exporting}
-                  disabled={published || exporting}
-                  onClick={() => void handleExport()}
-                >
-                  {exporting
-                    ? `Exporting… ${pct}%`
-                    : draft.exportedRecordingId
-                      ? `Re-export at ${quality.label}`
-                      : 'Export with watermark'}
-                </Button>
-              )}
-
-              <Button
-                variant="secondary"
-                size="lg"
-                fullWidth
-                icon={<Download size={16} aria-hidden />}
-                loading={downloading}
-                disabled={!draft.exportedRecordingId || exporting || downloading}
-                onClick={() => void handleDownload()}
-              >
-                Download video
-              </Button>
-
-              {!published ? (
-                <Button
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  icon={<Send size={15} aria-hidden />}
-                  loading={publishing}
-                  disabled={!draft.exportedRecordingId || exporting || publishing}
-                  onClick={handlePublish}
-                >
-                  Publish to feed
-                </Button>
-              ) : (
-                draft.publishedPostId && (
-                  <Link
-                    to={`/post/${draft.publishedPostId}`}
-                    className={buttonStyles({ variant: 'dark', size: 'lg', className: 'w-full' })}
-                  >
-                    View post <ExternalLink size={15} aria-hidden />
-                  </Link>
-                )
-              )}
-            </div>
-          </section>
-
-          <p className="px-1 font-mono text-[9px] uppercase leading-relaxed tracking-[0.1em] text-muted">
-            {captureSummary}
-            <br />
-            {frameCount} captured frames · {draft.capture.speedFactor}× speed ·{' '}
-            {formatCompactDuration(draft.durationSec)} session
-          </p>
+            )}
+          </div>
         </aside>
       </div>
+
+      {/* ------------------------ Bottom CapCut Timeline ------------------------ */}
+      <section
+        aria-label="Timeline"
+        className="hidden h-[148px] shrink-0 flex-col border-t border-line bg-surface lg:flex"
+      >
+        <div
+          ref={rulerRef}
+          onPointerDown={handleTimelinePointerDown}
+          onPointerMove={handleTimelinePointerMove}
+          onPointerUp={handleTimelinePointerUp}
+          onPointerCancel={handleTimelinePointerUp}
+          className="relative mx-4 flex min-h-0 flex-1 cursor-ew-resize select-none flex-col justify-between py-2"
+        >
+          {/* Timecode ruler */}
+          <div className="relative h-5 border-b border-line">
+            {rulerTicks.map((t) => {
+              const leftPct = (t / Math.max(0.05, duration)) * 100;
+              return (
+                <span
+                  key={t}
+                  style={{ left: `${leftPct}%` }}
+                  className="absolute bottom-0 flex -translate-x-1/2 flex-col items-center gap-0.5"
+                >
+                  <span className="font-mono text-[9px] font-medium text-muted tabular-nums">{t}s</span>
+                  <span className="h-1.5 w-px bg-line-strong" aria-hidden />
+                </span>
+              );
+            })}
+          </div>
+
+          {/* Overlay track pills */}
+          <div className="flex h-7 items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {visibleWidgets.length === 0 ? (
+              <span className="font-mono text-[9.5px] text-muted">No overlays on timeline</span>
+            ) : (
+              visibleWidgets.map((w) => {
+                const label = WIDGET_LIBRARY.find((l) => l.type === w.type)?.label ?? w.type;
+                const active = w.id === selectedWidgetId;
+                return (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={() => {
+                      setSelectedWidgetId(w.id);
+                      if (showingExport) setShowExported(false);
+                    }}
+                    className={cn(
+                      'shrink-0 rounded-[5px] border px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] transition-colors',
+                      active
+                        ? 'border-clay bg-clay text-white'
+                        : 'border-clay/35 bg-clay/15 text-clay hover:border-clay',
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          {/* Primary video clip track */}
+          <div className="flex h-[46px] items-center gap-2 rounded-[9px] border-2 border-moss/75 bg-moss/[0.14] px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
+            <Film size={15} className="shrink-0 text-moss" aria-hidden />
+            <span className="truncate text-[12px] font-bold text-ink">
+              {draft.title.trim() || `${draft.activity} · ${draft.subject}`}
+            </span>
+            <span className="ml-auto shrink-0 font-mono text-[10px] font-semibold text-ink-soft tabular-nums">
+              {draft.capture.speedFactor}× · {duration.toFixed(1)}s
+            </span>
+          </div>
+
+          {/* Playhead needle */}
+          <div
+            aria-hidden
+            style={{ left: `${playheadPct}%` }}
+            className="pointer-events-none absolute inset-y-0 z-10 w-[2px] -translate-x-1/2 bg-clay shadow-[0_0_8px_rgba(229,45,64,0.7)]"
+          >
+            <span className="absolute -top-0.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-sm bg-clay rotate-45" />
+          </div>
+        </div>
+      </section>
 
       <Modal
         open={exporting}
@@ -767,14 +872,6 @@ export function EditorPage() {
         maxWidth="sm"
       >
         <div className="space-y-4">
-          <p className="text-[13px] leading-relaxed text-ink-soft">
-            Your raw take is playing through once while each frame is redrawn at{' '}
-            <span className="font-semibold text-ink">
-              {quality.width}×{quality.height}
-            </span>{' '}
-            with your overlays, live stats and the TimeLarp watermark. Keep this tab open — it usually takes
-            about as long as the clip.
-          </p>
           <div>
             <div className="h-[8px] w-full overflow-hidden rounded-full bg-surface-2">
               <div
@@ -789,12 +886,12 @@ export function EditorPage() {
               </span>
             </div>
           </div>
-          <p className="flex items-center gap-2 rounded-[10px] border border-line bg-paper px-3 py-2.5 text-[11.5px] leading-relaxed text-ink-soft">
+          <p className="flex items-center gap-2 rounded-[10px] border border-line bg-paper px-3 py-2.5 text-[11.5px] text-ink-soft">
             <Loader2 size={14} className="shrink-0 animate-spin text-clay" aria-hidden />
-            This is a real browser render using canvas + MediaRecorder, not a progress animation.
+            Keep this tab open until done.
           </p>
         </div>
       </Modal>
-    </>
+    </div>
   );
 }

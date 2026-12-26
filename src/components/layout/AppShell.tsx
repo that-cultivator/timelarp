@@ -93,7 +93,7 @@ export function AppShell() {
           id="main-content"
           className={cn(
             'w-full',
-            isGroups
+            isGroups || isEditor
               ? 'px-0 pt-0 pb-0'
               : isFeed
                 ? 'px-0 pb-28 pt-0 lg:pb-16'

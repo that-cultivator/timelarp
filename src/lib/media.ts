@@ -75,9 +75,10 @@ export function cameraErrorMessage(error: unknown): string {
 
 export function pickRecorderMimeType(preferMp4 = false): string {
   if (typeof window === 'undefined' || typeof window.MediaRecorder === 'undefined') return '';
+  // Prefer hardware-friendly H.264/VP8 before heavy software VP9 for smooth, lag-free encoding & playback.
   const candidates = preferMp4
-    ? ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
-    : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4;codecs=avc1.42E01E', 'video/mp4'];
+    ? ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=h264', 'video/webm;codecs=vp8', 'video/webm', 'video/webm;codecs=vp9']
+    : ['video/webm;codecs=h264', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9'];
   return candidates.find((type) => window.MediaRecorder.isTypeSupported(type)) ?? '';
 }
 
@@ -390,11 +391,16 @@ export async function composeTimelapse(opts: ComposeTimelapseOptions): Promise<C
   const canvas = document.createElement('canvas');
   canvas.width = opts.width;
   canvas.height = opts.height;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) throw new Error('Canvas 2D is not available in this browser.');
 
   const mimeType = pickRecorderMimeType();
-  const stream = canvas.captureStream(opts.outputFps);
+  // Use manual captureStream(0) + requestFrame() so zero duplicate/stale frames stutter the timelapse.
+  const probeStream = canvas.captureStream(0);
+  const probeTrack = probeStream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack | undefined;
+  const supportsManualFrame = typeof probeTrack?.requestFrame === 'function';
+  if (!supportsManualFrame) probeStream.getTracks().forEach((t) => t.stop());
+  const stream = supportsManualFrame ? probeStream : canvas.captureStream(opts.outputFps);
   const track = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack | undefined;
   const recorderOptions: MediaRecorderOptions = {
     videoBitsPerSecond: opts.bitrate,
@@ -419,28 +425,73 @@ export async function composeTimelapse(opts: ComposeTimelapseOptions): Promise<C
     recorder.onerror = () => reject(new Error('The browser’s video encoder stopped unexpectedly.'));
   });
 
+  const canBitmap = typeof createImageBitmap === 'function';
+  const decodeBitmap = (blob: Blob) => (canBitmap ? createImageBitmap(blob) : null);
+
   // Draw the first frame before starting the recorder so the stream never opens on a blank canvas.
-  await drawBlobFrame(canvas, ctx, frames[0], opts.mirror);
+  let nextBitmapPromise: Promise<ImageBitmap> | null = decodeBitmap(frames[0]);
+  if (nextBitmapPromise) {
+    const bmp = await nextBitmapPromise;
+    try {
+      ctx.save();
+      if (opts.mirror) {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      drawCover(ctx, bmp, bmp.width, bmp.height, canvas.width, canvas.height);
+      ctx.restore();
+    } finally {
+      bmp.close();
+    }
+  } else {
+    await drawBlobFrame(canvas, ctx, frames[0], opts.mirror);
+  }
+
+  // Pre-decode frame 1 while recorder spins up.
+  nextBitmapPromise = frames.length > 1 ? decodeBitmap(frames[1]) : null;
   const recStart = performance.now();
   recorder.start(250);
-  await sleep(40);
+  track?.requestFrame?.();
+  await sleep(34);
 
   const frameMs = 1000 / opts.outputFps;
   const loopStart = performance.now();
   try {
     for (let i = 0; i < frames.length; i += 1) {
-      if (i > 0) await drawBlobFrame(canvas, ctx, frames[i], opts.mirror);
-      track?.requestFrame?.();
+      if (i > 0) {
+        const upcoming = i + 1 < frames.length ? decodeBitmap(frames[i + 1]) : null;
+        if (nextBitmapPromise) {
+          const bmp = await nextBitmapPromise;
+          try {
+            ctx.save();
+            if (opts.mirror) {
+              ctx.translate(canvas.width, 0);
+              ctx.scale(-1, 1);
+            }
+            drawCover(ctx, bmp, bmp.width, bmp.height, canvas.width, canvas.height);
+            ctx.restore();
+          } finally {
+            bmp.close();
+          }
+        } else {
+          await drawBlobFrame(canvas, ctx, frames[i], opts.mirror);
+        }
+        nextBitmapPromise = upcoming;
+        track?.requestFrame?.();
+      }
       opts.onProgress?.(i + 1, frames.length);
       const targetTime = loopStart + (i + 1) * frameMs;
       const remaining = targetTime - performance.now();
       if (remaining > 0) await sleep(remaining);
     }
     // Hold the final frame briefly so the encoder definitely flushes it.
-    await sleep(Math.min(90, Math.max(34, frameMs)));
+    await sleep(Math.min(70, Math.max(34, frameMs)));
     recorder.stop();
     await stopped;
   } finally {
+    if (nextBitmapPromise) {
+      void nextBitmapPromise.then((bmp) => bmp.close()).catch(() => undefined);
+    }
     stream.getTracks().forEach((t) => t.stop());
   }
 
@@ -529,8 +580,9 @@ export async function exportWatermarkedVideo(opts: ExportWatermarkedOptions): Pr
       video.load();
     });
 
-    const durationSec =
-      Number.isFinite(video.duration) && video.duration > 0.05 ? video.duration : opts.fallbackDurationSec;
+    const trueSourceDuration = await probeVideoDuration(opts.source, opts.fallbackDurationSec);
+    const metaDuration = Number.isFinite(video.duration) && video.duration > 0.05 ? video.duration : 0;
+    const durationSec = Math.max(trueSourceDuration, metaDuration);
     if (!Number.isFinite(durationSec) || durationSec <= 0) {
       throw new Error('The recorded video has no readable duration.');
     }
@@ -554,7 +606,12 @@ export async function exportWatermarkedVideo(opts: ExportWatermarkedOptions): Pr
 
     drawAt(0);
 
-    stream = canvas.captureStream(30);
+    const probeStream = canvas.captureStream(0);
+    const probeTrack = probeStream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack | undefined;
+    const supportsManual = typeof probeTrack?.requestFrame === 'function';
+    if (!supportsManual) probeStream.getTracks().forEach((t) => t.stop());
+    stream = supportsManual ? probeStream : canvas.captureStream(30);
+    const track = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack | undefined;
     const recorderOptions: MediaRecorderOptions = {
       videoBitsPerSecond: opts.bitrate,
       ...(mimeType ? { mimeType } : {}),
@@ -572,7 +629,8 @@ export async function exportWatermarkedVideo(opts: ExportWatermarkedOptions): Pr
 
     const recStart = performance.now();
     recorder.start(250);
-    await sleep(40);
+    track?.requestFrame?.();
+    await sleep(34);
 
     video.currentTime = 0;
     const playPromise = video.play();
@@ -580,18 +638,24 @@ export async function exportWatermarkedVideo(opts: ExportWatermarkedOptions): Pr
 
     await new Promise<void>((resolve, reject) => {
       let finished = false;
+      let lastDrawAt = -1;
       const finish = () => {
         if (finished) return;
         finished = true;
         resolve();
       };
-      const tick = () => {
+      const tick = (now: number) => {
         if (video.error) {
           reject(new Error('Playback failed while exporting.'));
           return;
         }
-        drawAt(video.currentTime);
-        opts.onProgress?.(Math.min(1, video.currentTime / durationSec));
+        // Pace canvas emission cleanly at ~30fps so encoder never chokes on duplicate frames.
+        if (lastDrawAt < 0 || now - lastDrawAt >= 30) {
+          lastDrawAt = now;
+          drawAt(video.currentTime);
+          track?.requestFrame?.();
+          opts.onProgress?.(Math.min(1, video.currentTime / durationSec));
+        }
         if (video.ended || video.currentTime >= durationSec - 0.015) {
           finish();
           return;
@@ -600,6 +664,7 @@ export async function exportWatermarkedVideo(opts: ExportWatermarkedOptions): Pr
       };
       video.onended = () => {
         drawAt(durationSec);
+        track?.requestFrame?.();
         opts.onProgress?.(1);
         finish();
       };
@@ -611,8 +676,9 @@ export async function exportWatermarkedVideo(opts: ExportWatermarkedOptions): Pr
     if (rafId) cancelAnimationFrame(rafId);
     // Paint the final frame with the completed timer before closing the encoder.
     drawAt(durationSec);
+    track?.requestFrame?.();
     opts.onProgress?.(1);
-    await sleep(90);
+    await sleep(70);
     recorder.stop();
     await stopped;
 
