@@ -196,13 +196,10 @@ function MicroWave() {
 function MicroArcs() {
   return (
     <svg width="62" height="20" viewBox="0 0 62 20" fill="none" aria-hidden>
-      <path
-        d="M2 16 A 6 6 0 0 1 14 16 M 17 16 A 6 6 0 0 1 29 16 M 32 16 A 6 6 0 0 1 44 16 M 47 16 A 6 6 0 0 1 59 16"
-        stroke="rgba(255,255,255,0.55)"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-      <line x1="2" y1="16" x2="60" y2="16" stroke="rgba(255,255,255,0.22)" strokeWidth="1" strokeDasharray="3 3" />
+      <circle cx="8" cy="10" r="5" stroke="rgba(255,255,255,0.55)" strokeWidth="1.2" />
+      <circle cx="23" cy="10" r="5" stroke="rgba(255,255,255,0.55)" strokeWidth="1.2" />
+      <circle cx="38" cy="10" r="5" stroke="rgba(255,255,255,0.55)" strokeWidth="1.2" />
+      <circle cx="53" cy="10" r="5" stroke="rgba(255,255,255,0.55)" strokeWidth="1.2" />
     </svg>
   );
 }
