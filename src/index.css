@@ -597,6 +597,13 @@
   .pixel-sand {
     animation: pixel-sand 1.6s steps(3, end) infinite;
   }
+  @keyframes splash-sweep {
+    0% { transform: translateX(-60px); }
+    100% { transform: translateX(160px); }
+  }
+  .splash-sweep {
+    animation: splash-sweep 1.25s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
 }
 
 @layer utilities {
