@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { format, isToday, isYesterday } from 'date-fns';
 import {
   ArrowLeft,
   Crown,
+  Hash,
   LogOut,
   Plus,
   Search,
-  Send,
+  SendHorizontal,
   Swords,
   Users,
 } from 'lucide-react';
@@ -19,7 +21,7 @@ import { useToast } from '../components/ui/Toast';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useAppStore } from '../store/useAppStore';
 import { SUBJECT_NAMES } from '../constants';
-import { cn, formatCompactDuration, formatRelativePostTime } from '../lib/utils';
+import { cn, formatCompactDuration } from '../lib/utils';
 
 const GROUP_EMOJIS = ['⚡', '🧬', '📖', '🎯', '🧠', '🔥', '💻', '🎨'];
 const GROUP_ACCENTS = ['#E52D40', '#0F766E', '#4A7C8C', '#8B5A73', '#E0A12A'];
@@ -30,6 +32,29 @@ const BATTLE_WINDOWS = [
   { hours: 24, label: '24h' },
   { hours: 168, label: '7d' },
 ];
+
+const NAME_COLORS = ['#E52D40', '#2DD4BF', '#F5B441', '#78B4C8', '#C887A8'];
+
+function formatDiscordTimestamp(iso: string): string {
+  const d = new Date(iso);
+  if (isToday(d)) return `Today at ${format(d, 'h:mm a')}`;
+  if (isYesterday(d)) return `Yesterday at ${format(d, 'h:mm a')}`;
+  return format(d, 'MMM d, h:mm a');
+}
+
+function formatShortTime(iso: string): string {
+  return format(new Date(iso), 'h:mm a');
+}
+
+function memberColor(id: string): string {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) | 0;
+  return NAME_COLORS[Math.abs(hash) % NAME_COLORS.length];
+}
+
+function channelSlug(name: string): string {
+  return name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'group';
+}
 
 export function GroupsPage() {
   usePageTitle('Groups');
@@ -50,7 +75,7 @@ export function GroupsPage() {
 
   const [query, setQuery] = useState('');
   const [draftMsg, setDraftMsg] = useState('');
-  const [membersOpen, setMembersOpen] = useState(false);
+  const [showMemberRail, setShowMemberRail] = useState(true);
   const [newGroupOpen, setNewGroupOpen] = useState(false);
   const [newBattleOpen, setNewBattleOpen] = useState(false);
   const [showMobileChat, setShowMobileChat] = useState(Boolean(paramGroupId));
@@ -84,9 +109,7 @@ export function GroupsPage() {
   }, [groups, query]);
 
   const activeGroup = useMemo(() => {
-    if (paramGroupId) {
-      return groups.find((g) => g.id === paramGroupId) ?? groups[0] ?? null;
-    }
+    if (paramGroupId) return groups.find((g) => g.id === paramGroupId) ?? groups[0] ?? null;
     return groups[0] ?? null;
   }, [groups, paramGroupId]);
 
@@ -123,7 +146,6 @@ export function GroupsPage() {
   const isMember = Boolean(activeGroup && activeGroup.memberIds.includes(currentUserId));
 
   const selectGroup = (id: string) => {
-    setMembersOpen(false);
     setShowMobileChat(true);
     navigate(`/groups/${id}`);
   };
@@ -131,9 +153,7 @@ export function GroupsPage() {
   const handleSend = (event: FormEvent) => {
     event.preventDefault();
     if (!activeGroup || !draftMsg.trim()) return;
-    if (!isMember) {
-      toggleGroupMembership(activeGroup.id);
-    }
+    if (!isMember) toggleGroupMembership(activeGroup.id);
     sendGroupMessage(activeGroup.id, draftMsg);
     setDraftMsg('');
   };
@@ -155,7 +175,6 @@ export function GroupsPage() {
     setGrpDesc('');
     setGrpMembers([]);
     setNewGroupOpen(false);
-    toast.success(`Created ${created.name}.`);
     selectGroup(created.id);
   };
 
@@ -175,111 +194,97 @@ export function GroupsPage() {
     }
     setBtlTitle('');
     setNewBattleOpen(false);
-    toast.success('Battle started.');
   };
 
-  // Active battle pinned summary
   const myBattleSec = activeBattle ? activeBattle.progressSec[currentUserId] ?? 0 : 0;
   const myBattleGoalPct = activeBattle
     ? Math.min(100, Math.round((myBattleSec / Math.max(60, activeBattle.goalMinutes * 60)) * 100))
     : 0;
-  const myRank = activeBattle
-    ? [...activeBattle.participantIds]
-        .sort((a, b) => (activeBattle.progressSec[b] ?? 0) - (activeBattle.progressSec[a] ?? 0))
-        .indexOf(currentUserId) + 1
-    : 0;
 
   return (
     <div className="w-full">
-      <div className="grid h-[calc(100dvh-118px)] min-h-[420px] w-full overflow-hidden bg-surface lg:h-dvh lg:grid-cols-[320px_minmax(0,1fr)]">
-        {/* --------------------------- Left pane: Group list --------------------------- */}
+      <div
+        className={cn(
+          'grid h-[calc(100dvh-118px)] min-h-[420px] w-full overflow-hidden bg-surface lg:h-dvh',
+          showMemberRail ? 'lg:grid-cols-[248px_minmax(0,1fr)_228px]' : 'lg:grid-cols-[248px_minmax(0,1fr)]',
+        )}
+      >
+        {/* ------------------- Left Channel Rail (Discord style) ------------------- */}
         <aside
           className={cn(
-            'flex min-h-0 flex-col border-r border-line bg-paper/55',
+            'flex min-h-0 flex-col border-r border-line bg-paper',
             showMobileChat && activeGroup ? 'hidden lg:flex' : 'flex',
           )}
         >
-          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3.5">
-            <h1 className="font-display text-[19px] font-bold tracking-[-0.03em] text-ink">Groups</h1>
+          <div className="flex h-[50px] shrink-0 items-center justify-between gap-2 border-b border-line px-4">
+            <h1 className="truncate text-[14.5px] font-bold tracking-[-0.015em] text-ink">Groups</h1>
             <button
               type="button"
               onClick={() => setNewGroupOpen(true)}
               aria-label="New group"
               title="New group"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-clay text-white shadow-vermilion transition-transform hover:scale-105 active:scale-95"
+              className="flex h-7 w-7 items-center justify-center rounded-[6px] text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
             >
-              <Plus size={16} strokeWidth={2.5} aria-hidden />
+              <Plus size={16} strokeWidth={2.2} aria-hidden />
             </button>
           </div>
 
-          <div className="px-3 pb-2.5 pt-3">
+          <div className="px-2.5 pt-2.5">
             <div className="relative">
-              <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+              <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search groups…"
-                className="field-input h-9 pl-8 text-[12.5px]"
+                placeholder="Find a group"
+                className="h-8 w-full rounded-[6px] border border-line bg-surface pl-7 pr-2.5 text-[12px] text-ink placeholder:text-muted focus:border-line-strong focus:outline-none"
               />
             </div>
           </div>
 
-          <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-1.5 pb-2">
+          <p className="px-3.5 pb-1 pt-4 font-mono text-[9.5px] font-bold uppercase tracking-[0.08em] text-muted">
+            Study channels — {filteredGroups.length}
+          </p>
+
+          <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-3">
             {filteredGroups.map((group) => {
               const selected = activeGroup?.id === group.id;
               const liveBattle = battles.find((b) => b.groupId === group.id && b.status === 'active');
-              const lastMsg = [...groupMessages]
-                .filter((m) => m.groupId === group.id)
-                .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-              const lastSender = lastMsg ? userById.get(lastMsg.senderId) : null;
-
               return (
                 <li key={group.id}>
                   <button
                     type="button"
                     onClick={() => selectGroup(group.id)}
                     className={cn(
-                      'flex w-full items-center gap-3 rounded-[12px] px-3 py-3 text-left transition-colors',
-                      selected ? 'bg-surface shadow-sm ring-1 ring-line' : 'hover:bg-surface/65',
+                      'group flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-left transition-colors',
+                      selected
+                        ? 'bg-surface-2 text-ink'
+                        : 'text-ink-soft hover:bg-surface-2/55 hover:text-ink',
                     )}
                   >
-                    <span
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-[18px]"
-                      style={{ backgroundColor: `${group.accent}1f`, border: `1px solid ${group.accent}44` }}
-                      aria-hidden
-                    >
-                      {group.emoji}
+                    <Hash size={15} className={cn('shrink-0', selected ? 'text-ink' : 'text-muted')} aria-hidden />
+                    <span className={cn('min-w-0 flex-1 truncate text-[13.5px]', selected ? 'font-semibold' : 'font-medium')}>
+                      {channelSlug(group.name)}
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[13.5px] font-bold text-ink">{group.name}</span>
-                        {liveBattle && (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-clay/15 px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase text-clay">
-                            <Swords size={9} aria-hidden />
-                            Live
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 truncate text-[11.5px] text-muted">
-                        {lastMsg
-                          ? lastMsg.kind === 'chat'
-                            ? `${lastSender?.id === currentUserId ? 'You' : lastSender?.displayName.split(' ')[0] ?? ''}: ${lastMsg.text}`
-                            : lastMsg.text
-                          : `${group.memberIds.length} members`}
-                      </p>
-                    </div>
+                    {liveBattle && (
+                      <span
+                        title="Live battle"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-[4px] bg-clay/15 px-1.5 py-[2px] font-mono text-[8.5px] font-bold uppercase leading-none text-clay"
+                      >
+                        <Swords size={9} aria-hidden />
+                      </span>
+                    )}
                   </button>
                 </li>
               );
             })}
             {filteredGroups.length === 0 && (
-              <li className="px-4 py-8 text-center text-[12.5px] text-muted">No groups found.</li>
+              <li className="px-3 py-6 text-center text-[12px] text-muted">No channels found.</li>
             )}
           </ul>
         </aside>
 
-        {/* --------------------------- Right pane: Chat + Battle --------------------------- */}
+        {/* ------------------- Center Chat Stream (Discord style) ------------------- */}
         <section
           className={cn(
             'relative flex min-h-0 flex-col bg-surface',
@@ -288,7 +293,7 @@ export function GroupsPage() {
         >
           {!activeGroup ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-              <Users size={24} className="text-muted" aria-hidden />
+              <Hash size={24} className="text-muted" aria-hidden />
               <p className="text-[14px] font-semibold text-ink">No group selected</p>
               <Button variant="primary" size="sm" onClick={() => setNewGroupOpen(true)}>
                 New group
@@ -296,56 +301,50 @@ export function GroupsPage() {
             </div>
           ) : (
             <>
-              {/* Group header */}
-              <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
-                <div className="flex min-w-0 items-center gap-3">
+              {/* Discord #channel header */}
+              <header className="flex h-[50px] shrink-0 items-center justify-between gap-3 border-b border-line px-4">
+                <div className="flex min-w-0 items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setShowMobileChat(false)}
                     aria-label="Back to groups"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-surface-2 lg:hidden"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] text-ink-soft hover:bg-surface-2 lg:hidden"
                   >
-                    <ArrowLeft size={17} aria-hidden />
+                    <ArrowLeft size={16} aria-hidden />
                   </button>
-                  <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] text-[16px]"
-                    style={{
-                      backgroundColor: `${activeGroup.accent}1f`,
-                      border: `1px solid ${activeGroup.accent}44`,
-                    }}
-                    aria-hidden
-                  >
-                    {activeGroup.emoji}
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="truncate text-[14.5px] font-bold leading-tight text-ink">
-                      {activeGroup.name}
-                    </h2>
-                    <p className="mt-0.5 truncate text-[11px] text-muted">
-                      {activeGroup.memberIds.length} members
-                    </p>
-                  </div>
+                  <Hash size={18} className="shrink-0 text-muted" aria-hidden />
+                  <h2 className="shrink-0 text-[14.5px] font-bold text-ink">
+                    {channelSlug(activeGroup.name)}
+                  </h2>
+                  {activeGroup.description && (
+                    <>
+                      <span className="hidden h-4 w-px bg-line sm:block" aria-hidden />
+                      <p className="hidden truncate text-[12.5px] text-muted sm:block">
+                        {activeGroup.description}
+                      </p>
+                    </>
+                  )}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setNewBattleOpen(true)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-clay px-3 text-[12px] font-bold text-white shadow-vermilion transition-all hover:bg-clay-dark active:scale-95"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-[5px] bg-clay px-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-clay-dark"
                   >
-                    <Swords size={13} aria-hidden />
+                    <Swords size={12} aria-hidden />
                     <span>Battle</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMembersOpen((prev) => !prev)}
-                    aria-label="Toggle members"
+                    onClick={() => setShowMemberRail((prev) => !prev)}
+                    aria-label="Toggle member list"
                     title="Members"
                     className={cn(
-                      'flex h-8 w-8 items-center justify-center rounded-full border transition-colors',
-                      membersOpen
-                        ? 'border-ink bg-ink text-surface'
-                        : 'border-line text-ink-soft hover:border-line-strong hover:text-ink',
+                      'hidden h-7 w-7 items-center justify-center rounded-[5px] transition-colors lg:flex',
+                      showMemberRail
+                        ? 'bg-surface-2 text-ink'
+                        : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
                     )}
                   >
                     <Users size={15} aria-hidden />
@@ -353,43 +352,34 @@ export function GroupsPage() {
                 </div>
               </header>
 
-              {/* Compact pinned live battle strip */}
+              {/* Slim active battle pinned bar */}
               {activeBattle && (
-                <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-line bg-surface-2/45 px-4 py-2.5 sm:px-5">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-clay/15 text-clay">
-                      <Crown size={13} aria-hidden />
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-paper/70 px-4 py-2">
+                  <div className="flex min-w-0 items-center gap-2 text-[12px]">
+                    <Swords size={13} className="shrink-0 text-clay" aria-hidden />
+                    <span className="truncate font-semibold text-ink">{activeBattle.title}</span>
+                    <span className="hidden font-mono text-[10px] text-muted sm:inline">
+                      {formatTimeLeft(activeBattle.endsAt)}
                     </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-[12.5px] font-bold leading-tight text-ink">
-                        {activeBattle.title}
-                        <span className="ml-2 font-mono text-[10px] font-semibold text-muted">
-                          {formatTimeLeft(activeBattle.endsAt)}
-                        </span>
-                      </p>
-                      <div className="mt-1 flex items-center gap-2">
-                        <div className="h-[4px] w-28 overflow-hidden rounded-full bg-line sm:w-40">
-                          <div
-                            className="h-full rounded-full bg-clay transition-all duration-300"
-                            style={{ width: `${myBattleGoalPct}%` }}
-                          />
-                        </div>
-                        <span className="font-mono text-[10px] font-semibold text-ink-soft tabular-nums">
-                          {myRank > 0 ? `#${myRank} · ` : ''}
-                          {formatCompactDuration(myBattleSec)} / {formatCompactDuration(activeBattle.goalMinutes * 60)}
-                        </span>
-                      </div>
+                    <div className="hidden h-[4px] w-20 overflow-hidden rounded-full bg-line sm:block">
+                      <div
+                        className="h-full rounded-full bg-clay transition-all duration-300"
+                        style={{ width: `${myBattleGoalPct}%` }}
+                      />
                     </div>
+                    <span className="font-mono text-[10px] font-semibold text-ink-soft tabular-nums">
+                      {formatCompactDuration(myBattleSec)}/{formatCompactDuration(activeBattle.goalMinutes * 60)}
+                    </span>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1">
                     {[15, 30].map((m) => (
                       <button
                         key={m}
                         type="button"
                         onClick={() => logBattleMinutes(activeBattle.id, m)}
-                        className="inline-flex h-7 items-center gap-0.5 rounded-full border border-line-strong bg-surface px-2.5 font-mono text-[10.5px] font-bold text-ink transition-colors hover:border-clay hover:text-clay"
+                        className="inline-flex h-6 items-center gap-0.5 rounded-[4px] border border-line bg-surface px-2 font-mono text-[10px] font-bold text-ink transition-colors hover:border-clay hover:text-clay"
                       >
-                        <Plus size={10} aria-hidden />
+                        <Plus size={9} aria-hidden />
                         {m}m
                       </button>
                     ))}
@@ -397,130 +387,226 @@ export function GroupsPage() {
                 </div>
               )}
 
-              {/* Members slide-down drawer */}
-              {membersOpen && (
-                <div className="shrink-0 border-b border-line bg-paper px-4 py-3 sm:px-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {activeGroup.memberIds.map((id) => {
-                        const u = userById.get(id);
-                        if (!u) return null;
-                        return (
-                          <span
-                            key={id}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface py-0.5 pl-0.5 pr-2.5 text-[11.5px] font-semibold text-ink"
-                          >
-                            <Avatar src={u.avatar} config={u.avatarConfig} name={u.displayName} size={20} />
-                            {id === currentUserId ? 'You' : u.displayName}
-                          </span>
-                        );
-                      })}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleGroupMembership(activeGroup.id)}
-                      className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-semibold text-muted hover:text-clay"
-                    >
-                      <LogOut size={12} aria-hidden />
-                      {isMember ? 'Leave' : 'Join'}
-                    </button>
+              {/* Discord flat left-aligned message log */}
+              <div className="min-h-0 flex-1 overflow-y-auto py-4">
+                {/* Channel welcome marker */}
+                <div className="mb-5 px-4 pb-4 border-b border-line/70">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-[22px]">
+                    {activeGroup.emoji}
                   </div>
+                  <h3 className="mt-3 text-[22px] font-bold tracking-[-0.02em] text-ink">
+                    #{channelSlug(activeGroup.name)}
+                  </h3>
+                  {activeGroup.description && (
+                    <p className="mt-1 text-[13px] text-muted">{activeGroup.description}</p>
+                  )}
                 </div>
-              )}
 
-              {/* Chat stream */}
-              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-5">
-                {activeMessages.map((msg) => {
-                  const sender = userById.get(msg.senderId);
-                  const isMe = msg.senderId === currentUserId;
+                <div className="space-y-0.5">
+                  {activeMessages.map((msg, idx) => {
+                    const prev = idx > 0 ? activeMessages[idx - 1] : null;
+                    const sender = userById.get(msg.senderId);
+                    const isMe = msg.senderId === currentUserId;
+                    const grouped =
+                      msg.kind === 'chat' &&
+                      prev &&
+                      prev.kind === 'chat' &&
+                      prev.senderId === msg.senderId &&
+                      new Date(msg.createdAt).getTime() - new Date(prev.createdAt).getTime() < 5 * 60_000;
 
-                  if (msg.kind === 'battle' && msg.battleId) {
-                    const battle = battleById.get(msg.battleId);
-                    if (!battle) return null;
-                    return (
-                      <div key={msg.id} className="py-1">
-                        <BattleCard battle={battle} users={users} currentUserId={currentUserId} />
-                      </div>
-                    );
-                  }
-
-                  if (msg.kind === 'system') {
-                    return (
-                      <div key={msg.id} className="flex justify-center py-0.5">
-                        <span className="rounded-full border border-line bg-paper px-3 py-1 font-mono text-[10px] font-medium text-muted">
-                          {sender ? (isMe ? 'You' : sender.displayName.split(' ')[0]) : 'Someone'} · {msg.text}
-                        </span>
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <div
-                      key={msg.id}
-                      className={cn('flex items-end gap-2', isMe ? 'justify-end' : 'justify-start')}
-                    >
-                      {!isMe && sender && (
-                        <Avatar src={sender.avatar} config={sender.avatarConfig} name={sender.displayName} size={28} />
-                      )}
-                      <div className={cn('max-w-[78%]', isMe ? 'items-end' : 'items-start')}>
-                        {!isMe && sender && (
-                          <p className="mb-1 ml-1 text-[10.5px] font-semibold text-muted">
-                            {sender.displayName}
-                            <span className="ml-1.5 font-normal opacity-70">
-                              {formatRelativePostTime(msg.createdAt)}
-                            </span>
-                          </p>
-                        )}
+                    if (msg.kind === 'system') {
+                      return (
                         <div
-                          className={cn(
-                            'rounded-[16px] px-3.5 py-2 text-[13.5px] leading-relaxed',
-                            isMe
-                              ? 'rounded-br-[5px] bg-ink text-surface'
-                              : 'rounded-bl-[5px] border border-line bg-paper text-ink',
-                          )}
+                          key={msg.id}
+                          className="flex items-center gap-2 px-4 py-1 text-[12px] text-muted hover:bg-surface-2/30"
                         >
-                          {msg.text}
+                          <span className="w-[40px] shrink-0 text-right font-mono text-[9.5px] opacity-60">
+                            <Swords size={12} className="ml-auto text-clay/70" aria-hidden />
+                          </span>
+                          <span>
+                            <strong className="font-semibold text-ink-soft">
+                              {sender ? (isMe ? 'You' : sender.displayName) : 'Someone'}
+                            </strong>{' '}
+                            {msg.text.toLowerCase()}
+                          </span>
+                          <span className="ml-1 font-mono text-[9.5px] opacity-55">
+                            {formatShortTime(msg.createdAt)}
+                          </span>
+                        </div>
+                      );
+                    }
+
+                    if (msg.kind === 'battle' && msg.battleId) {
+                      const battle = battleById.get(msg.battleId);
+                      if (!battle) return null;
+                      return (
+                        <div
+                          key={msg.id}
+                          className="flex items-start gap-3.5 px-4 py-2 hover:bg-surface-2/30"
+                        >
+                          <div className="shrink-0 pt-0.5">
+                            {sender ? (
+                              <Avatar src={sender.avatar} config={sender.avatarConfig} name={sender.displayName} size={38} />
+                            ) : (
+                              <div className="h-[38px] w-[38px] rounded-full bg-surface-2" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="mb-1.5 flex items-baseline gap-2">
+                              <span
+                                className="text-[13.5px] font-semibold leading-none"
+                                style={{ color: sender ? memberColor(sender.id) : undefined }}
+                              >
+                                {sender ? (isMe ? `${sender.displayName} (you)` : sender.displayName) : 'Student'}
+                              </span>
+                              <span className="text-[10.5px] text-muted">
+                                {formatDiscordTimestamp(msg.createdAt)}
+                              </span>
+                            </div>
+                            <BattleCard battle={battle} users={users} currentUserId={currentUserId} />
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={msg.id}
+                        className={cn(
+                          'group/msg flex items-start gap-3.5 px-4 hover:bg-surface-2/35',
+                          grouped ? 'py-[2px]' : 'mt-2.5 py-1',
+                        )}
+                      >
+                        {grouped ? (
+                          <span className="w-[38px] shrink-0 pt-[3px] text-right font-mono text-[9px] text-muted opacity-0 group-hover/msg:opacity-100">
+                            {format(new Date(msg.createdAt), 'h:mm')}
+                          </span>
+                        ) : (
+                          <div className="shrink-0 pt-0.5">
+                            {sender ? (
+                              <Avatar src={sender.avatar} config={sender.avatarConfig} name={sender.displayName} size={38} />
+                            ) : (
+                              <div className="h-[38px] w-[38px] rounded-full bg-surface-2" />
+                            )}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          {!grouped && (
+                            <div className="mb-0.5 flex items-baseline gap-2">
+                              <span
+                                className="text-[13.5px] font-semibold leading-tight"
+                                style={{ color: sender ? memberColor(sender.id) : undefined }}
+                              >
+                                {sender ? (isMe ? `${sender.displayName} (you)` : sender.displayName) : 'Student'}
+                              </span>
+                              <span className="text-[10.5px] text-muted">
+                                {formatDiscordTimestamp(msg.createdAt)}
+                              </span>
+                            </div>
+                          )}
+                          <p className="whitespace-pre-wrap break-words font-feed text-[14.5px] leading-[1.42] text-ink">
+                            {msg.text}
+                          </p>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Composer */}
-              <form
-                onSubmit={handleSend}
-                className="flex shrink-0 items-center gap-2 border-t border-line bg-surface px-3 py-3 sm:px-4"
-              >
-                <input
-                  type="text"
-                  value={draftMsg}
-                  onChange={(e) => setDraftMsg(e.target.value)}
-                  placeholder={`Message ${activeGroup.name}…`}
-                  className="field-input h-10 flex-1 rounded-full px-4 text-[13.5px]"
-                />
-                <button
-                  type="submit"
-                  disabled={!draftMsg.trim()}
-                  aria-label="Send message"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-clay text-white shadow-vermilion transition-all hover:bg-clay-dark active:scale-95 disabled:opacity-40"
+              {/* Discord inset message composer */}
+              <div className="shrink-0 px-4 pb-4 pt-1">
+                <form
+                  onSubmit={handleSend}
+                  className="flex h-[44px] items-center gap-2.5 rounded-[10px] border border-line bg-surface-2/55 px-3 transition-colors focus-within:border-line-strong"
                 >
-                  <Send size={15} className="-translate-x-[1px]" aria-hidden />
-                </button>
-              </form>
+                  <button
+                    type="button"
+                    onClick={() => setNewBattleOpen(true)}
+                    title="Start friendly battle"
+                    aria-label="Start friendly battle"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink-soft/20 text-ink-soft transition-colors hover:bg-clay hover:text-white"
+                  >
+                    <Plus size={14} strokeWidth={2.5} aria-hidden />
+                  </button>
+                  <input
+                    type="text"
+                    value={draftMsg}
+                    onChange={(e) => setDraftMsg(e.target.value)}
+                    placeholder={`Message #${channelSlug(activeGroup.name)}`}
+                    className="h-full min-w-0 flex-1 bg-transparent text-[14px] text-ink placeholder:text-muted focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!draftMsg.trim()}
+                    aria-label="Send message"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-clay transition-colors hover:bg-clay/15 disabled:text-muted disabled:opacity-40 disabled:hover:bg-transparent"
+                  >
+                    <SendHorizontal size={17} aria-hidden />
+                  </button>
+                </form>
+              </div>
             </>
           )}
         </section>
+
+        {/* ------------------- Right Member Rail (Discord style) ------------------- */}
+        {showMemberRail && activeGroup && (
+          <aside className="hidden min-h-0 flex-col border-l border-line bg-paper lg:flex">
+            <div className="flex h-[50px] shrink-0 items-center justify-between border-b border-line px-3.5">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-muted">
+                Members — {activeGroup.memberIds.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => toggleGroupMembership(activeGroup.id)}
+                title={isMember ? 'Leave group' : 'Join group'}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted transition-colors hover:text-clay"
+              >
+                <LogOut size={12} aria-hidden />
+                {isMember ? 'Leave' : 'Join'}
+              </button>
+            </div>
+
+            <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 py-2.5">
+              {activeGroup.memberIds.map((id) => {
+                const u = userById.get(id);
+                if (!u) return null;
+                const isOwner = id === activeGroup.createdBy;
+                const battleSec = activeBattle?.progressSec[id] ?? 0;
+                return (
+                  <li
+                    key={id}
+                    className="flex items-center gap-2.5 rounded-[6px] px-2 py-1.5 transition-colors hover:bg-surface-2/60"
+                  >
+                    <Avatar src={u.avatar} config={u.avatarConfig} name={u.displayName} size={30} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1">
+                        <span
+                          className="truncate text-[13px] font-semibold leading-tight"
+                          style={{ color: memberColor(u.id) }}
+                        >
+                          {id === currentUserId ? 'You' : u.displayName}
+                        </span>
+                        {isOwner && <Crown size={11} className="shrink-0 fill-[#E0A12A] text-[#E0A12A]" aria-hidden />}
+                      </div>
+                      <p className="truncate text-[10.5px] text-muted">
+                        {activeBattle && battleSec > 0
+                          ? `${formatCompactDuration(battleSec)} in battle`
+                          : `@${u.username}`}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </aside>
+        )}
       </div>
 
       {/* --------------------------- Create Group Modal --------------------------- */}
-      <Modal
-        open={newGroupOpen}
-        onClose={() => setNewGroupOpen(false)}
-        title="New group"
-        maxWidth="sm"
-      >
+      <Modal open={newGroupOpen} onClose={() => setNewGroupOpen(false)} title="New group" maxWidth="sm">
         <form onSubmit={handleCreateGroup} className="space-y-4">
           <div>
             <label htmlFor="grp-name" className="field-label">
@@ -540,7 +626,7 @@ export function GroupsPage() {
 
           <div>
             <label htmlFor="grp-desc" className="field-label">
-              Description <span className="font-normal text-muted">(optional)</span>
+              Topic <span className="font-normal text-muted">(optional)</span>
             </label>
             <input
               id="grp-desc"
@@ -563,7 +649,7 @@ export function GroupsPage() {
                     type="button"
                     onClick={() => setGrpEmoji(em)}
                     className={cn(
-                      'flex h-8 w-8 items-center justify-center rounded-[9px] border text-[15px] transition-colors',
+                      'flex h-8 w-8 items-center justify-center rounded-[7px] border text-[15px] transition-colors',
                       grpEmoji === em ? 'border-ink bg-surface-2' : 'border-line hover:border-line-strong',
                     )}
                   >
@@ -633,12 +719,7 @@ export function GroupsPage() {
       </Modal>
 
       {/* --------------------------- Start Battle Modal --------------------------- */}
-      <Modal
-        open={newBattleOpen}
-        onClose={() => setNewBattleOpen(false)}
-        title="Start a friendly battle"
-        maxWidth="sm"
-      >
+      <Modal open={newBattleOpen} onClose={() => setNewBattleOpen(false)} title="Start a friendly battle" maxWidth="sm">
         <form onSubmit={handleStartBattle} className="space-y-4">
           <div>
             <label htmlFor="btl-title" className="field-label">
@@ -678,7 +759,7 @@ export function GroupsPage() {
                   type="button"
                   onClick={() => setBtlGoal(m)}
                   className={cn(
-                    'h-9 rounded-[9px] border font-mono text-[11.5px] font-bold transition-colors',
+                    'h-9 rounded-[7px] border font-mono text-[11.5px] font-bold transition-colors',
                     btlGoal === m
                       ? 'border-ink bg-ink text-surface'
                       : 'border-line bg-paper text-ink-soft hover:border-line-strong',
@@ -699,7 +780,7 @@ export function GroupsPage() {
                   type="button"
                   onClick={() => setBtlWindow(w.hours)}
                   className={cn(
-                    'h-9 rounded-[9px] border font-mono text-[11.5px] font-bold transition-colors',
+                    'h-9 rounded-[7px] border font-mono text-[11.5px] font-bold transition-colors',
                     btlWindow === w.hours
                       ? 'border-clay bg-clay text-white'
                       : 'border-line bg-paper text-ink-soft hover:border-line-strong',
