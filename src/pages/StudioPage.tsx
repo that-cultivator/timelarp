@@ -90,7 +90,7 @@ export function StudioPage() {
   const [subject, setSubject] = useState(initialSubject);
   const [activity, setActivity] = useState(initialActivity);
 
-  // Capture settings (FPS locked at 30, timelapse speed 10×–100×, 480p/720p/1080p)
+  // Capture settings (FPS locked at 30, timelapse speed 4×–100×, 480p/720p/1080p)
   const [speedFactor, setSpeedFactor] = useState(initialSpeed);
   const [resolution, setResolution] = useState<CaptureResolution>(
     preferences.defaultCaptureResolution in CAPTURE_RESOLUTIONS
@@ -902,12 +902,12 @@ export function StudioPage() {
         <div className="pointer-events-auto flex w-full max-w-[540px] flex-col items-center gap-3.5 rounded-[32px] border border-white/[0.24] bg-white/[0.11] px-5 py-4 backdrop-blur-3xl backdrop-saturate-[1.8] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.36),inset_0_-1px_0_0_rgba(255,255,255,0.08),0_28px_70px_-16px_rgba(0,0,0,0.72)]">
           {/* Top capture options row: edges flush with bottom shutter row */}
           <div className="flex w-full items-center justify-between gap-2.5 sm:gap-3">
-            {/* Glassmorphic interactive speed dial (10×–100×) */}
+            {/* Glassmorphic interactive speed dial (4×–100×) */}
             <SpeedDial
               value={speedFactor}
-              min={10}
+              min={4}
               max={100}
-              step={5}
+              step={4}
               disabled={locked}
               onChange={setSpeedFactor}
               className="shrink-0"

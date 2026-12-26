@@ -11,13 +11,13 @@ interface SpeedDialProps {
   className?: string;
 }
 
-const MAJOR_MARKS = new Set([10, 25, 50, 75, 100]);
+const MAJOR_MARKS = new Set([4, 20, 40, 60, 80, 100]);
 
 export function SpeedDial({
   value,
-  min = 10,
+  min = 4,
   max = 100,
-  step = 5,
+  step = 4,
   disabled = false,
   onChange,
   className,
@@ -97,7 +97,7 @@ export function SpeedDial({
 
   return (
     <div
-      title="Drag, click, or scroll to adjust timelapse speed (10×–100×)"
+      title={`Drag, click, or scroll to adjust timelapse speed (${min}×–${max}×)`}
       onWheel={handleWheel}
       className={cn(
         'group flex h-[34px] w-[166px] sm:w-[186px] select-none items-center gap-2.5 rounded-full border border-white/[0.14] bg-black/30 pl-3 pr-2.5 shadow-[inset_0_1px_3px_rgba(0,0,0,0.45),0_1px_0_rgba(255,255,255,0.12)] transition-[border-color,background-color] duration-200',

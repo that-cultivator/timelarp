@@ -64,6 +64,7 @@ export const ACTIVITIES = [
 ];
 
 export const CAPTURE_INTERVALS = [
+  { value: 4, label: '4× (4s → 1s)', short: '4×', hint: '4 seconds of real time per 1s of video' },
   { value: 10, label: '10× (10s → 1s)', short: '10×', hint: '10 seconds of real time per 1s of video' },
   { value: 25, label: '25× (25s → 1s)', short: '25×', hint: '25 seconds of real time per 1s of video' },
   { value: 50, label: '50× (50s → 1s)', short: '50×', hint: '50 seconds of real time per 1s of video' },
