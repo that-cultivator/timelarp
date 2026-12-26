@@ -214,7 +214,7 @@ export function FeedPage() {
         <aside className="hidden xl:sticky xl:top-0 xl:flex xl:flex-col xl:gap-4 xl:px-6 xl:py-8">
           <section className="card p-4">
             <div className="flex items-center justify-between">
-              <p className="eyebrow text-clay">Today at your desk</p>
+              <p className="eyebrow text-clay">Today</p>
               <BarChart3 size={14} className="text-muted" aria-hidden />
             </div>
             <div className="mt-3 flex items-end justify-between gap-3">
@@ -319,7 +319,7 @@ export function FeedPage() {
           </section>
 
           <section className="card p-4">
-            <p className="eyebrow text-ink-soft">Subjects people are locking into</p>
+            <p className="eyebrow text-ink-soft">Trending subjects</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {trendingSubjects.map(([subject, count]) => {
                 const meta = getSubjectMeta(subject);

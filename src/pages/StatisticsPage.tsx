@@ -479,8 +479,7 @@ export function StatisticsPage() {
           <LiquidGlass specular={false} interactive={false} className="min-w-0 p-4 sm:p-5" aria-label="Daily focus over the last 14 days">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="eyebrow text-clay">Last 14 days</p>
-                <h2 className="mt-1 text-[17px] font-bold leading-tight tracking-[-0.02em] text-ink">Daily rhythm</h2>
+                <h2 className="text-[16px] font-bold leading-tight tracking-[-0.02em] text-ink">Daily rhythm</h2>
               </div>
               <div className="text-right">
                 <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] text-muted">
@@ -534,9 +533,8 @@ export function StatisticsPage() {
 
           <LiquidGlass specular={false} interactive={false} className="min-w-0 p-4 sm:p-5" aria-label="Subject split">
             <div className="mb-2">
-              <p className="eyebrow text-clay">Subject split</p>
-              <h2 className="mt-1 text-[17px] font-bold leading-tight tracking-[-0.02em] text-ink">
-                Where the time went
+              <h2 className="text-[16px] font-bold leading-tight tracking-[-0.02em] text-ink">
+                Subject split
               </h2>
             </div>
             <div className="relative mx-auto h-[196px] w-full max-w-[260px]">
@@ -594,8 +592,7 @@ export function StatisticsPage() {
           <LiquidGlass specular={false} interactive={false} className="min-w-0 p-4 sm:p-5" aria-label="Weekly focus over the last 8 weeks">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="eyebrow text-clay">Last 8 weeks</p>
-                <h2 className="mt-1 text-[17px] font-bold leading-tight tracking-[-0.02em] text-ink">
+                <h2 className="text-[16px] font-bold leading-tight tracking-[-0.02em] text-ink">
                   Weekly trend
                 </h2>
               </div>
@@ -641,8 +638,7 @@ export function StatisticsPage() {
           <LiquidGlass specular={false} interactive={false} className="min-w-0 p-4 sm:p-5" aria-label="Recent activity">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <p className="eyebrow text-clay">Recent activity</p>
-                <h2 className="mt-1 text-[17px] font-bold leading-tight tracking-[-0.02em] text-ink">
+                <h2 className="text-[16px] font-bold leading-tight tracking-[-0.02em] text-ink">
                   Latest sessions
                 </h2>
               </div>
@@ -699,10 +695,6 @@ export function StatisticsPage() {
                 ))}
               </ul>
             )}
-            <p className="mt-4 border-t border-line pt-3.5 text-[11px] leading-relaxed text-muted">
-              Only sessions you log by hand can be deleted here. Recorded sessions stay tied to their
-              timelapses.
-            </p>
           </LiquidGlass>
         </div>
       </div>

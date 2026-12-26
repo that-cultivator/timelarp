@@ -96,8 +96,7 @@ export function PostDetailPage() {
 
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
           <section className="card p-5" aria-label="About the student">
-            <p className="eyebrow text-clay">About the student</p>
-            <div className="mt-3.5 flex items-center gap-3">
+            <div className="flex items-center gap-3">
               <Link to={`/profile/${author.id}`} className="shrink-0" aria-label={`${author.displayName}’s profile`}>
                 <Avatar src={author.avatar} config={author.avatarConfig} name={author.displayName} size={52} />
               </Link>
@@ -156,13 +155,7 @@ export function PostDetailPage() {
           <section className="card p-5" aria-label={`More timelapses in ${post.subject}`}>
             <p className="eyebrow text-ink-soft">More in {post.subject}</p>
             {related.length === 0 ? (
-              <p className="mt-3 text-[12px] leading-relaxed text-muted">
-                No other {post.subject} timelapses yet.{' '}
-                <Link to="/explore" className="font-semibold text-clay-dark hover:underline hover:underline-offset-2">
-                  Explore other subjects
-                </Link>
-                .
-              </p>
+              <p className="mt-3 text-[12px] text-muted">No others yet.</p>
             ) : (
               <ul className="mt-2 divide-y divide-line">
                 {related.map((item) => {

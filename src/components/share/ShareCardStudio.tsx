@@ -375,19 +375,10 @@ export function ShareCardStudio({ open, onClose, initialType, initialSessionId }
                   {busy === 'share' ? 'Opening share sheet…' : 'Share card'}
                 </Button>
               ) : (
-                <p className="flex items-start gap-2 rounded-[11px] border border-line bg-paper px-3.5 py-3 text-[11.5px] leading-relaxed text-ink-soft">
-                  <Share2 size={14} className="mt-0.5 shrink-0 text-ink-soft" aria-hidden />
-                  <span>
-                    Native image sharing isn’t available in this browser (it usually works on phones and some
-                    desktops). Download the PNG and post it anywhere — it’s already sized for feeds and stories.
-                  </span>
+                <p className="rounded-[11px] border border-line bg-paper px-3.5 py-2.5 text-[11.5px] text-muted">
+                  Download the PNG to share.
                 </p>
               )}
-
-              <p className="px-1 text-[11px] leading-relaxed text-muted">
-                Every card is drawn live on a canvas from your stored sessions. Nothing is pre-made and no
-                numbers are made up.
-              </p>
             </div>
           </div>
         </div>

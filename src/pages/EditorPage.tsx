@@ -8,7 +8,6 @@ import {
   Download,
   ExternalLink,
   Film,
-  Info,
   Layers,
   Loader2,
   Pause,
@@ -542,34 +541,6 @@ export function EditorPage() {
                 {duration.toFixed(1)}s
               </span>
             </div>
-
-            <div className="flex items-start gap-2.5 border-t border-line bg-paper px-4 py-3 sm:px-5">
-              <Info size={14} className="mt-0.5 shrink-0 text-clay" aria-hidden />
-              <p className="text-[11.5px] leading-relaxed text-ink-soft">
-                {showingExport ? (
-                  <>
-                    This is the final watermarked video stored in your browser. The widgets, watermark and focus
-                    figures are baked into the pixels. Switch to <span className="font-semibold text-ink">Edit overlays</span>{' '}
-                    to change them — visual edits reset the export so the two never drift apart.
-                  </>
-                ) : published ? (
-                  <>
-                    This draft is published, so overlays are locked. To change the visuals you’d record and publish
-                    a new session.
-                  </>
-                ) : selectedWidgetId ? (
-                  <>
-                    Drag the selected overlay to move it, or pull the clay handle to resize. Changes reset the
-                    export — nothing is final until you publish.
-                  </>
-                ) : (
-                  <>
-                    Click an overlay to select it, then drag to move it. The timer and focus figures advance across
-                    the clip exactly as they will in the export.
-                  </>
-                )}
-              </p>
-            </div>
           </section>
 
           {/* ----------------------------- Overlay editor ----------------------------- */}
@@ -646,47 +617,36 @@ export function EditorPage() {
               <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-paper text-ink-soft">
                 <Wand2 size={15} aria-hidden />
               </span>
-              <div>
-                <p className="eyebrow text-clay">Finish</p>
-                <h2 className="text-[16px] font-bold leading-tight tracking-[-0.02em] text-ink">
-                  Export &amp; publish
-                </h2>
-              </div>
+              <h2 className="text-[15px] font-bold leading-tight tracking-[-0.02em] text-ink">
+                Export &amp; publish
+              </h2>
             </div>
 
             {published ? (
-              <div className="mb-4 rounded-[11px] border border-moss/30 bg-moss-soft px-3.5 py-3">
+              <div className="mb-4 rounded-[11px] border border-moss/30 bg-moss-soft px-3.5 py-2.5">
                 <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-ink">
                   <CheckCircle2 size={14} className="text-moss" aria-hidden />
-                  Live on your feed
+                  Published
                 </p>
-                <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
-                  {exportedMeta
-                    ? `${formatCompactDuration(draft.durationSec)} session · ${exportedMeta.width}×${exportedMeta.height} · ${formatBytes(exportedMeta.sizeBytes)}`
-                    : 'Export saved and published.'}
-                </p>
+                {exportedMeta && (
+                  <p className="mt-0.5 font-mono text-[10px] text-ink-soft">
+                    {exportedMeta.width}×{exportedMeta.height} · {formatBytes(exportedMeta.sizeBytes)}
+                  </p>
+                )}
               </div>
             ) : draft.exportedRecordingId ? (
-              <div className="mb-4 rounded-[11px] border border-moss/30 bg-moss-soft px-3.5 py-3">
+              <div className="mb-4 rounded-[11px] border border-moss/30 bg-moss-soft px-3.5 py-2.5">
                 <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-ink">
                   <CheckCircle2 size={14} className="text-moss" aria-hidden />
-                  Watermarked export is ready
+                  Ready to publish
                 </p>
-                <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
-                  {exportedMeta
-                    ? `${quality.label} · ${exportedMeta.width}×${exportedMeta.height} · ${formatBytes(exportedMeta.sizeBytes)} · ${exportedMeta.durationSec.toFixed(1)}s clip`
-                    : 'Saved in browser storage.'}
-                </p>
+                {exportedMeta && (
+                  <p className="mt-0.5 font-mono text-[10px] text-ink-soft">
+                    {quality.label} · {exportedMeta.width}×{exportedMeta.height} · {formatBytes(exportedMeta.sizeBytes)} · {exportedMeta.durationSec.toFixed(1)}s
+                  </p>
+                )}
               </div>
-            ) : (
-              <div className="mb-4 rounded-[11px] border border-butter/60 bg-butter-soft px-3.5 py-3">
-                <p className="text-[12.5px] font-bold text-ink">No export yet</p>
-                <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
-                  Render a real video with your overlays and the TimeLarp watermark. Takes about as long as
-                  the clip.
-                </p>
-              </div>
-            )}
+            ) : null}
 
             <div>
               <p className="mb-2 text-[12.5px] font-semibold text-ink-soft">Export quality</p>
@@ -731,11 +691,6 @@ export function EditorPage() {
                   );
                 })}
               </div>
-              {!published && hasExport && (
-                <p className="mt-2 text-[11px] leading-relaxed text-muted">
-                  Changing quality or overlays clears the current export so you can re-export.
-                </p>
-              )}
             </div>
 
             <div className="mt-4 space-y-2.5 border-t border-line pt-4">
@@ -790,12 +745,6 @@ export function EditorPage() {
                     View post <ExternalLink size={15} aria-hidden />
                   </Link>
                 )
-              )}
-
-              {!draft.exportedRecordingId && !published && (
-                <p className="text-center text-[11px] leading-relaxed text-muted">
-                  Export first — publishing needs the watermarked video.
-                </p>
               )}
             </div>
           </section>

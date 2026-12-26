@@ -10,7 +10,6 @@ import {
   Focus,
   Hourglass,
   BookOpen,
-  Move,
   Palette,
   Timer,
   Trash2,
@@ -268,15 +267,12 @@ export function WidgetPanel({
                 placeholder="LOCK IN."
                 className="field-textarea min-h-[68px] text-[13px]"
               />
-              <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-                Line breaks are kept. Long lines shrink automatically to fit the card.
-              </p>
             </div>
           )}
 
           <div>
-            <p className="mb-2 text-[11.5px] font-semibold text-ink-soft">Card style</p>
-            <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Card style">
+            <p className="mb-2 text-[11.5px] font-semibold text-ink-soft">Style</p>
+            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6" role="group" aria-label="Card style">
               {WIDGET_STYLE_OPTIONS.map((option) => {
                 const active = selected.style === option.id;
                 const swatch = STYLE_SWATCH[option.id];
@@ -371,14 +367,6 @@ export function WidgetPanel({
             />
           </div>
         </div>
-
-        <div className="mt-5 flex items-start gap-2.5 rounded-[10px] border border-line bg-paper px-3 py-2.5">
-          <Move size={14} className="mt-0.5 shrink-0 text-clay" aria-hidden />
-          <p className="text-[11px] leading-relaxed text-ink-soft">
-            Drag the widget on the preview to move it. Pull the clay corner handle to resize. The exported
-            video is rendered at full resolution.
-          </p>
-        </div>
       </div>
     );
   }
@@ -386,11 +374,8 @@ export function WidgetPanel({
   return (
     <div className={cn('flex flex-col', className)}>
       {showTitle && (
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div>
-            <p className="eyebrow mb-1.5 text-clay">On-screen widgets</p>
-            <h3 className="text-[18px] font-bold leading-none tracking-[-0.025em] text-ink">Overlays</h3>
-          </div>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h3 className="text-[16px] font-bold leading-none tracking-[-0.02em] text-ink">Overlays</h3>
           <PixelBanner
             variant="scroll"
             size="sm"
@@ -447,9 +432,7 @@ export function WidgetPanel({
         </div>
         {widgets.length === 0 ? (
           <div className="rounded-[10px] border border-dashed border-line-strong px-3 py-4 text-center">
-            <p className="text-[11.5px] leading-relaxed text-muted">
-              Nothing yet. Add a clock, streak or your own rallying cry to make the timelapse yours.
-            </p>
+            <p className="text-[11.5px] text-muted">No widgets yet.</p>
           </div>
         ) : (
           <ul className="space-y-1">
