@@ -7,7 +7,7 @@ import { useAppStore, getUnreadNotifications } from '../../store/useAppStore';
 import { calculateFocusStats } from '../../lib/stats';
 import { cn, formatCompactDuration } from '../../lib/utils';
 
-type NavKey = 'home' | 'explore' | 'groups' | 'record' | 'statistics' | 'notifications' | 'profile' | 'settings';
+type NavKey = 'home' | 'explore' | 'groups' | 'tasks' | 'record' | 'statistics' | 'notifications' | 'profile' | 'settings';
 
 function NavIcon({ name, active, prominent }: { name: NavKey; active: boolean; prominent?: boolean }) {
   if (name === 'record') {
@@ -58,6 +58,19 @@ function NavIcon({ name, active, prominent }: { name: NavKey; active: boolean; p
         <circle cx="9" cy="7" r="3.6" />
         <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
         <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+    );
+  }
+
+  if (name === 'tasks') {
+    return active ? (
+      <svg viewBox="0 0 24 24" className="h-[19px] w-[19px] shrink-0 fill-current" aria-hidden>
+        <path d="M5 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5zm5.7 12.7a1 1 0 0 1-1.4 0l-2.5-2.5a1 1 0 1 1 1.4-1.4L10 13.58l5.8-5.8a1 1 0 1 1 1.4 1.42l-6.5 6.5z" />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 24 24" className="h-[19px] w-[19px] shrink-0 fill-none stroke-current" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
+        <path d="m8 12.2 2.7 2.7L16.2 9.4" />
       </svg>
     );
   }
@@ -125,10 +138,11 @@ function NavIcon({ name, active, prominent }: { name: NavKey; active: boolean; p
   );
 }
 
-const NAV_ITEMS: Array<{ to: string; key: NavKey; label: string; end?: boolean; badge?: 'notifications' }> = [
+const NAV_ITEMS: Array<{ to: string; key: NavKey; label: string; end?: boolean; badge?: 'notifications'; soon?: boolean }> = [
   { to: '/', key: 'home', label: 'Home', end: true },
   { to: '/explore', key: 'explore', label: 'Explore' },
   { to: '/groups', key: 'groups', label: 'Groups' },
+  { to: '/tasks', key: 'tasks', label: 'Tasks', soon: true },
   { to: '/statistics', key: 'statistics', label: 'Statistics' },
   { to: '/notifications', key: 'notifications', label: 'Notifications', badge: 'notifications' },
   { to: '/profile', key: 'profile', label: 'Profile' },
@@ -258,6 +272,20 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
                         {item.label}
                       </span>
 
+                      {item.soon && (
+                        <span
+                          className={cn(
+                            'inline-flex shrink-0 items-center overflow-hidden rounded-full border border-line bg-surface-2/80 font-mono text-[9px] font-semibold uppercase leading-none tracking-[0.06em] text-muted transition-[max-width,opacity,padding]',
+                            EASE,
+                            collapsed
+                              ? 'max-w-0 border-transparent px-0 py-0 opacity-0 pointer-events-none'
+                              : 'max-w-[52px] px-1.5 py-[3px] opacity-100',
+                          )}
+                        >
+                          Soon
+                        </span>
+                      )}
+
                       {item.badge === 'notifications' && unread > 0 && (
                         <span
                           className={cn(
@@ -280,6 +308,7 @@ export function Sidebar({ collapsed, onToggleCollapse, stretchOnFeed = false }: 
                           className="pointer-events-none absolute left-[calc(100%+14px)] top-1/2 z-[60] -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[8px] bg-ink px-2.5 py-1.5 text-[12px] font-semibold leading-none text-surface opacity-0 shadow-[0_8px_22px_-6px_rgba(24,20,18,0.45)] transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
                         >
                           {item.label}
+                          {item.soon ? ' (Soon)' : ''}
                           {item.badge === 'notifications' && unread > 0 ? ` (${unread > 9 ? '9+' : unread})` : ''}
                         </span>
                       )}

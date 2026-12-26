@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -14,6 +14,7 @@ import { AuthPage } from './pages/AuthPage';
 import { FeedPage } from './pages/FeedPage';
 import { ExplorePage } from './pages/ExplorePage';
 import { GroupsPage } from './pages/GroupsPage';
+import { TasksPage } from './pages/TasksPage';
 import { StudioPage } from './pages/StudioPage';
 import { EditorPage } from './pages/EditorPage';
 import { StatisticsPage } from './pages/StatisticsPage';
@@ -23,9 +24,16 @@ import { SettingsPage } from './pages/SettingsPage';
 import { PostDetailPage } from './pages/PostDetailPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
-function BootSplash() {
+const SPLASH_MIN_MS = 2600;
+const SPLASH_FADE_MS = 380;
+
+function BootSplash({ exiting = false }: { exiting?: boolean }) {
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-paper px-6 text-center animate-fade-in">
+    <div
+      className={`fixed inset-0 z-[100] flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-paper px-6 text-center transition-opacity duration-[380ms] ease-out ${
+        exiting ? 'pointer-events-none opacity-0' : 'opacity-100 animate-fade-in'
+      }`}
+    >
       {/* Subtle masked drafting dot grid */}
       <div
         aria-hidden
@@ -114,7 +122,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const currentUserId = useAppStore((s) => s.currentUserId);
   const location = useLocation();
 
-  if (!hydrated) return <BootSplash />;
+  if (!hydrated) return null;
   if (!currentUserId) {
     return (
       <Navigate
@@ -130,17 +138,35 @@ function RequireAuth({ children }: { children: ReactNode }) {
 function AuthRoute() {
   const hydrated = useAppStore((s) => s.hydrated);
   const currentUserId = useAppStore((s) => s.currentUserId);
-  if (!hydrated) return <BootSplash />;
+  if (!hydrated) return null;
   if (currentUserId) return <Navigate to="/" replace />;
   return <AuthPage />;
 }
 
 export default function App() {
+  const hydrated = useAppStore((s) => s.hydrated);
+  const [minDelayDone, setMinDelayDone] = useState(false);
+  const [splashVisible, setSplashVisible] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setMinDelayDone(true), SPLASH_MIN_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const ready = hydrated && minDelayDone;
+
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(() => setSplashVisible(false), SPLASH_FADE_MS);
+    return () => window.clearTimeout(timer);
+  }, [ready]);
+
   return (
     <BrowserRouter>
       <ToastProvider>
         <HydrateOnce />
         <ScrollToTop />
+        {splashVisible && <BootSplash exiting={ready} />}
         <Routes>
           <Route path="/auth" element={<AuthRoute />} />
           <Route
@@ -154,6 +180,7 @@ export default function App() {
             <Route path="/explore" element={<ExplorePage />} />
             <Route path="/groups" element={<GroupsPage />} />
             <Route path="/groups/:groupId" element={<GroupsPage />} />
+            <Route path="/tasks" element={<TasksPage />} />
             <Route path="/studio" element={<StudioPage />} />
             <Route path="/editor/:draftId" element={<EditorPage />} />
             <Route path="/statistics" element={<StatisticsPage />} />

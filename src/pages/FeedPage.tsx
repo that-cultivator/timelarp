@@ -142,6 +142,11 @@ export function FeedPage() {
       .slice(0, 6);
   }, [posts]);
 
+  const liveFriends = useMemo(
+    () => users.filter((u) => u.id !== currentUserId).slice(0, 5),
+    [users, currentUserId],
+  );
+
   if (!currentUser) return null;
   const firstName = currentUser.displayName.split(/\s+/)[0] || currentUser.displayName;
 
@@ -225,8 +230,40 @@ export function FeedPage() {
                 </button>
               </div>
             }
-            className="mb-0 border-b border-line px-4 pb-5 pt-6 sm:mb-0 sm:px-6"
+            className="mb-0 px-4 pb-3 pt-6 sm:mb-0 sm:px-6"
           />
+
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line px-4 pb-4 sm:px-6">
+            <Link
+              to="/groups"
+              className="group inline-flex max-w-full items-center gap-2.5 rounded-full border border-line-strong bg-surface/90 py-1.5 pl-2 pr-3.5 text-[12px] font-medium text-ink shadow-[0_1px_2px_rgba(24,20,18,0.04)] transition-all duration-150 hover:-translate-y-px hover:border-clay/45 hover:bg-surface hover:shadow-[0_8px_20px_-12px_rgba(181,29,4,0.35)]"
+            >
+              <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              <span className="flex -space-x-2" aria-hidden>
+                {liveFriends.map((friend) => (
+                  <Avatar
+                    key={friend.id}
+                    src={friend.avatar}
+                    config={friend.avatarConfig}
+                    name={friend.displayName}
+                    size={22}
+                    className="ring-2 ring-surface"
+                  />
+                ))}
+              </span>
+              <span className="truncate">
+                <strong className="font-bold text-ink">5 friends</strong>{' '}
+                <span className="text-ink-soft">are studying rn</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-clay transition-transform duration-150 group-hover:translate-x-0.5">
+                Join
+                <ArrowRight size={12} aria-hidden />
+              </span>
+            </Link>
+          </div>
 
           {visiblePosts.length === 0 ? (
             <EmptyState

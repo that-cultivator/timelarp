@@ -35,10 +35,8 @@ import {
   CAPTURE_INTERVALS,
   CAPTURE_RESOLUTIONS,
   EXPORT_QUALITIES,
-  LOCKED_OUTPUT_FPS,
   SUBJECT_NAMES,
 } from '../constants';
-import { makeInitialsAvatar } from '../lib/avatar';
 import { makeAvatarConfig } from '../lib/avatarConfig';
 import {
   cn,
@@ -207,11 +205,6 @@ export function SettingsPage() {
     };
     reader.onerror = () => toast.error('Could not read that image.');
     reader.readAsDataURL(file);
-  };
-
-  const handleUseInitials = () => {
-    setAvatar(makeInitialsAvatar(displayName.trim() || currentUser?.displayName || 'Student', users.length));
-    setAvatarConfig(null);
   };
 
   const handleAvatarBuilt = (config: AvatarConfig, dataUrl: string) => {
@@ -384,9 +377,6 @@ export function SettingsPage() {
               >
                 Upload
               </Button>
-              <Button variant="ghost" size="sm" onClick={handleUseInitials}>
-                Initials
-              </Button>
             </div>
           </div>
 
@@ -557,7 +547,7 @@ export function SettingsPage() {
             />
           </div>
 
-          <div>
+          <div className="sm:col-span-2">
             <label htmlFor="pref-interval" className="field-label">
               Timelapse speed
             </label>
@@ -572,12 +562,6 @@ export function SettingsPage() {
               onChange={(value) => setPref({ defaultCaptureInterval: Number(value) })}
               options={CAPTURE_INTERVALS.map((option) => ({ value: option.value, label: option.label }))}
             />
-          </div>
-          <div>
-            <p className="field-label">Output FPS</p>
-            <div className="flex h-[42px] items-center rounded-control border border-line bg-surface-2/40 px-3.5 font-mono text-[12.5px] font-semibold text-muted">
-              {LOCKED_OUTPUT_FPS} fps (locked)
-            </div>
           </div>
 
           <div>

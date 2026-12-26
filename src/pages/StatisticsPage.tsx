@@ -76,7 +76,7 @@ function FocusTooltip({ active, payload }: { active?: boolean; payload?: Readonl
   const point = payload[0]?.payload;
   if (!point) return null;
   return (
-    <div className="liquid-glass rounded-[14px] px-3 py-2">
+    <div className="rounded-[14px] border border-line-strong bg-surface/95 px-3 py-2 shadow-pop backdrop-blur-md">
       <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
         {point.fullLabel ?? point.short}
       </p>
@@ -105,9 +105,9 @@ function SubjectTooltip({ active, payload }: { active?: boolean; payload?: Reado
   const point = payload[0]?.payload;
   if (!point || !point.name) return null;
   return (
-    <div className="liquid-glass rounded-[14px] px-3 py-2">
+    <div className="rounded-[14px] border border-line-strong bg-surface/95 px-3 py-2 shadow-pop backdrop-blur-md">
       <p className="flex items-center gap-1.5 text-[12px] font-bold text-ink">
-        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: point.color }} aria-hidden />
+        <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: point.color }} aria-hidden />
         {point.name}
       </p>
       <p className="mt-1 text-[13px] font-extrabold tabular-nums text-ink">
@@ -262,6 +262,7 @@ export function StatisticsPage() {
 
   const [logOpen, setLogOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(searchParams.get('share') === '1');
+  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (searchParams.get('share') === '1') setShareOpen(true);
@@ -332,6 +333,16 @@ export function StatisticsPage() {
     () => stats.daily.reduce((sum, day) => sum + day.seconds, 0),
     [stats.daily],
   );
+
+  const lastSevenDays = useMemo(() => stats.daily.slice(-7), [stats.daily]);
+  const activeDay = useMemo(() => {
+    if (selectedDayKey) {
+      const found = lastSevenDays.find((d) => d.key === selectedDayKey);
+      if (found) return found;
+    }
+    const latestWithData = [...lastSevenDays].reverse().find((d) => d.seconds > 0);
+    return latestWithData ?? lastSevenDays[lastSevenDays.length - 1] ?? null;
+  }, [lastSevenDays, selectedDayKey]);
 
   const handleDelete = (id: string) => {
     deleteSession(id);
@@ -516,7 +527,11 @@ export function StatisticsPage() {
                     tick={{ fontSize: 10, fill: chartColors.tick, fontFamily: fontFamilies.mono }}
                     tickFormatter={(value: number) => `${value}m`}
                   />
-                  <Tooltip content={<FocusTooltip />} cursor={{ stroke: chartColors.cursor, strokeWidth: 1 }} />
+                  <Tooltip
+                    content={<FocusTooltip />}
+                    cursor={{ stroke: chartColors.cursor, strokeWidth: 1 }}
+                    wrapperStyle={{ zIndex: 40, pointerEvents: 'none' }}
+                  />
                   <Area
                     type="monotone"
                     dataKey="minutes"
@@ -538,32 +553,37 @@ export function StatisticsPage() {
               </h2>
             </div>
             <div className="relative mx-auto h-[196px] w-full max-w-[260px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Tooltip content={<SubjectTooltip />} />
-                  <Pie
-                    data={subjectSlices}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={60}
-                    outerRadius={88}
-                    paddingAngle={2}
-                    cornerRadius={5}
-                    stroke="none"
-                  >
-                    {subjectSlices.map((slice) => (
-                      <Cell key={slice.name} fill={slice.color} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center">
                 <span className="text-[19px] font-extrabold leading-none tabular-nums tracking-[-0.03em] text-ink">
                   {formatFocusTime(stats.totalFocusSec)}
                 </span>
                 <span className="mt-1.5 font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-muted">
                   All-time
                 </span>
+              </div>
+              <div className="relative z-20 h-full w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Tooltip
+                      content={<SubjectTooltip />}
+                      wrapperStyle={{ zIndex: 50, pointerEvents: 'none' }}
+                    />
+                    <Pie
+                      data={subjectSlices}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={60}
+                      outerRadius={88}
+                      paddingAngle={2}
+                      cornerRadius={5}
+                      stroke="none"
+                    >
+                      {subjectSlices.map((slice) => (
+                        <Cell key={slice.name} fill={slice.color} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
               </div>
             </div>
             <ul className="mt-3 space-y-2">
@@ -624,7 +644,11 @@ export function StatisticsPage() {
                     tick={{ fontSize: 10, fill: chartColors.tick, fontFamily: fontFamilies.mono }}
                     tickFormatter={(value: number) => `${value}m`}
                   />
-                  <Tooltip content={<FocusTooltip />} cursor={{ fill: chartColors.cursorBar }} />
+                  <Tooltip
+                    content={<FocusTooltip />}
+                    cursor={{ fill: chartColors.cursorBar }}
+                    wrapperStyle={{ zIndex: 40, pointerEvents: 'none' }}
+                  />
                   <Bar dataKey="minutes" radius={[7, 7, 0, 0]} maxBarSize={36}>
                     {weeklyData.map((week) => (
                       <Cell key={week.fullLabel} fill={week.isCurrent ? chartColors.accent : chartColors.barMuted} />
@@ -633,6 +657,106 @@ export function StatisticsPage() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
+
+            {lastSevenDays.length > 0 && (
+              <div className="mt-5 border-t border-line pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted">
+                      Subjects by day · last 7 days
+                    </p>
+                  </div>
+                  {activeDay && (
+                    <p className="font-mono text-[10px] font-semibold tabular-nums text-ink-soft">
+                      {activeDay.isToday ? 'Today' : activeDay.fullLabel} ·{' '}
+                      <span className="text-ink">{formatCompactDuration(activeDay.seconds)}</span>
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-3 grid grid-cols-7 gap-1.5" role="tablist" aria-label="Select a day to see subjects studied">
+                  {lastSevenDays.map((day) => {
+                    const selected = activeDay?.key === day.key;
+                    return (
+                      <button
+                        key={day.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => setSelectedDayKey(day.key)}
+                        className={cn(
+                          'flex flex-col items-center gap-1.5 rounded-[11px] border px-1 py-2 text-center transition-all duration-150',
+                          selected
+                            ? 'border-ink bg-ink/[0.06] text-ink [[data-theme=dark]_&]:border-white/30 [[data-theme=dark]_&]:bg-white/[0.08]'
+                            : 'border-line/80 bg-paper/45 text-muted hover:border-line-strong hover:text-ink',
+                        )}
+                      >
+                        <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.06em]">
+                          {day.isToday ? 'Today' : day.label}
+                        </span>
+                        <div className="flex h-[6px] w-full max-w-[44px] overflow-hidden rounded-full bg-line/70">
+                          {day.subjects.length > 0 ? (
+                            day.subjects.map((sub) => (
+                              <span
+                                key={sub.subject}
+                                style={{
+                                  width: `${Math.max(8, sub.share * 100)}%`,
+                                  backgroundColor: sub.color,
+                                }}
+                                title={`${sub.subject}: ${formatCompactDuration(sub.seconds)}`}
+                              />
+                            ))
+                          ) : null}
+                        </div>
+                        <span className="font-mono text-[9px] font-medium tabular-nums text-ink-soft">
+                          {day.seconds > 0 ? formatCompactDuration(day.seconds) : '—'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeDay && (
+                  <div className="mt-3.5">
+                    {activeDay.subjects.length === 0 ? (
+                      <p className="rounded-[11px] border border-dashed border-line px-3.5 py-3 text-[12px] text-muted">
+                        No subjects logged on {activeDay.isToday ? 'today' : activeDay.fullLabel}.
+                      </p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {activeDay.subjects.map((sub) => (
+                          <li key={sub.subject} className="flex items-center gap-2.5 text-[12px]">
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: sub.color }}
+                              aria-hidden
+                            />
+                            <span className="w-[128px] shrink-0 truncate font-semibold text-ink sm:w-[148px]">
+                              {sub.subject}
+                            </span>
+                            <div className="h-[6px] min-w-0 flex-1 overflow-hidden rounded-full bg-line/70">
+                              <div
+                                className="h-full rounded-full transition-all duration-300"
+                                style={{
+                                  width: `${Math.max(6, Math.round(sub.share * 100))}%`,
+                                  backgroundColor: sub.color,
+                                }}
+                              />
+                            </div>
+                            <span className="w-12 shrink-0 text-right font-mono text-[10.5px] font-semibold tabular-nums text-ink">
+                              {formatCompactDuration(sub.seconds)}
+                            </span>
+                            <span className="hidden w-16 shrink-0 text-right font-mono text-[9.5px] text-muted sm:inline">
+                              {pluralize(sub.sessions, 'sess')}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </LiquidGlass>
 
           <LiquidGlass specular={false} interactive={false} className="min-w-0 p-4 sm:p-5" aria-label="Recent activity">

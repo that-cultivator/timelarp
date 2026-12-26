@@ -22,6 +22,14 @@ export interface SubjectSlice {
   share: number;
 }
 
+export interface DaySubjectEntry {
+  subject: string;
+  seconds: number;
+  sessions: number;
+  color: string;
+  share: number;
+}
+
 export interface DailyPoint {
   key: string;
   label: string;
@@ -29,6 +37,7 @@ export interface DailyPoint {
   seconds: number;
   sessions: number;
   isToday: boolean;
+  subjects: DaySubjectEntry[];
 }
 
 export interface WeeklyPoint {
@@ -130,26 +139,79 @@ export function calculateFocusStats(
 
   const { current, longest } = computeStreaks(sessions, now);
 
-  // Daily activity: last 14 days
+  // Daily activity: last 14 days (including per-day subject breakdown)
   const dailyStart = subDays(todayStart, 13);
-  const dayMap = new Map<string, { seconds: number; sessions: number }>();
+  const dayMap = new Map<
+    string,
+    { seconds: number; sessions: number; bySubject: Map<string, { seconds: number; sessions: number }> }
+  >();
   sessions.forEach((session) => {
     const key = getDayKey(new Date(session.endTime));
-    const currentEntry = dayMap.get(key) ?? { seconds: 0, sessions: 0 };
+    const currentEntry = dayMap.get(key) ?? {
+      seconds: 0,
+      sessions: 0,
+      bySubject: new Map<string, { seconds: number; sessions: number }>(),
+    };
     currentEntry.seconds += session.durationSec;
     currentEntry.sessions += 1;
+    const subEntry = currentEntry.bySubject.get(session.subject) ?? { seconds: 0, sessions: 0 };
+    subEntry.seconds += session.durationSec;
+    subEntry.sessions += 1;
+    currentEntry.bySubject.set(session.subject, subEntry);
     dayMap.set(key, currentEntry);
   });
+
+  // Subject distribution (computed first so daily breakdown shares the same rank colors)
+  const subjectMap = new Map<string, { seconds: number; sessions: number }>();
+  sessions.forEach((session) => {
+    const entry = subjectMap.get(session.subject) ?? { seconds: 0, sessions: 0 };
+    entry.seconds += session.durationSec;
+    entry.sessions += 1;
+    subjectMap.set(session.subject, entry);
+  });
+  const subjectDistribution: SubjectSlice[] = Array.from(subjectMap.entries())
+    .map(([subject, entry], index) => ({
+      subject,
+      seconds: entry.seconds,
+      sessions: entry.sessions,
+      color:
+        index < 5
+          ? chartPalette[index % chartPalette.length]
+          : getSubjectMeta(subject).color ?? colors.muted,
+      share: totalFocusSec > 0 ? entry.seconds / totalFocusSec : 0,
+    }))
+    .sort((a, b) => b.seconds - a.seconds);
+
+  // Re-map palette colors by rank for consistent legend colors
+  const subjectColorMap = new Map<string, string>();
+  subjectDistribution.forEach((slice, index) => {
+    if (index < chartPalette.length) slice.color = chartPalette[index];
+    subjectColorMap.set(slice.subject, slice.color);
+  });
+
   const daily: DailyPoint[] = eachDayOfInterval({ start: dailyStart, end: todayStart }).map((day) => {
     const key = getDayKey(day);
     const entry = dayMap.get(key);
+    const totalSec = entry?.seconds ?? 0;
+    const subjects: DaySubjectEntry[] = entry
+      ? Array.from(entry.bySubject.entries())
+          .map(([subject, sub]) => ({
+            subject,
+            seconds: sub.seconds,
+            sessions: sub.sessions,
+            color: subjectColorMap.get(subject) ?? getSubjectMeta(subject).color ?? colors.muted,
+            share: totalSec > 0 ? sub.seconds / totalSec : 0,
+          }))
+          .sort((a, b) => b.seconds - a.seconds)
+      : [];
     return {
       key,
       label: format(day, 'EEE'),
       fullLabel: format(day, 'EEE d MMM'),
-      seconds: entry?.seconds ?? 0,
+      seconds: totalSec,
       sessions: entry?.sessions ?? 0,
       isToday: isSameDay(day, todayStart),
+      subjects,
     };
   });
 
@@ -177,32 +239,6 @@ export function calculateFocusStats(
       isCurrent: i === 0,
     });
   }
-
-  // Subject distribution
-  const subjectMap = new Map<string, { seconds: number; sessions: number }>();
-  sessions.forEach((session) => {
-    const entry = subjectMap.get(session.subject) ?? { seconds: 0, sessions: 0 };
-    entry.seconds += session.durationSec;
-    entry.sessions += 1;
-    subjectMap.set(session.subject, entry);
-  });
-  const subjectDistribution: SubjectSlice[] = Array.from(subjectMap.entries())
-    .map(([subject, entry], index) => ({
-      subject,
-      seconds: entry.seconds,
-      sessions: entry.sessions,
-      color:
-        index < 5
-          ? chartPalette[index % chartPalette.length]
-          : getSubjectMeta(subject).color ?? colors.muted,
-      share: totalFocusSec > 0 ? entry.seconds / totalFocusSec : 0,
-    }))
-    .sort((a, b) => b.seconds - a.seconds);
-
-  // Re-map palette colors by rank for consistent legend colors
-  subjectDistribution.forEach((slice, index) => {
-    if (index < chartPalette.length) slice.color = chartPalette[index];
-  });
 
   return {
     totalFocusSec,
