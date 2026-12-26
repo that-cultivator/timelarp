@@ -30,34 +30,53 @@ export function FeedPage() {
   usePageTitle('Home');
   const [tab, setTab] = useState<FeedTab>('for-you');
   const [composerOpen, setComposerOpen] = useState(false);
+  const railRef = useRef<HTMLElement>(null);
   const railContentRef = useRef<HTMLDivElement>(null);
   const [railOffset, setRailOffset] = useState(0);
 
-  // Smoothly vertically center the right rail as soon as the timeline scrolls past the top;
-  // glide back to top-aligned when returning to the top of the timeline.
+  // Smoothly scroll/center the right rail as soon as the timeline scrolls past the top;
+  // glide back to top-aligned only when returning to the top of the timeline.
   useEffect(() => {
-    const updateOffset = () => {
+    const updatePosition = () => {
       const scrolled = window.scrollY > 12;
-      const el = railContentRef.current;
-      if (!scrolled || !el) {
+      const aside = railRef.current;
+      const content = railContentRef.current;
+      if (!aside || !content) return;
+
+      if (!scrolled) {
         setRailOffset(0);
+        if (aside.scrollTop > 0) {
+          aside.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         return;
       }
-      const h = el.getBoundingClientRect().height;
-      const next = Math.max(0, Math.round((window.innerHeight - h - 64) / 2));
-      setRailOffset((prev) => (prev === next ? prev : next));
+
+      const contentH = content.getBoundingClientRect().height;
+      const availH = window.innerHeight - 40; // py-5 top + bottom
+      if (availH > contentH) {
+        // Fits in viewport: smoothly center vertically
+        const next = Math.round((availH - contentH) / 2);
+        setRailOffset((prev) => (prev === next ? prev : next));
+      } else {
+        // Taller than viewport: smoothly scroll rail down to center/reveal bottom cards
+        setRailOffset(0);
+        const targetScroll = Math.round((aside.scrollHeight - aside.clientHeight) * 0.55);
+        if (Math.abs(aside.scrollTop - targetScroll) > 6) {
+          aside.scrollTo({ top: targetScroll, behavior: 'smooth' });
+        }
+      }
     };
-    updateOffset();
-    window.addEventListener('scroll', updateOffset, { passive: true });
-    window.addEventListener('resize', updateOffset, { passive: true });
+    updatePosition();
+    window.addEventListener('scroll', updatePosition, { passive: true });
+    window.addEventListener('resize', updatePosition, { passive: true });
     const ro =
       typeof ResizeObserver !== 'undefined' && railContentRef.current
-        ? new ResizeObserver(updateOffset)
+        ? new ResizeObserver(updatePosition)
         : null;
     if (ro && railContentRef.current) ro.observe(railContentRef.current);
     return () => {
-      window.removeEventListener('scroll', updateOffset);
-      window.removeEventListener('resize', updateOffset);
+      window.removeEventListener('scroll', updatePosition);
+      window.removeEventListener('resize', updatePosition);
       ro?.disconnect();
     };
   }, []);
@@ -243,23 +262,26 @@ export function FeedPage() {
         </div>
 
         {/* Right rail — desktop wide only */}
-        <aside className="hidden xl:sticky xl:top-0 xl:flex xl:h-dvh xl:flex-col xl:px-6 xl:py-8">
+        <aside
+          ref={railRef}
+          className="no-scrollbar hidden xl:sticky xl:top-0 xl:flex xl:h-dvh xl:flex-col xl:self-start xl:overflow-y-auto xl:px-6 xl:py-5"
+        >
           <div
             ref={railContentRef}
-            className="flex flex-col gap-4 transition-transform duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="flex flex-col gap-3 transition-transform duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{ transform: `translateY(${railOffset}px)` }}
           >
-            <LiquidGlass className="p-4">
+            <LiquidGlass className="p-3.5">
               <div className="flex items-center justify-between">
                 <p className="eyebrow text-clay">Today</p>
                 <BarChart3 size={14} className="text-muted" aria-hidden />
               </div>
-              <div className="mt-3 flex items-end justify-between gap-3">
+              <div className="mt-2.5 flex items-end justify-between gap-3">
                 <div>
-                  <p className="font-serif text-[34px] leading-none tracking-[-0.01em] text-ink">
+                  <p className="font-serif text-[30px] leading-none tracking-[-0.01em] text-ink">
                     {formatCompactDuration(stats.todayFocusSec)}
                   </p>
-                  <p className="mt-1.5 text-[11.5px] font-medium text-muted">
+                  <p className="mt-1 text-[11px] font-medium text-muted">
                     {stats.todayFocusSec > 0 ? 'focused today' : 'nothing logged yet today'}
                   </p>
                 </div>
@@ -279,11 +301,11 @@ export function FeedPage() {
                 </PixelBanner>
               </div>
 
-              <div className="mt-5 flex h-[58px] items-end justify-between gap-1.5" aria-hidden>
+              <div className="mt-3.5 flex h-[44px] items-end justify-between gap-1.5" aria-hidden>
                 {lastSevenDays.map((day, index) => {
-                  const height = day.seconds > 0 ? Math.max(7, Math.round((day.seconds / maxDaySec) * 50)) : 3;
+                  const height = day.seconds > 0 ? Math.max(6, Math.round((day.seconds / maxDaySec) * 34)) : 3;
                   return (
-                    <div key={day.key} className="flex flex-1 flex-col items-center gap-1.5">
+                    <div key={day.key} className="flex flex-1 flex-col items-center gap-1">
                       <span
                         className={cn(
                           'w-full max-w-[22px] rounded-[4px] transition-all',
@@ -306,40 +328,40 @@ export function FeedPage() {
                 })}
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 <Link
                   to="/statistics"
                   className={buttonStyles({
                     variant: 'secondary',
                     size: 'sm',
-                    className: 'h-9 w-full',
+                    className: 'h-8 w-full',
                   })}
                 >
                   Stats <ArrowRight size={13} aria-hidden />
                 </Link>
                 <Link
                   to="/studio"
-                  className={buttonStyles({ variant: 'dark', size: 'sm', className: 'h-9 w-full' })}
+                  className={buttonStyles({ variant: 'dark', size: 'sm', className: 'h-8 w-full' })}
                 >
                   <Video size={13} aria-hidden /> Record
                 </Link>
               </div>
             </LiquidGlass>
 
-            <LiquidGlass className="p-4">
-              <div className="mb-1 flex items-center justify-between">
-                <h2 className="text-[15.5px] font-bold leading-none tracking-[-0.025em] text-ink">
+            <LiquidGlass className="p-3.5">
+              <div className="mb-0.5 flex items-center justify-between">
+                <h2 className="text-[15px] font-bold leading-none tracking-[-0.025em] text-ink">
                   Who to follow
                 </h2>
-                <Link to="/explore" className="text-[12px] font-semibold text-clay hover:underline hover:underline-offset-2">
+                <Link to="/explore" className="text-[11.5px] font-semibold text-clay hover:underline hover:underline-offset-2">
                   See all
                 </Link>
               </div>
-              <ul className="mt-2 divide-y divide-line">
+              <ul className="mt-1.5 divide-y divide-line">
                 {suggestedStudents.map(({ user }) => (
-                  <li key={user.id} className="flex items-center gap-2.5 py-2.5">
+                  <li key={user.id} className="flex items-center gap-2.5 py-2">
                     <Link to={`/profile/${user.id}`} className="shrink-0">
-                      <Avatar src={user.avatar} config={user.avatarConfig} name={user.displayName} size={34} />
+                      <Avatar src={user.avatar} config={user.avatarConfig} name={user.displayName} size={32} />
                     </Link>
                     <Link to={`/profile/${user.id}`} className="min-w-0 flex-1">
                       <span className="block truncate text-[12.5px] font-bold leading-tight text-ink hover:underline hover:underline-offset-2">
@@ -355,9 +377,9 @@ export function FeedPage() {
               </ul>
             </LiquidGlass>
 
-            <section className="card p-4">
+            <section className="card p-3.5">
               <p className="eyebrow text-ink-soft">Trending subjects</p>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {trendingSubjects.map(([subject, count]) => {
                   const meta = getSubjectMeta(subject);
                   return (
