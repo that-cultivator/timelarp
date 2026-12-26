@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Bookmark, Clock3, Heart, MessageCircle, Search, SearchX, Sparkles, Timer, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Bookmark, Heart, MessageCircle, Search, SearchX, Timer, X } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
@@ -418,9 +418,6 @@ export function ExplorePage() {
                   Trending timelapses
                 </h2>
               </div>
-              <span className="hidden items-center gap-1.5 font-mono text-[9.5px] font-medium uppercase tracking-[0.12em] text-muted sm:inline-flex">
-                <Sparkles size={12} aria-hidden /> Ranked by the community
-              </span>
             </div>
 
             {trending[0] && (
@@ -523,13 +520,7 @@ export function ExplorePage() {
                           />
                         </div>
                         <div className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-5">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-[10px] font-bold text-clay">0{index + 2}</span>
-                            <span className="h-px w-3 bg-line-strong" aria-hidden />
-                            <span className="font-mono text-[9px] font-medium uppercase tracking-[0.1em] text-muted">
-                              Trending
-                            </span>
-                          </div>
+                          <span className="font-mono text-[10px] font-bold text-clay">0{index + 2}</span>
                           <h3 className="mt-2 line-clamp-2 text-balance font-feed text-[17px] font-bold leading-snug tracking-[-0.015em] text-ink">
                             <Link to={`/post/${post.id}`} className="transition-colors hover:text-clay-dark">
                               {post.title}
@@ -619,9 +610,6 @@ export function ExplorePage() {
                   Fresh off the desk
                 </h2>
               </div>
-              <span className="hidden items-center gap-1.5 font-mono text-[9.5px] font-medium uppercase tracking-[0.12em] text-muted sm:inline-flex">
-                <Clock3 size={12} aria-hidden /> Newest first
-              </span>
             </div>
             <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{freshPosts.map(renderPostCard)}</div>
           </section>
